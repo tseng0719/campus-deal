@@ -1,10 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FjuCampusDeals } from "@/components/campus-life/FjuCampusDeals";
-import {
-  fetchExploreAreas,
-  fetchPublishedExploreItems,
-} from "@/lib/data/campus-explore";
+import { fetchPublishedExploreItems } from "@/lib/data/campus-explore";
 import { fetchPublishedOffers } from "@/lib/data/offers";
 import { fetchUniversityBySlug } from "@/lib/data/universities";
 import type { CampusExploreItem } from "@/lib/types";
@@ -61,8 +58,7 @@ export default async function CampusHubPage({ params }: CampusHubPageProps) {
     );
   }
 
-  const [areas, allItems, offers] = await Promise.all([
-    fetchExploreAreas(university.id),
+  const [allItems, offers] = await Promise.all([
     fetchPublishedExploreItems({ universityId: university.id }),
     fetchPublishedOffers({ university: university.id, source: "admin_curated" }),
   ]);
@@ -70,7 +66,6 @@ export default async function CampusHubPage({ params }: CampusHubPageProps) {
   return (
     <FjuCampusDeals
       university={university}
-      areas={areas}
       items={sortItems(allItems)}
       offers={offers}
     />

@@ -47,6 +47,7 @@
   - `campus-night.jpg` ← Night_in_Fu_Jen_Catholic_University_20040730.jpg
   - `campus-overview.jpg` ← Fu_Jen_Catholic_University_from_VOA.jpg
 - 食享冰箱活動海報：`freedge-usr-banner.png` ← 輔大社科院 USR「食享冰箱迎新推廣活動」頁面素材（https://www.social.fju.edu.tw/l/usr7/），僅作資訊呈現、非平台自製宣傳
+- 輔大校園優惠主視覺：`hero-plaza.png` ← 輔大校園廣場實景（by Chen Liang-Dao），僅作輔大優惠頁 Hero 使用
 - 周邊店家條目若借用校園環境圖，文案已註明「非店家官方照片／非平台合作商家」
 
 ## 輔大探索文字來源（查證日 2026-12-06）
