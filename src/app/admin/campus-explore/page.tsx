@@ -19,16 +19,16 @@ export default async function AdminCampusExplorePage() {
   return (
     <div className="space-y-10">
       <div>
-        <h1 className="font-serif text-3xl text-brand-ink">校園探索管理</h1>
+        <h1 className="font-serif text-3xl text-brand-ink">校園優惠管理</h1>
         <p className="mt-2 text-sm text-brand-muted">
-          管理 Admin 整理的校園探索資訊（第三類資料）。未查證內容請維持草稿；沒有合作關係的店家不可標示為平台合作商家。
+          管理員可蒐集並上架真實存在的公開學生優惠，不必等待店家註冊。請明確區分「公開優惠資訊」與「平台合作優惠」；不可虛構優惠或合作關係。
         </p>
       </div>
 
       <div className="border-2 border-brand-deep/15 bg-brand-cream p-5 md:p-6">
-        <h2 className="font-serif text-xl text-brand-ink">新增／編輯條目</h2>
+        <h2 className="font-serif text-xl text-brand-ink">新增／編輯學生優惠</h2>
         <div className="mt-4">
-          <AdminForm action={upsertCampusExploreItem} submitLabel="儲存探索資訊">
+          <AdminForm action={upsertCampusExploreItem} submitLabel="儲存校園優惠">
             <input type="hidden" name="id" value="" />
             <div className="grid gap-4 md:grid-cols-2">
               <label className="block text-sm">
@@ -90,7 +90,7 @@ export default async function AdminCampusExplorePage() {
                 </select>
               </label>
               <label className="block text-sm">
-                名稱
+                優惠標題
                 <input
                   name="name_zh"
                   required
@@ -105,8 +105,41 @@ export default async function AdminCampusExplorePage() {
                   className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
                 />
               </label>
+              <label className="block text-sm">
+                店家／品牌名稱
+                <input
+                  name="brand_name_zh"
+                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
+                />
+              </label>
+              <label className="block text-sm">
+                折扣／學生價標示（視覺重點）
+                <input
+                  name="discount_label"
+                  placeholder="例如 免費、9折、學生價 NT$90"
+                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
+                />
+              </label>
+              <label className="block text-sm">
+                優惠類型
+                <select
+                  name="deal_kind"
+                  defaultValue="public_info"
+                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
+                >
+                  <option value="public_info">公開優惠資訊</option>
+                  <option value="partner">平台合作優惠</option>
+                </select>
+              </label>
+              <label className="block text-sm">
+                搜尋關鍵字
+                <input
+                  name="search_text"
+                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
+                />
+              </label>
               <label className="block text-sm md:col-span-2">
-                簡介
+                優惠內容摘要
                 <textarea
                   name="summary_zh"
                   rows={2}
@@ -114,10 +147,34 @@ export default async function AdminCampusExplorePage() {
                 />
               </label>
               <label className="block text-sm md:col-span-2">
-                詳細介紹
+                詳細說明
                 <textarea
                   name="description_zh"
                   rows={4}
+                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
+                />
+              </label>
+              <label className="block text-sm md:col-span-2">
+                適用條件
+                <textarea
+                  name="eligibility_zh"
+                  rows={2}
+                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
+                />
+              </label>
+              <label className="block text-sm md:col-span-2">
+                使用方式
+                <textarea
+                  name="how_to_use_zh"
+                  rows={2}
+                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
+                />
+              </label>
+              <label className="block text-sm md:col-span-2">
+                優惠期限說明
+                <input
+                  name="period_note_zh"
+                  placeholder="例如 即日起至 2026/12/31，或依官方公告"
                   className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
                 />
               </label>
@@ -166,10 +223,10 @@ export default async function AdminCampusExplorePage() {
                 />
               </label>
               <label className="block text-sm">
-                價格區間
+                價格補充說明
                 <input
                   name="price_range"
-                  placeholder="例如 NT$80–150"
+                  placeholder="可與折扣標示相同或補充細節"
                   className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
                 />
               </label>
@@ -200,7 +257,7 @@ export default async function AdminCampusExplorePage() {
       </div>
 
       <div>
-        <h2 className="font-serif text-xl text-brand-ink">現有條目</h2>
+        <h2 className="font-serif text-xl text-brand-ink">現有校園優惠</h2>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left text-sm">
             <thead className="border-b-2 border-brand-deep/20 text-brand-muted">
@@ -225,7 +282,7 @@ export default async function AdminCampusExplorePage() {
               {!items.length ? (
                 <tr>
                   <td colSpan={5} className="py-8 text-brand-muted">
-                    尚無校園探索條目。請先以草稿新增，查證完成後再上架。
+                    尚無校園優惠。請先以草稿新增真實公開優惠，查證完成後再上架。
                   </td>
                 </tr>
               ) : null}

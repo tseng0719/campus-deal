@@ -172,6 +172,16 @@ export async function upsertCampusExploreItem(
       price_range: String(formData.get("price_range") ?? "").trim(),
       cover_image_url: String(formData.get("cover_image_url") ?? "").trim(),
       image_credit: String(formData.get("image_credit") ?? "").trim(),
+      brand_name_zh: String(formData.get("brand_name_zh") ?? "").trim(),
+      discount_label: String(formData.get("discount_label") ?? "").trim(),
+      eligibility_zh: String(formData.get("eligibility_zh") ?? "").trim(),
+      how_to_use_zh: String(formData.get("how_to_use_zh") ?? "").trim(),
+      period_note_zh: String(formData.get("period_note_zh") ?? "").trim(),
+      deal_kind:
+        String(formData.get("deal_kind") ?? "public_info").trim() === "partner"
+          ? "partner"
+          : "public_info",
+      search_text: String(formData.get("search_text") ?? "").trim(),
       status,
       created_by: user.id,
       updated_at: new Date().toISOString(),
@@ -183,6 +193,9 @@ export async function upsertCampusExploreItem(
     if (status === "published" && (!sourceUrl || !verifiedRaw)) {
       return { error: "公開上架前必須填寫官方來源網址與查證日期" };
     }
+    if (status === "published" && !payload.discount_label) {
+      return { error: "公開上架前必須填寫折扣／學生專屬價格標示" };
+    }
 
     const { error } = id
       ? await supabase.from("campus_explore_items").update(payload).eq("id", id)
@@ -193,7 +206,7 @@ export async function upsertCampusExploreItem(
     revalidatePath("/admin/campus-explore");
     revalidatePath("/campus-life");
     revalidatePath(`/campus-life/fju`);
-    return { success: "校園探索資訊已儲存" };
+    return { success: "校園優惠已儲存" };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "儲存失敗" };
   }

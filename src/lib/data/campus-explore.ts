@@ -44,6 +44,13 @@ type DbItem = {
   image_credit: string;
   gallery_urls?: string[] | null;
   official_links?: CampusExploreOfficialLink[] | null;
+  brand_name_zh?: string | null;
+  discount_label?: string | null;
+  eligibility_zh?: string | null;
+  how_to_use_zh?: string | null;
+  period_note_zh?: string | null;
+  deal_kind?: "public_info" | "partner" | null;
+  search_text?: string | null;
   status: "draft" | "published" | "archived";
   campus_explore_categories?: { slug: string; name_zh: string } | null;
   campus_explore_areas?: { slug: string; name_zh: string } | null;
@@ -106,6 +113,13 @@ function mapItem(row: DbItem): CampusExploreItem {
       ? row.gallery_urls.filter(Boolean)
       : [],
     officialLinks: mapOfficialLinks(row.official_links),
+    brandNameZh: row.brand_name_zh ?? "",
+    discountLabel: row.discount_label || row.price_range || "",
+    eligibilityZh: row.eligibility_zh ?? "",
+    howToUseZh: row.how_to_use_zh ?? "",
+    periodNoteZh: row.period_note_zh ?? "",
+    dealKind: row.deal_kind === "partner" ? "partner" : "public_info",
+    searchText: row.search_text ?? "",
     status: row.status,
     categorySlug: row.campus_explore_categories?.slug,
     categoryNameZh: row.campus_explore_categories?.name_zh,

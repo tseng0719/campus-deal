@@ -10,8 +10,8 @@ import type {
 
 export const navItems: NavItem[] = [
   { href: "/offers", labelZh: "探索優惠", labelEn: "Explore" },
-  { href: "/merchants", labelZh: "合作商家", labelEn: "Merchants" },
-  { href: "/campus-life", labelZh: "校園探索", labelEn: "Campus Explore" },
+  { href: "/campus-life", labelZh: "校園優惠", labelEn: "Campus Deals" },
+  { href: "/merchants", labelZh: "合作商家", labelEn: "Partners" },
   { href: "/about", labelZh: "關於我們", labelEn: "About" },
 ];
 
@@ -67,9 +67,9 @@ export const categories: Category[] = [
   {
     id: "cat-learning",
     slug: "learning",
-    nameZh: "學習資源",
-    nameEn: "Learning",
-    descriptionZh: "開發工具、教育軟體與學習資源",
+    nameZh: "學習與教育優惠",
+    nameEn: "Learning & Education",
+    descriptionZh: "教育授權、學習軟體與學生方案",
     icon: "tech",
   },
 ];

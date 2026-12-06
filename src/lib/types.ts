@@ -75,6 +75,8 @@ export interface CampusExploreOfficialLink {
   url: string;
 }
 
+export type CampusDealKind = "public_info" | "partner";
+
 export interface CampusExploreItem {
   id: string;
   universityId: string;
@@ -96,6 +98,13 @@ export interface CampusExploreItem {
   imageCredit: string;
   galleryUrls: string[];
   officialLinks: CampusExploreOfficialLink[];
+  brandNameZh: string;
+  discountLabel: string;
+  eligibilityZh: string;
+  howToUseZh: string;
+  periodNoteZh: string;
+  dealKind: CampusDealKind;
+  searchText: string;
   status: "draft" | "published" | "archived";
   categorySlug?: string;
   categoryNameZh?: string;

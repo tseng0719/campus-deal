@@ -78,7 +78,7 @@ export function CampusLifePreview({
     <section className="border-y-2 border-brand-deep/10 bg-brand-peach/35">
       <div className="mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-20">
         <SectionHeading
-          eyebrow="CAMPUS EXPLORE"
+          eyebrow="CAMPUS DEALS"
           title={t.campusLife}
           description={t.campusLifeDesc}
           href="/campus-life"
@@ -102,7 +102,7 @@ export function CampusLifePreview({
                       : university.areaLabelZh || t.campusHubExplore
                     : locale === "en"
                       ? "Not open yet"
-                      : "尚未開放探索"}
+                      : "尚未開放優惠"}
                 </p>
               </>
             );

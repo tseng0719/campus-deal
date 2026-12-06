@@ -60,4 +60,4 @@
 - 食享冰箱介紹（社科院／NPO）：http://innovation.npo.fju.edu.tw/web/usr/usr_in.jsp?cp_id=CP1698201058588
 - 超級悠遊卡學生證：https://www.fju.edu.tw/focusDetail.jsp?focusClassID=3&focusID=2732
 - 捷運輔大站：https://web.metro.taipei/pages/tw/station/121
-- 內容定位：學生生活福利／省錢資訊；一般景點與非合作店家不作為主軸
+- 內容定位：學生折扣、免費福利與教育方案；一般景點、觀光導覽與無優惠店家介紹不作為前台公開內容（歷史資料可保留為 archived）

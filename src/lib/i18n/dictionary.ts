@@ -144,8 +144,8 @@ const zh: Dictionary = {
   newestDesc: "剛查證上架的官方優惠資訊。",
   expiringSoon: "即將到期的合作優惠",
   expiringDesc: "僅顯示有明確期限、且通過審核的平台合作優惠。",
-  campusLife: "校園探索",
-  campusLifeDesc: "選擇就讀的學校，進入該校生活探險誌。第一階段正式開放輔仁大學。",
+  campusLife: "校園優惠",
+  campusLifeDesc: "第一階段以輔仁大學為主，整理可確認的學生折扣與校園福利。",
   featuredMerchants: "精選合作商家",
   featuredMerchantsDesc: "只顯示通過平台審核的真實合作夥伴。",
   howToUse: "如何使用 Campus Deal",
@@ -266,7 +266,7 @@ const zh: Dictionary = {
   merchantEmptyTitle: "下一個校園好夥伴，正在路上。",
   merchantEmptyDesc:
     "我們正在尋找願意為大學生提供專屬優惠的店家。目前沒有正式合作商家時，不會顯示範例店家。",
-  campusHubExplore: "探索校園生活優惠",
+  campusHubExplore: "查看校園學生優惠",
 };
 
 const en: Dictionary = {
@@ -285,8 +285,8 @@ const en: Dictionary = {
   newestDesc: "Newly verified official curated offers.",
   expiringSoon: "Ending Soon (Partner Deals)",
   expiringDesc: "Only approved partner deals with a clear end date are listed here.",
-  campusLife: "Campus Explore",
-  campusLifeDesc: "Pick your university journal. Phase 1 is live for Fu Jen University only.",
+  campusLife: "Campus Deals",
+  campusLifeDesc: "Phase 1 focuses on Fu Jen — verified student discounts and campus benefits.",
   featuredMerchants: "Featured Merchants",
   featuredMerchantsDesc: "Only verified partner merchants are shown here.",
   howToUse: "How Campus Deal Works",

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FjuExploreJournal } from "@/components/campus-life/FjuExploreJournal";
+import { FjuCampusDeals } from "@/components/campus-life/FjuCampusDeals";
 import {
   fetchExploreAreas,
   fetchExploreCategories,
@@ -12,15 +12,10 @@ import type { CampusExploreItem } from "@/lib/types";
 
 type CampusHubPageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ category?: string; area?: string }>;
+  searchParams: Promise<{ category?: string; area?: string; q?: string }>;
 };
 
-const PRIORITY = [
-  "fju-freedge",
-  "fju-freedge-howto",
-  "fju-super-easycard",
-  "mrt-fju",
-];
+const PRIORITY = ["fju-freedge", "fju-super-easycard"];
 
 function sortItems(items: CampusExploreItem[]) {
   return [...items].sort((a, b) => {
@@ -33,13 +28,33 @@ function sortItems(items: CampusExploreItem[]) {
   });
 }
 
+function matchesQuery(item: CampusExploreItem, q: string) {
+  const needle = q.trim().toLowerCase();
+  if (!needle) return true;
+  const hay = [
+    item.nameZh,
+    item.nameEn,
+    item.brandNameZh,
+    item.summaryZh,
+    item.descriptionZh,
+    item.discountLabel,
+    item.searchText,
+    item.categoryNameZh,
+    item.areaNameZh,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return hay.includes(needle);
+}
+
 export async function generateMetadata({ params }: CampusHubPageProps) {
   const { slug } = await params;
   const university = await fetchUniversityBySlug(slug);
   return {
     title: university
-      ? `${university.nameZh}｜校園探索`
-      : "Campus Explore",
+      ? `${university.nameZh}｜校園優惠`
+      : "Campus Deals",
   };
 }
 
@@ -54,19 +69,19 @@ export default async function CampusHubPage({
 
   if (!university.exploreOpen) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center md:px-6">
+      <div className="mx-auto max-w-[1200px] px-4 py-20 text-center md:px-6">
         <p className="eyebrow text-brand-teal">COMING SOON</p>
         <h1 className="mt-3 font-serif text-4xl text-brand-ink">
           {university.nameZh}
         </h1>
         <p className="mt-4 text-lg text-brand-muted">
-          此校校園探索尚未開放。我們不會為了上線而建立虛構店家或學生心得。
+          此校校園優惠尚未開放。我們不會為了上線而建立虛構優惠或合作關係。
         </p>
         <Link
           href="/campus-life"
           className="mt-8 inline-flex bg-brand-deep px-5 py-3 text-brand-cream"
         >
-          回到校園探索
+          回到校園優惠
         </Link>
       </div>
     );
@@ -79,21 +94,22 @@ export default async function CampusHubPage({
     fetchPublishedOffers({ university: university.id, source: "admin_curated" }),
   ]);
 
-  const sortedAll = sortItems(allItems);
-  let filtered = sortedAll;
+  let filtered = sortItems(allItems);
   if (filters.category) {
     filtered = filtered.filter((item) => item.categorySlug === filters.category);
   }
   if (filters.area) {
     filtered = filtered.filter((item) => item.areaSlug === filters.area);
   }
+  if (filters.q) {
+    filtered = filtered.filter((item) => matchesQuery(item, filters.q!));
+  }
 
   return (
-    <FjuExploreJournal
+    <FjuCampusDeals
       university={university}
       categories={categories}
       areas={areas}
-      allItems={sortedAll}
       items={filtered}
       offers={offers}
       filters={filters}
