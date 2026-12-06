@@ -4,23 +4,33 @@ import Link from "next/link";
 import { OfferCard } from "@/components/offers/OfferCard";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { categories, universities } from "@/data/mock";
+import { categories } from "@/data/mock";
 import { tReplace } from "@/lib/i18n/dictionary";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeCategoryName } from "@/lib/i18n/localize";
-import type { Offer } from "@/lib/types";
+import type { Offer, University } from "@/lib/types";
 
 type OffersExplorerProps = {
   offers: Offer[];
+  universities: University[];
+  regions: string[];
   params: {
     category?: string;
     q?: string;
     source?: string;
     redemption?: string;
+    university?: string;
+    region?: string;
+    channel?: string;
   };
 };
 
-export function OffersExplorer({ offers, params }: OffersExplorerProps) {
+export function OffersExplorer({
+  offers,
+  universities,
+  regions,
+  params,
+}: OffersExplorerProps) {
   const { locale, t } = useLocale();
   const featured =
     offers.find(
@@ -38,12 +48,12 @@ export function OffersExplorer({ offers, params }: OffersExplorerProps) {
         description={t.exploreDesc}
       />
 
-      <form className="mb-8 grid gap-3 border border-brand-deep/10 bg-[#F3EFE3] p-4 md:grid-cols-[1.2fr_1fr_1fr_auto] md:p-5">
+      <form className="mb-8 grid gap-3 border border-brand-deep/10 bg-[#F3EFE3] p-4 md:grid-cols-2 lg:grid-cols-4 md:p-5">
         <input
           name="q"
           defaultValue={params.q}
           placeholder={t.searchPlaceholder}
-          className="border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-base outline-none focus:border-brand-teal"
+          className="border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-base outline-none focus:border-brand-teal md:col-span-2"
         />
         <select
           name="source"
@@ -55,6 +65,15 @@ export function OffersExplorer({ offers, params }: OffersExplorerProps) {
           <option value="merchant">{t.sourcePartner}</option>
         </select>
         <select
+          name="channel"
+          defaultValue={params.channel ?? ""}
+          className="border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-base outline-none focus:border-brand-teal"
+        >
+          <option value="">{locale === "en" ? "Online / offline" : "線上／實體"}</option>
+          <option value="online">{locale === "en" ? "Online" : "線上使用"}</option>
+          <option value="offline">{locale === "en" ? "In person" : "實體使用"}</option>
+        </select>
+        <select
           name="redemption"
           defaultValue={params.redemption ?? ""}
           className="border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-base outline-none focus:border-brand-teal"
@@ -62,11 +81,35 @@ export function OffersExplorer({ offers, params }: OffersExplorerProps) {
           <option value="">{t.allRedemptions}</option>
           <option value="external_link">{t.goOfficialSite}</option>
           <option value="show_student_id">
-            {locale === "en" ? "Show student ID" : "出示學生證"}
+            {locale === "en" ? "Student ID" : "出示學生證"}
           </option>
           <option value="howto">{t.viewHowTo}</option>
           <option value="official_code">{t.viewOfficialCode}</option>
           <option value="platform_coupon">{t.claimCoupon}</option>
+        </select>
+        <select
+          name="university"
+          defaultValue={params.university ?? ""}
+          className="border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-base outline-none focus:border-brand-teal"
+        >
+          <option value="">{locale === "en" ? "All schools" : "全部學校"}</option>
+          {universities.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.nameZh}
+            </option>
+          ))}
+        </select>
+        <select
+          name="region"
+          defaultValue={params.region ?? ""}
+          className="border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-base outline-none focus:border-brand-teal"
+        >
+          <option value="">{locale === "en" ? "All regions" : "全部地區"}</option>
+          {regions.map((region) => (
+            <option key={region} value={region}>
+              {region}
+            </option>
+          ))}
         </select>
         <button
           type="submit"
@@ -82,7 +125,7 @@ export function OffersExplorer({ offers, params }: OffersExplorerProps) {
       <div className="mb-10 flex gap-3 overflow-x-auto pb-2">
         <Link
           href="/offers"
-          className={`shrink-0 border px-3 py-1.5 text-base ${
+          className={`shrink-0 whitespace-nowrap border px-3 py-1.5 text-base ${
             !params.category
               ? "border-brand-deep bg-brand-deep text-brand-cream"
               : "border-brand-deep/20 text-brand-deep"
@@ -94,7 +137,7 @@ export function OffersExplorer({ offers, params }: OffersExplorerProps) {
           <Link
             key={category.id}
             href={`/offers?category=${category.slug}`}
-            className={`inline-flex shrink-0 items-center gap-2 border px-3 py-1.5 text-base ${
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap border px-3 py-1.5 text-base ${
               params.category === category.slug
                 ? "border-brand-deep bg-brand-deep text-brand-cream"
                 : "border-brand-deep/20 text-brand-deep"
@@ -108,11 +151,6 @@ export function OffersExplorer({ offers, params }: OffersExplorerProps) {
 
       <p className="mb-6 text-base text-brand-deep/55">
         {tReplace(t.offerCount, { n: offers.length })}
-        {params.source === "admin_curated"
-          ? `（${t.sourceOfficial}）`
-          : params.source === "merchant"
-            ? `（${t.sourcePartner}）`
-            : ""}
       </p>
 
       {featured ? (
@@ -142,14 +180,6 @@ export function OffersExplorer({ offers, params }: OffersExplorerProps) {
           />
         ))}
       </div>
-
-      <p className="mt-10 text-sm text-brand-deep/45">
-        {t.schoolListNote}
-        {universities.map((u) => (locale === "en" ? u.nameEn : u.nameZh)).join(
-          locale === "en" ? ", " : "、",
-        )}
-        .
-      </p>
     </div>
   );
 }

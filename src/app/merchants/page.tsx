@@ -1,27 +1,28 @@
-"use client";
-
+import Image from "next/image";
 import Link from "next/link";
+import { Button } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { categories, merchants } from "@/data/mock";
-import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { localizeCategoryName, localizeMerchant } from "@/lib/i18n/localize";
+import { fetchApprovedMerchants } from "@/lib/data/merchants";
+import { illustrationForCategorySlug } from "@/lib/illustrations";
 
-export default function MerchantsPage() {
-  const { locale, t } = useLocale();
+export const metadata = {
+  title: "Partner Merchants / 合作商家",
+};
+
+export default async function MerchantsPage() {
+  const merchants = await fetchApprovedMerchants();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
       <SectionHeading
         eyebrow="MERCHANTS"
-        title={t.merchantsTitle}
-        description={t.merchantsDesc}
+        title="合作商家"
+        description="只展示通過平台審核的真實合作夥伴。目前沒有正式合作商家時，會顯示招募狀態而非範例店家。"
       />
 
-      <div className="grid gap-8 md:grid-cols-2">
-        {merchants.map((merchant, index) => {
-          const category = categories.find((c) => c.id === merchant.categoryId);
-          const m = localizeMerchant(merchant, locale);
-          return (
+      {merchants.length ? (
+        <div className="grid gap-8 md:grid-cols-2">
+          {merchants.map((merchant, index) => (
             <Link
               key={merchant.id}
               href={`/merchants/${merchant.slug}`}
@@ -37,34 +38,49 @@ export default function MerchantsPage() {
                   {merchant.logoInitials}
                 </div>
                 <div>
-                  <p className="text-sm tracking-[0.14em] text-brand-teal">
-                    {category
-                      ? localizeCategoryName(category, locale)
-                      : ""}{" "}
-                    · {merchant.city}
-                  </p>
+                  <p className="text-sm text-brand-teal">{merchant.city}</p>
                   <h2 className="mt-1 font-serif text-2xl text-brand-deep group-hover:text-brand-teal">
-                    {m.name}
+                    {merchant.nameZh}
                   </h2>
                   <p className="mt-3 text-base leading-7 text-brand-deep/70">
-                    {m.short}
+                    {merchant.shortDescriptionZh}
                   </p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {merchant.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="bg-brand-butter/40 px-2 py-0.5 text-sm text-brand-deep"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+                  <p className="mt-4 text-sm text-brand-apricot">
+                    {merchant.offerCount} 筆進行中優惠
+                  </p>
                 </div>
               </div>
             </Link>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="grid gap-8 border border-brand-deep/10 bg-[#F7F3E8] p-8 md:grid-cols-[1.05fr_0.95fr] md:p-10">
+          <div>
+            <div className="relative mb-6 aspect-[16/10] w-full overflow-hidden bg-brand-mint/35">
+              <Image
+                src={illustrationForCategorySlug("food")}
+                alt=""
+                fill
+                className="object-cover"
+                sizes="520px"
+              />
+            </div>
+            <h2 className="font-serif text-3xl text-brand-deep">
+              下一個校園好夥伴，正在路上。
+            </h2>
+            <p className="mt-4 max-w-xl text-base leading-7 text-brand-deep/70 md:text-lg">
+              我們正在尋找願意為大學生提供專屬優惠的店家，一起讓學生生活多一點美好。
+              不會把範例資料標示成真實合作商家。
+            </p>
+          </div>
+          <div className="flex flex-col justify-center gap-4">
+            <Button href="/register/merchant">成為合作商家 →</Button>
+            <Button href="/offers?source=admin_curated" variant="secondary">
+              先看官方優惠資訊
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

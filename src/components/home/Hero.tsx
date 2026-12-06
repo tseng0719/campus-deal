@@ -47,13 +47,32 @@ export function Hero() {
           </p>
         </div>
 
-        <div className="animate-fade-up-delay-2 mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center">
-          <Button href="/offers" className="px-6 text-base">
+        <form
+          action="/offers"
+          method="get"
+          className="animate-fade-up-delay-2 mt-7 flex w-full max-w-xl flex-col gap-3 sm:flex-row"
+        >
+          <input
+            name="q"
+            type="search"
+            placeholder={t.searchPlaceholder}
+            className="min-w-0 flex-1 border border-brand-deep/20 bg-brand-cream/95 px-4 py-3 text-base text-brand-deep outline-none backdrop-blur-sm placeholder:text-brand-deep/45 focus:border-brand-teal"
+          />
+          <button
+            type="submit"
+            className="whitespace-nowrap bg-brand-deep px-6 py-3 text-base text-brand-cream transition-colors hover:bg-brand-teal"
+          >
             {t.exploreOffers}
+          </button>
+        </form>
+
+        <div className="animate-fade-up-delay-2 mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center">
+          <Button href="/campus-life" variant="secondary" className="px-6 text-base">
+            {t.campusLife}
           </Button>
           <Button
             href="/register/student"
-            variant="secondary"
+            variant="ghost"
             className="px-6 text-base"
           >
             {t.becomeStudent}

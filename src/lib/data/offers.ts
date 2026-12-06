@@ -1,11 +1,4 @@
-import {
-  brands as mockBrands,
-  categories as mockCategories,
-  getCategory,
-  getMerchant,
-  getOffer as getMockOffer,
-  offers as mockOffers,
-} from "@/data/mock";
+import { getCategory } from "@/data/mock";
 import type { Brand, Offer, OfferSourceType, RedemptionType } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -44,7 +37,18 @@ type DbOffer = {
   categories?: { slug: string; name_zh: string } | null;
 };
 
-function mapDbOffer(row: DbOffer): Offer {
+export type OfferFilters = {
+  category?: string;
+  source?: string;
+  redemption?: string;
+  q?: string;
+  university?: string;
+  region?: string;
+  channel?: string;
+  includeExpired?: boolean;
+};
+
+function mapDbOffer(row: DbOffer, universityIds: string[] = []): Offer {
   const ends = row.ends_at;
   const daysLeft = ends
     ? (new Date(ends).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
@@ -76,12 +80,12 @@ function mapDbOffer(row: DbOffer): Offer {
     endsAt: ends ? ends.slice(0, 10) : null,
     claimLimit: row.stock_total,
     claimedCount: row.claim_count,
-    universityIds: [],
+    universityIds,
     status: row.status as Offer["status"],
     termsZh: row.terms ?? [],
     isPopular: row.is_popular,
     isNew: false,
-    isExpiringSoon: daysLeft !== null && daysLeft <= 20,
+    isExpiringSoon: daysLeft !== null && daysLeft <= 20 && daysLeft >= 0,
     sourceType: row.source_type,
     sourceUrl: row.source_url,
     redemptionType: row.redemption_type,
@@ -96,73 +100,56 @@ function mapDbOffer(row: DbOffer): Offer {
   };
 }
 
-export async function fetchPublishedOffers(filters?: {
-  category?: string;
-  source?: string;
-  redemption?: string;
-  q?: string;
-}): Promise<Offer[]> {
-  try {
-    const supabase = await createClient();
-    let query = supabase
-      .from("offers")
-      .select(
-        "*, brands(name_zh, slug, kind), merchants(name, slug), categories(slug, name_zh)",
-      )
-      .eq("status", "published")
-      .order("last_verified_at", { ascending: false, nullsFirst: false })
-      .order("created_at", { ascending: false });
-
-    const { data, error } = await query;
-    if (error || !data?.length) {
-      return filterMock(mockOffers, filters);
-    }
-
-    let list = data.map((row) => mapDbOffer(row as unknown as DbOffer));
-
-    if (filters?.category) {
-      list = list.filter((o) => o.categorySlug === filters.category);
-    }
-    if (filters?.source) {
-      list = list.filter((o) => o.sourceType === filters.source);
-    }
-    if (filters?.redemption) {
-      list = list.filter((o) => o.redemptionType === filters.redemption);
-    }
-    if (filters?.q) {
-      const q = filters.q.toLowerCase();
-      list = list.filter(
-        (o) =>
-          o.titleZh.toLowerCase().includes(q) ||
-          o.summaryZh.toLowerCase().includes(q) ||
-          (o.brandNameZh ?? "").toLowerCase().includes(q),
-      );
-    }
-    return list;
-  } catch {
-    return filterMock(mockOffers, filters);
-  }
+function isExpired(offer: Offer) {
+  if (!offer.endsAt) return false;
+  return new Date(offer.endsAt).getTime() < Date.now() - 24 * 60 * 60 * 1000;
 }
 
-function filterMock(
-  list: Offer[],
-  filters?: {
-    category?: string;
-    source?: string;
-    redemption?: string;
-    q?: string;
-  },
-) {
+function matchesChannel(offer: Offer, channel?: string) {
+  if (!channel) return true;
+  const onlineTypes: RedemptionType[] = [
+    "external_link",
+    "official_code",
+    "howto",
+  ];
+  const offlineTypes: RedemptionType[] = [
+    "show_student_id",
+    "platform_coupon",
+  ];
+  if (channel === "online") return onlineTypes.includes(offer.redemptionType);
+  if (channel === "offline") return offlineTypes.includes(offer.redemptionType);
+  return true;
+}
+
+function applyFilters(list: Offer[], filters?: OfferFilters) {
   let result = [...list];
+  if (!filters?.includeExpired) {
+    result = result.filter((o) => !isExpired(o));
+  }
   if (filters?.category) {
-    const cat = mockCategories.find((c) => c.slug === filters.category);
-    if (cat) result = result.filter((o) => o.categoryId === cat.id);
+    result = result.filter((o) => o.categorySlug === filters.category);
   }
   if (filters?.source) {
     result = result.filter((o) => o.sourceType === filters.source);
   }
   if (filters?.redemption) {
     result = result.filter((o) => o.redemptionType === filters.redemption);
+  }
+  if (filters?.channel) {
+    result = result.filter((o) => matchesChannel(o, filters.channel));
+  }
+  if (filters?.region) {
+    const region = filters.region.toLowerCase();
+    result = result.filter((o) =>
+      (o.regionNoteZh ?? "").toLowerCase().includes(region),
+    );
+  }
+  if (filters?.university) {
+    result = result.filter(
+      (o) =>
+        o.universityIds.includes(filters.university!) ||
+        o.universityIds.length === 0,
+    );
   }
   if (filters?.q) {
     const q = filters.q.toLowerCase();
@@ -176,19 +163,71 @@ function filterMock(
   return result;
 }
 
+export async function fetchPublishedOffers(
+  filters?: OfferFilters,
+): Promise<Offer[]> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("offers")
+      .select(
+        "*, brands(name_zh, slug, kind), merchants(name, slug), categories(slug, name_zh)",
+      )
+      .eq("status", "published")
+      .order("last_verified_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false });
+
+    if (error) return [];
+    if (!data?.length) return [];
+
+    const offerIds = data.map((row) => row.id);
+    const { data: links } = await supabase
+      .from("offer_universities")
+      .select("offer_id, university_id")
+      .in("offer_id", offerIds);
+
+    const universityMap = new Map<string, string[]>();
+    for (const link of links ?? []) {
+      const current = universityMap.get(link.offer_id) ?? [];
+      current.push(link.university_id);
+      universityMap.set(link.offer_id, current);
+    }
+
+    const list = data.map((row) =>
+      mapDbOffer(
+        row as unknown as DbOffer,
+        universityMap.get(row.id) ?? [],
+      ),
+    );
+    return applyFilters(list, filters);
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchOfferBySlug(slug: string): Promise<Offer | null> {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("offers")
-      .select("*, brands(name_zh, slug, kind), merchants(name, slug)")
+      .select("*, brands(name_zh, slug, kind), merchants(name, slug), categories(slug, name_zh)")
       .eq("slug", slug)
+      .eq("status", "published")
       .maybeSingle();
 
-    if (error || !data) return getMockOffer(slug) ?? null;
-    return mapDbOffer(data as unknown as DbOffer);
+    if (error || !data) return null;
+
+    const { data: links } = await supabase
+      .from("offer_universities")
+      .select("university_id")
+      .eq("offer_id", data.id);
+
+    return mapDbOffer(
+      data as unknown as DbOffer,
+      (links ?? []).map((l) => l.university_id),
+    );
   } catch {
-    return getMockOffer(slug) ?? null;
+    return null;
   }
 }
 
@@ -200,7 +239,7 @@ export async function fetchBrands(): Promise<Brand[]> {
       .select("*")
       .eq("is_published", true)
       .order("name_zh");
-    if (error || !data?.length) return mockBrands;
+    if (error || !data?.length) return [];
     return data.map((b) => ({
       id: b.id,
       slug: b.slug,
@@ -213,22 +252,14 @@ export async function fetchBrands(): Promise<Brand[]> {
       coverTone: b.cover_tone,
     }));
   } catch {
-    return mockBrands;
+    return [];
   }
 }
 
 export function resolveOfferBrandName(offer: Offer) {
-  if (offer.brandNameZh) return offer.brandNameZh;
-  if (offer.brandId) {
-    const brand = mockBrands.find((b) => b.id === offer.brandId);
-    if (brand) return brand.nameZh;
-  }
-  if (offer.merchantId) {
-    return getMerchant(offer.merchantId)?.nameZh ?? "合作商家";
-  }
-  return "品牌資訊";
+  return offer.brandNameZh || "品牌資訊";
 }
 
 export function resolveOfferCategoryName(offer: Offer) {
-  return getCategory(offer.categoryId)?.nameZh ?? "未分類";
+  return offer.categoryNameZh || getCategory(offer.categoryId)?.nameZh || "未分類";
 }

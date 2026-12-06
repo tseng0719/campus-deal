@@ -5,47 +5,32 @@ import Link from "next/link";
 import { OfferCard } from "@/components/offers/OfferCard";
 import { Button } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { campusStories, merchants } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { localizeMerchant, localizeStory } from "@/lib/i18n/localize";
 import { illustrationForCategorySlug } from "@/lib/illustrations";
-import type { Offer } from "@/lib/types";
-import { formatDate } from "@/lib/utils";
-
-const storyImages = [
-  illustrationForCategorySlug("food"),
-  illustrationForCategorySlug("leisure"),
-  illustrationForCategorySlug("fashion"),
-];
-
-const toneBg = {
-  mint: "bg-[#D9E8E4]",
-  peach: "bg-[#F4DED2]",
-  butter: "bg-[#F7E9B8]",
-  teal: "bg-[#C9DED9]",
-} as const;
+import type { Merchant, Offer, University } from "@/lib/types";
 
 export function PopularOffers({ offers }: { offers: Offer[] }) {
   const { t } = useLocale();
-  const popular = offers.slice(0, 3);
-  if (!popular.length) return null;
+  if (!offers.length) return null;
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-20">
       <SectionHeading
-        eyebrow="THIS WEEK"
+        eyebrow="FEATURED"
         title={t.popularThisWeek}
         description={t.popularDesc}
         href="/offers"
         linkLabel={t.viewAll}
       />
       <div className="space-y-8">
-        <OfferCard offer={popular[0]} layout="featured" />
-        <div className="grid gap-8 md:grid-cols-2">
-          {popular.slice(1).map((offer) => (
-            <OfferCard key={offer.id} offer={offer} layout="magazine" />
-          ))}
-        </div>
+        <OfferCard offer={offers[0]} layout="featured" />
+        {offers.length > 1 ? (
+          <div className="grid gap-8 md:grid-cols-2">
+            {offers.slice(1, 3).map((offer) => (
+              <OfferCard key={offer.id} offer={offer} layout="magazine" />
+            ))}
+          </div>
+        ) : null}
       </div>
     </section>
   );
@@ -53,8 +38,7 @@ export function PopularOffers({ offers }: { offers: Offer[] }) {
 
 export function NewestOffers({ offers }: { offers: Offer[] }) {
   const { t } = useLocale();
-  const newest = offers.slice(0, 4);
-  if (!newest.length) return null;
+  if (!offers.length) return null;
 
   return (
     <section className="bg-[#F3EFE3]">
@@ -66,54 +50,23 @@ export function NewestOffers({ offers }: { offers: Offer[] }) {
           href="/offers"
           linkLabel={t.exploreOffers}
         />
-        <div className="grid gap-8 md:grid-cols-[1.1fr_0.9fr]">
-          <div className="space-y-1">
-            {newest.map((offer) => (
-              <OfferCard key={offer.id} offer={offer} layout="horizontal" />
-            ))}
-          </div>
-          <div className="border border-brand-deep/10 bg-brand-cream p-6 md:p-8">
-            <p className="font-serif text-base tracking-[0.16em] text-brand-teal">
-              {t.editorsNote}
-            </p>
-            <h3 className="mt-3 font-serif text-2xl text-brand-deep">
-              {t.editorsTitle}
-            </h3>
-            <p className="mt-4 text-base leading-7 text-brand-deep/70">
-              {t.editorsDesc}
-            </p>
-            <Button href="/campus-life" variant="ghost" className="mt-6 px-0">
-              {t.enterCampusLife}
-            </Button>
-          </div>
+        <div className="grid gap-6 md:grid-cols-2">
+          {offers.map((offer) => (
+            <OfferCard key={offer.id} offer={offer} layout="horizontal" />
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-export function ExpiringOffers({ offers }: { offers: Offer[] }) {
-  const { t } = useLocale();
-  if (!offers.length) return null;
-
-  return (
-    <section className="mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-20">
-      <SectionHeading
-        eyebrow="ENDING SOON"
-        title={t.expiringSoon}
-        description={t.expiringDesc}
-      />
-      <div className="grid gap-6 md:grid-cols-3">
-        {offers.map((offer) => (
-          <OfferCard key={offer.id} offer={offer} layout="compact" />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-export function CampusLifePreview() {
+export function CampusLifePreview({
+  universities,
+}: {
+  universities: University[];
+}) {
   const { locale, t } = useLocale();
+  const featured = universities.slice(0, 4);
 
   return (
     <section className="border-y border-brand-deep/10 bg-brand-cream">
@@ -123,51 +76,35 @@ export function CampusLifePreview() {
           title={t.campusLife}
           description={t.campusLifeDesc}
           href="/campus-life"
-          linkLabel={t.learnMore}
+          linkLabel={t.viewAll}
         />
-        <div className="grid gap-6 md:grid-cols-3">
-          {campusStories.map((story, index) => {
-            const localized = localizeStory(story, locale);
-            return (
-              <article
-                key={story.id}
-                className={`flex flex-col overflow-hidden ${toneBg[story.tone]} ${
-                  index === 1 ? "md:translate-y-6" : ""
-                }`}
-              >
-                <div className="relative aspect-[16/10] w-full">
-                  <Image
-                    src={storyImages[index] ?? storyImages[0]}
-                    alt={localized.title}
-                    fill
-                    className="object-cover"
-                    sizes="320px"
-                  />
-                </div>
-                <div className="flex flex-1 flex-col justify-between p-6">
-                  <div>
-                    <p className="text-sm tracking-[0.14em] text-brand-deep/55">
-                      {story.campus} · {formatDate(story.publishedAt)}
-                    </p>
-                    <h3 className="mt-3 font-serif text-xl leading-snug text-brand-deep">
-                      {localized.title}
-                    </h3>
-                    <p className="mt-3 text-base leading-7 text-brand-deep/70">
-                      {localized.excerpt}
-                    </p>
-                  </div>
-                  <p className="mt-6 text-base text-brand-deep/60">— {story.author}</p>
-                </div>
-              </article>
-            );
-          })}
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {featured.map((university) => (
+            <Link
+              key={university.id}
+              href={`/campus-life/${university.slug}`}
+              className="group border border-brand-deep/10 bg-[#F7F3E8] p-5 transition-colors hover:border-brand-deep/30"
+            >
+              <p className="text-sm text-brand-teal">
+                {university.region || university.city}
+              </p>
+              <h3 className="mt-2 font-serif text-xl leading-snug text-brand-deep group-hover:text-brand-teal">
+                {locale === "en" ? university.nameEn : university.nameZh}
+              </h3>
+              <p className="mt-3 text-sm text-brand-deep/60">
+                {locale === "en"
+                  ? university.areaLabelEn || t.campusHubExplore
+                  : university.areaLabelZh || t.campusHubExplore}
+              </p>
+            </Link>
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-export function FeaturedMerchants() {
+export function FeaturedMerchants({ merchants }: { merchants: Merchant[] }) {
   const { locale, t } = useLocale();
 
   return (
@@ -179,10 +116,9 @@ export function FeaturedMerchants() {
         href="/merchants"
         linkLabel={t.viewAll}
       />
-      <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-        {merchants.slice(0, 6).map((merchant) => {
-          const m = localizeMerchant(merchant, locale);
-          return (
+      {merchants.length ? (
+        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          {merchants.slice(0, 6).map((merchant) => (
             <Link
               key={merchant.id}
               href={`/merchants/${merchant.slug}`}
@@ -197,19 +133,47 @@ export function FeaturedMerchants() {
                 </div>
                 <div>
                   <h3 className="font-serif text-xl text-brand-deep group-hover:text-brand-teal">
-                    {m.name}
+                    {locale === "en" ? merchant.nameEn : merchant.nameZh}
                   </h3>
                   <p className="text-sm text-brand-deep/55">{merchant.city}</p>
                 </div>
               </div>
-              <p className="text-base leading-7 text-brand-deep/70">{m.short}</p>
+              <p className="text-base leading-7 text-brand-deep/70">
+                {merchant.shortDescriptionZh}
+              </p>
               <p className="mt-3 text-sm tracking-wide text-brand-apricot">
                 {merchant.offerCount} {t.activeOffers}
               </p>
             </Link>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="grid gap-8 border border-brand-deep/10 bg-[#F7F3E8] p-8 md:grid-cols-[1.1fr_0.9fr] md:p-10">
+          <div>
+            <div className="relative mb-6 aspect-[16/10] w-full max-w-md overflow-hidden bg-brand-mint/40">
+              <Image
+                src={illustrationForCategorySlug("life")}
+                alt=""
+                fill
+                className="object-cover"
+                sizes="420px"
+              />
+            </div>
+            <h3 className="font-serif text-2xl text-brand-deep">
+              {t.merchantEmptyTitle}
+            </h3>
+            <p className="mt-3 max-w-lg text-base leading-7 text-brand-deep/70">
+              {t.merchantEmptyDesc}
+            </p>
+          </div>
+          <div className="flex flex-col justify-center gap-4">
+            <Button href="/register/merchant">{t.applyMerchant}</Button>
+            <Button href="/about" variant="secondary">
+              {t.learnPlatform}
+            </Button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -256,7 +220,7 @@ export function MerchantInvite() {
     <section className="mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-24">
       <div className="grid items-center gap-10 border-y border-brand-deep/15 py-12 md:grid-cols-[1.2fr_0.8fr] md:py-16">
         <div>
-          <p className="font-serif text-base tracking-[0.18em] text-brand-teal">
+          <p className="font-serif text-sm tracking-[0.14em] text-brand-teal">
             FOR MERCHANTS
           </p>
           <h2 className="mt-3 font-serif text-3xl text-brand-deep md:text-4xl">

@@ -125,6 +125,9 @@ export type Dictionary = {
   openMenu: string;
   accordingToOfficial: string;
   schoolListNote: string;
+  merchantEmptyTitle: string;
+  merchantEmptyDesc: string;
+  campusHubExplore: string;
 };
 
 const zh: Dictionary = {
@@ -136,15 +139,15 @@ const zh: Dictionary = {
   loginRegister: "登入／註冊",
   logout: "登出",
   popularThisWeek: "精選優惠",
-  popularDesc: "官方優惠資訊與平台合作優惠，一起編排在校園生活節奏裡。",
+  popularDesc: "以已查證的官方優惠資訊為主，清楚標示來源與查證日期。",
   newestOffers: "最新整理優惠",
-  newestDesc: "剛查證上架的官方資訊，以及通過審核的合作活動。",
+  newestDesc: "剛查證上架的官方優惠資訊。",
   expiringSoon: "即將到期的合作優惠",
-  expiringDesc: "僅顯示有明確期限的平台合作優惠。",
+  expiringDesc: "僅顯示有明確期限、且通過審核的平台合作優惠。",
   campusLife: "校園生活圈",
-  campusLifeDesc: "真實學生的用券日常、聚會提案與省錢小筆記。",
+  campusLifeDesc: "選擇就讀的學校，找到適合你的生活優惠與校區生活圈資訊。",
   featuredMerchants: "精選合作商家",
-  featuredMerchantsDesc: "通過平台審核、真正懂學生生活節奏的合作夥伴。",
+  featuredMerchantsDesc: "只顯示通過平台審核的真實合作夥伴。",
   howToUse: "如何使用 Campus Deal",
   howToUseDesc: "三個步驟，把優惠真正帶進日常。",
   merchantInvite: "商家合作邀請",
@@ -162,7 +165,7 @@ const zh: Dictionary = {
   allOffers: "全部優惠",
   exploreTitle: "探索優惠",
   exploreDesc: "整合官方優惠資訊與平台合作商家優惠，可依來源與使用方式篩選。",
-  searchPlaceholder: "搜尋品牌、優惠名稱",
+  searchPlaceholder: "搜尋品牌、優惠、學校",
   allSources: "全部來源",
   sourceOfficial: "官方優惠資訊",
   sourcePartner: "平台合作優惠",
@@ -259,7 +262,11 @@ const zh: Dictionary = {
   adminPortal: "管理後台",
   openMenu: "開啟選單",
   accordingToOfficial: "依官方公告",
-  schoolListNote: "合作商家適用學校篩選可於商家優惠詳情查看。學校名單僅供參考：",
+  schoolListNote: "可依學校與地區篩選；全國通用官方優惠會一併顯示。",
+  merchantEmptyTitle: "下一個校園好夥伴，正在路上。",
+  merchantEmptyDesc:
+    "我們正在尋找願意為大學生提供專屬優惠的店家。目前沒有正式合作商家時，不會顯示範例店家。",
+  campusHubExplore: "探索校園生活優惠",
 };
 
 const en: Dictionary = {
@@ -273,15 +280,15 @@ const en: Dictionary = {
   logout: "Log out",
   popularThisWeek: "Featured Deals",
   popularDesc:
-    "Official curated offers and partner merchant deals, arranged like campus lifestyle stories.",
+    "Verified official curated offers with clear sources and verification dates.",
   newestOffers: "Newly Added",
-  newestDesc: "Newly verified official info and recently approved partner campaigns.",
+  newestDesc: "Newly verified official curated offers.",
   expiringSoon: "Ending Soon (Partner Deals)",
-  expiringDesc: "Only partner deals with a clear end date are listed here.",
+  expiringDesc: "Only approved partner deals with a clear end date are listed here.",
   campusLife: "Campus Life",
-  campusLifeDesc: "Real student notes on saving, gathering, and everyday campus moments.",
+  campusLifeDesc: "Pick your university to explore verified lifestyle deals for your campus.",
   featuredMerchants: "Featured Merchants",
-  featuredMerchantsDesc: "Verified partners who understand student life rhythms.",
+  featuredMerchantsDesc: "Only verified partner merchants are shown here.",
   howToUse: "How Campus Deal Works",
   howToUseDesc: "Three steps to bring deals into daily campus life.",
   merchantInvite: "Partner With Us",
@@ -300,7 +307,7 @@ const en: Dictionary = {
   exploreTitle: "Explore Deals",
   exploreDesc:
     "Official curated offers and partner merchant deals in one place, with source and redemption filters.",
-  searchPlaceholder: "Search brands or deal titles",
+  searchPlaceholder: "Search brands, deals, or schools",
   allSources: "All sources",
   sourceOfficial: "Official curated info",
   sourcePartner: "Partner merchant deal",
@@ -400,7 +407,11 @@ const en: Dictionary = {
   adminPortal: "Admin portal",
   openMenu: "Open menu",
   accordingToOfficial: "Per official notice",
-  schoolListNote: "Campus filters for partner deals are on each merchant offer. Reference campuses: ",
+  schoolListNote: "Filter by school or region; nationwide official offers remain visible.",
+  merchantEmptyTitle: "The next campus partner is on the way.",
+  merchantEmptyDesc:
+    "We are looking for merchants who want to offer student-only deals. No sample shops are shown as real partners.",
+  campusHubExplore: "Explore campus deals",
 };
 
 export const dictionaries: Record<Locale, Dictionary> = {

@@ -44,6 +44,12 @@ export interface University {
   nameZh: string;
   nameEn: string;
   city: string;
+  region?: string;
+  schoolType?: string;
+  emailDomain?: string;
+  slug?: string;
+  areaLabelZh?: string;
+  areaLabelEn?: string;
 }
 
 export interface Brand {
