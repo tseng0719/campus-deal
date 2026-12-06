@@ -97,6 +97,20 @@ h3 {
   font-family: var(--font-noto-serif), "Noto Serif TC", serif;
 }
 
+.font-display {
+  font-family: var(--font-display), var(--font-noto-serif), "Noto Serif TC", serif;
+}
+
+.journal-rule {
+  height: 1px;
+  background: color-mix(in srgb, var(--brand-deep) 18%, transparent);
+}
+
+.journal-rule-cream {
+  height: 1px;
+  background: color-mix(in srgb, var(--brand-cream) 28%, transparent);
+}
+
 .surface-deep {
   background: var(--brand-deep);
   color: var(--brand-cream);

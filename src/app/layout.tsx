@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Noto_Sans_TC, Noto_Serif_TC } from "next/font/google";
+import { Cormorant_Garamond, Noto_Sans_TC, Noto_Serif_TC } from "next/font/google";
 import { SiteShell } from "@/components/layout/SiteShell";
 import "./globals.css";
 
@@ -11,6 +11,12 @@ const notoSans = Noto_Sans_TC({
 
 const notoSerif = Noto_Serif_TC({
   variable: "--font-noto-serif",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+});
+
+const displaySerif = Cormorant_Garamond({
+  variable: "--font-display",
   subsets: ["latin"],
   weight: ["500", "600", "700"],
 });
@@ -32,7 +38,7 @@ export default function RootLayout({
   return (
     <html lang="zh-TW">
       <body
-        className={`${notoSans.variable} ${notoSerif.variable} flex min-h-full flex-col antialiased`}
+        className={`${notoSans.variable} ${notoSerif.variable} ${displaySerif.variable} flex min-h-full flex-col antialiased`}
       >
         <SiteShell>{children}</SiteShell>
       </body>
