@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { FjuCampusDeals } from "@/components/campus-life/FjuCampusDeals";
 import {
   fetchExploreAreas,
-  fetchExploreCategories,
   fetchPublishedExploreItems,
 } from "@/lib/data/campus-explore";
 import { fetchPublishedOffers } from "@/lib/data/offers";
@@ -12,7 +11,6 @@ import type { CampusExploreItem } from "@/lib/types";
 
 type CampusHubPageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ category?: string; area?: string; q?: string }>;
 };
 
 const PRIORITY = ["fju-freedge", "fju-super-easycard"];
@@ -28,26 +26,6 @@ function sortItems(items: CampusExploreItem[]) {
   });
 }
 
-function matchesQuery(item: CampusExploreItem, q: string) {
-  const needle = q.trim().toLowerCase();
-  if (!needle) return true;
-  const hay = [
-    item.nameZh,
-    item.nameEn,
-    item.brandNameZh,
-    item.summaryZh,
-    item.descriptionZh,
-    item.discountLabel,
-    item.searchText,
-    item.categoryNameZh,
-    item.areaNameZh,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-  return hay.includes(needle);
-}
-
 export async function generateMetadata({ params }: CampusHubPageProps) {
   const { slug } = await params;
   const university = await fetchUniversityBySlug(slug);
@@ -58,18 +36,14 @@ export async function generateMetadata({ params }: CampusHubPageProps) {
   };
 }
 
-export default async function CampusHubPage({
-  params,
-  searchParams,
-}: CampusHubPageProps) {
+export default async function CampusHubPage({ params }: CampusHubPageProps) {
   const { slug } = await params;
-  const filters = await searchParams;
   const university = await fetchUniversityBySlug(slug);
   if (!university) notFound();
 
   if (!university.exploreOpen) {
     return (
-      <div className="mx-auto max-w-[1200px] px-4 py-20 text-center md:px-6">
+      <div className="mx-auto max-w-[1100px] px-4 py-20 text-center md:px-6">
         <p className="eyebrow text-brand-teal">COMING SOON</p>
         <h1 className="mt-3 font-serif text-4xl text-brand-ink">
           {university.nameZh}
@@ -87,32 +61,18 @@ export default async function CampusHubPage({
     );
   }
 
-  const [categories, areas, allItems, offers] = await Promise.all([
-    fetchExploreCategories(),
+  const [areas, allItems, offers] = await Promise.all([
     fetchExploreAreas(university.id),
     fetchPublishedExploreItems({ universityId: university.id }),
     fetchPublishedOffers({ university: university.id, source: "admin_curated" }),
   ]);
 
-  let filtered = sortItems(allItems);
-  if (filters.category) {
-    filtered = filtered.filter((item) => item.categorySlug === filters.category);
-  }
-  if (filters.area) {
-    filtered = filtered.filter((item) => item.areaSlug === filters.area);
-  }
-  if (filters.q) {
-    filtered = filtered.filter((item) => matchesQuery(item, filters.q!));
-  }
-
   return (
     <FjuCampusDeals
       university={university}
-      categories={categories}
       areas={areas}
-      items={filtered}
+      items={sortItems(allItems)}
       offers={offers}
-      filters={filters}
     />
   );
 }
