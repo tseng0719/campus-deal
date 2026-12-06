@@ -15,10 +15,10 @@ export function OfferBadges({
   const { locale } = useLocale();
   const curated = offer.sourceType === "admin_curated";
   return (
-    <div className={cn("flex flex-wrap gap-2", className)}>
+    <div className={cn("flex flex-wrap gap-1.5", className)}>
       <span
         className={cn(
-          "px-2 py-0.5 text-sm tracking-wide",
+          "whitespace-nowrap px-2 py-0.5 text-xs sm:text-sm",
           curated
             ? "bg-brand-mint/70 text-brand-deep"
             : "bg-brand-butter/70 text-brand-deep",
@@ -26,7 +26,7 @@ export function OfferBadges({
       >
         {sourceLabel(offer.sourceType, locale)}
       </span>
-      <span className="border border-brand-deep/15 px-2 py-0.5 text-sm text-brand-deep/70">
+      <span className="whitespace-nowrap border border-brand-deep/15 px-2 py-0.5 text-xs text-brand-deep/70 sm:text-sm">
         {redemptionLabel(offer.redemptionType, locale)}
       </span>
     </div>

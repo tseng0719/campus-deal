@@ -68,7 +68,7 @@ export function AuthStatus() {
     return (
       <Link
         href="/login"
-        className="hidden border border-brand-deep/25 px-3 py-1.5 text-base text-brand-deep transition-colors hover:border-brand-deep hover:bg-brand-deep hover:text-brand-cream sm:inline-flex"
+        className="hidden whitespace-nowrap border border-brand-deep/25 px-3 py-1.5 text-sm text-brand-deep transition-colors hover:border-brand-deep hover:bg-brand-deep hover:text-brand-cream sm:inline-flex"
       >
         {t.loginRegister}
       </Link>

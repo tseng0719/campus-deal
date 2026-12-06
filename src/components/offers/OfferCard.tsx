@@ -45,10 +45,12 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
         <div className="flex flex-col justify-between bg-brand-cream px-6 py-7 md:px-8">
           <div>
             <OfferBadges offer={offer} className="mb-3" />
-            <p className="text-sm tracking-[0.18em] text-brand-teal">
-              {categoryName} · {brand}
+            <p className="text-sm text-brand-teal">
+              <span className="whitespace-nowrap">{categoryName}</span>
+              {" · "}
+              <span className="whitespace-nowrap">{brand}</span>
             </p>
-            <h3 className="mt-3 font-serif text-2xl text-brand-deep transition-colors group-hover:text-brand-teal md:text-3xl">
+            <h3 className="mt-3 font-serif text-2xl leading-snug text-brand-deep transition-colors group-hover:text-brand-teal md:text-3xl">
               {localized.title}
             </h3>
             <p className="mt-4 text-base leading-7 text-brand-deep/70">
@@ -79,8 +81,8 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
         <OfferVisual offer={offer} className="min-h-[7.5rem]" />
         <div className="flex flex-col justify-center">
           <OfferBadges offer={offer} className="mb-2" />
-          <p className="text-sm tracking-[0.14em] text-brand-teal">{brand}</p>
-          <h3 className="mt-1 font-serif text-xl text-brand-deep group-hover:text-brand-teal">
+          <p className="whitespace-nowrap text-sm text-brand-teal">{brand}</p>
+          <h3 className="mt-1 font-serif text-xl leading-snug text-brand-deep group-hover:text-brand-teal">
             {localized.title}
           </h3>
           <p className="mt-2 line-clamp-2 text-base leading-6 text-brand-deep/65">
@@ -100,10 +102,12 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
         <OfferVisual offer={offer} className="aspect-[4/5] min-h-[16rem]" />
         <div className="mt-4 space-y-2">
           <OfferBadges offer={offer} />
-          <p className="text-sm tracking-[0.16em] text-brand-apricot">
-            {categoryName} · {brand}
+          <p className="text-sm text-brand-apricot">
+            <span className="whitespace-nowrap">{categoryName}</span>
+            {" · "}
+            <span className="whitespace-nowrap">{brand}</span>
           </p>
-          <h3 className="font-serif text-2xl leading-snug text-brand-deep group-hover:text-brand-teal">
+          <h3 className="font-serif text-xl leading-snug text-brand-deep group-hover:text-brand-teal md:text-2xl">
             {localized.title}
           </h3>
           <p className="text-base leading-7 text-brand-deep/65">
@@ -122,12 +126,12 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
       <OfferBadges offer={offer} className="mb-2" />
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm text-brand-teal">{brand}</p>
-          <h3 className="mt-1 font-serif text-lg text-brand-deep group-hover:text-brand-teal">
+          <p className="whitespace-nowrap text-sm text-brand-teal">{brand}</p>
+          <h3 className="mt-1 font-serif text-lg leading-snug text-brand-deep group-hover:text-brand-teal">
             {localized.title}
           </h3>
         </div>
-        <span className="shrink-0 bg-brand-butter/70 px-2 py-1 text-sm text-brand-deep">
+        <span className="max-w-[9rem] shrink-0 bg-brand-butter/70 px-2 py-1 text-center text-sm leading-snug text-brand-deep">
           {offer.discountLabel}
         </span>
       </div>

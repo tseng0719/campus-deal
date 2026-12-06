@@ -29,7 +29,7 @@ export function Navbar() {
           />
         </Link>
 
-        <nav className="hidden items-center gap-7 lg:flex">
+        <nav className="hidden items-center gap-5 xl:gap-7 lg:flex">
           {navItems.map((item) => {
             const active =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -38,7 +38,7 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "text-base tracking-wide text-brand-deep/75 transition-colors hover:text-brand-deep",
+                  "whitespace-nowrap text-[0.95rem] text-brand-deep/75 transition-colors hover:text-brand-deep",
                   active &&
                     "text-brand-deep underline decoration-brand-apricot decoration-2 underline-offset-8",
                 )}
@@ -49,7 +49,7 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <div className="hidden items-center gap-1 text-sm text-brand-deep/60 sm:flex">
             {(["zh-TW", "en"] as Locale[]).map((code) => (
               <button
@@ -57,7 +57,7 @@ export function Navbar() {
                 type="button"
                 onClick={() => setLocale(code)}
                 className={cn(
-                  "px-1.5 py-0.5 transition-colors",
+                  "whitespace-nowrap px-1.5 py-0.5 transition-colors",
                   locale === code ? "text-brand-deep" : "hover:text-brand-deep",
                 )}
               >

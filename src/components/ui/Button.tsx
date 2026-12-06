@@ -31,7 +31,7 @@ export function Button({
   onClick,
 }: ButtonProps) {
   const classes = cn(
-    "inline-flex items-center justify-center gap-2 px-5 py-3 text-base tracking-wide",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-3 text-base",
     variants[variant],
     className,
   );

@@ -36,25 +36,25 @@ export function Hero() {
         </div>
 
         <div className="animate-fade-up-delay mt-5 max-w-2xl space-y-3 md:mt-6">
-          <p className="font-serif text-2xl text-brand-deep md:text-3xl">
+          <p className="font-serif text-2xl leading-snug text-brand-deep md:text-3xl">
             {t.brandTagline}
           </p>
-          <p className="text-base tracking-[0.12em] text-brand-teal md:text-lg">
+          <p className="text-base text-brand-teal md:text-lg">
             {t.brandTaglineAlt}
           </p>
-          <p className="mx-auto max-w-lg pt-1 text-base leading-8 text-brand-deep/75 md:text-lg">
+          <p className="mx-auto max-w-xl pt-1 text-base leading-7 text-brand-deep/75 md:text-lg md:leading-8">
             {t.heroIntro}
           </p>
         </div>
 
-        <div className="animate-fade-up-delay-2 mt-7 flex flex-col gap-3 sm:flex-row">
-          <Button href="/offers" className="min-w-[10.5rem] text-base">
+        <div className="animate-fade-up-delay-2 mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center">
+          <Button href="/offers" className="px-6 text-base">
             {t.exploreOffers}
           </Button>
           <Button
             href="/register/student"
             variant="secondary"
-            className="min-w-[10.5rem] text-base"
+            className="px-6 text-base"
           >
             {t.becomeStudent}
           </Button>

@@ -25,22 +25,22 @@ export function CategoryNav() {
       <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <p className="font-serif text-base tracking-[0.18em] text-brand-teal">
+            <p className="font-serif text-sm tracking-[0.14em] text-brand-teal">
               CATEGORIES
             </p>
-            <h2 className="mt-2 font-serif text-4xl text-brand-deep">
+            <h2 className="mt-2 font-serif text-3xl text-brand-deep md:text-4xl">
               {t.categories}
             </h2>
           </div>
           <Link
             href="/offers"
-            className="text-base text-brand-deep underline decoration-brand-butter decoration-2 underline-offset-6"
+            className="shrink-0 whitespace-nowrap text-base text-brand-deep underline decoration-brand-butter decoration-2 underline-offset-6"
           >
             {t.allOffers}
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
           {categories.map((category) => (
             <Link
               key={category.id}
@@ -56,10 +56,10 @@ export function CategoryNav() {
                   sizes="160px"
                 />
               </div>
-              <p className="text-base text-brand-deep">
+              <p className="whitespace-nowrap text-base text-brand-deep">
                 {localizeCategoryName(category, locale)}
               </p>
-              <p className="mt-1 text-sm leading-5 text-brand-deep/55">
+              <p className="mt-1 hidden text-sm leading-5 text-brand-deep/55 sm:line-clamp-2 sm:block">
                 {locale === "en"
                   ? categoryDescEn[category.slug] ?? category.descriptionZh
                   : category.descriptionZh}
