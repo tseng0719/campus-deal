@@ -66,11 +66,20 @@ export default async function CampusHubPage({
     fetchPublishedOffers({ university: university.id, source: "admin_curated" }),
   ]);
 
-  const mapItems = items.filter((item) => item.lat != null || item.address);
+  const priority = ["fju-freedge", "fju-freedge-howto", "fju-super-easycard", "mrt-fju"];
+  const sortedItems = [...items].sort((a, b) => {
+    const ai = priority.indexOf(a.slug);
+    const bi = priority.indexOf(b.slug);
+    if (ai === -1 && bi === -1) return 0;
+    if (ai === -1) return 1;
+    if (bi === -1) return -1;
+    return ai - bi;
+  });
+  const mapItems = sortedItems.filter((item) => item.lat != null || item.address);
 
   return (
     <div>
-      <section className="relative overflow-hidden bg-brand-deep text-brand-cream">
+      <section className="relative overflow-hidden bg-brand-cream">
         <div className="absolute inset-0">
           <Image
             src={
@@ -80,37 +89,38 @@ export default async function CampusHubPage({
             }
             alt={slug === "fju" ? "輔仁大學正門實景" : ""}
             fill
-            className="object-cover opacity-45"
+            className="object-cover object-center"
             sizes="100vw"
             priority
           />
-          <div className="absolute inset-0 bg-brand-deep/55" />
+          <div className="absolute inset-0 bg-gradient-to-r from-brand-cream via-brand-cream/88 to-brand-cream/35" />
+          <div className="absolute inset-0 bg-gradient-to-t from-brand-cream via-transparent to-brand-cream/40" />
         </div>
         <div className="relative mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-24">
-          <p className="text-sm text-brand-cream/70">
-            <Link href="/campus-life" className="hover:text-brand-butter">
+          <p className="text-sm text-brand-muted">
+            <Link href="/campus-life" className="hover:text-brand-teal">
               校園探索
             </Link>
             {" / "}
             {university.nameZh}
           </p>
-          <p className="mt-6 eyebrow text-brand-butter">FU JEN JOURNAL</p>
-          <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight md:text-6xl">
-            輔大生活探險誌
+          <p className="mt-6 eyebrow text-brand-teal">STUDENT LIFE DEALS</p>
+          <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight text-brand-ink md:text-6xl">
+            輔大生活優惠誌
           </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-brand-cream/85">
-            以真實校園照片與已查證公開資訊整理輔大生活。周邊店家資訊僅作生活圈參考，不是平台合作商家。
+          <p className="mt-5 max-w-2xl text-lg leading-8 text-brand-muted">
+            聚焦能真正幫學生省錢、補生活的福利與優惠：食享冰箱、學生證回饋、通學節點。不做普通導覽，也不把一般店家當成合作優惠。
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <span className="bg-brand-coral px-3 py-1 text-sm text-brand-ink">
-              {university.areaLabelZh || "新莊生活圈"}
+              學生生活福利
             </span>
             <span className="bg-brand-butter px-3 py-1 text-sm text-brand-ink">
-              已公開 {items.length} 筆查證資訊
+              已公開 {sortedItems.length} 筆生活福利
             </span>
           </div>
           {slug === "fju" ? (
-            <p className="mt-4 text-xs text-brand-cream/55">
+            <p className="mt-4 text-xs text-brand-muted/80">
               主視覺照片來源：Wikimedia Commons（FJU_main_20201225.jpg）
             </p>
           ) : null}
@@ -166,13 +176,13 @@ export default async function CampusHubPage({
 
         <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
           <section>
-            <h2 className="font-serif text-3xl text-brand-ink">探險條目</h2>
+            <h2 className="font-serif text-3xl text-brand-ink">學生生活福利</h2>
             <p className="mt-2 text-brand-muted">
-              目前公開 {items.length} 筆已查證資訊。
+              目前公開 {sortedItems.length} 筆可幫你省錢、補生活的查證資訊。
             </p>
-            {items.length ? (
+            {sortedItems.length ? (
               <div className="mt-6 space-y-6">
-                {items.map((item, index) => (
+                {sortedItems.map((item, index) => (
                   <article
                     key={item.id}
                     className={`border-t-2 border-brand-deep/15 pt-6 md:grid md:grid-cols-[1.1fr_0.9fr] md:gap-8 ${
@@ -253,21 +263,21 @@ export default async function CampusHubPage({
             ) : (
               <div className="mt-6 border-2 border-dashed border-brand-deep/20 bg-brand-butter/15 px-5 py-10">
                 <p className="font-serif text-2xl text-brand-ink">
-                  探險誌正在採集中
+                  生活福利持續補齊中
                 </p>
                 <p className="mt-3 max-w-xl text-brand-muted">
-                  目前尚無已查證並公開的輔大探索條目。管理員可在後台新增草稿，查證完成後再上架。
+                  目前尚無已查證的學生生活優惠。管理員可在後台新增草稿，查證完成後再上架。
                 </p>
               </div>
             )}
           </section>
 
           <aside className="space-y-8">
-            <div className="bg-brand-deep p-6 text-brand-cream md:p-7">
+            <div className="border-2 border-brand-deep bg-brand-deep p-6 text-brand-cream md:p-7">
               <p className="eyebrow text-brand-butter">MAP</p>
-              <h2 className="mt-2 font-serif text-2xl">校園地圖探索</h2>
+              <h2 className="mt-2 font-serif text-2xl">福利據點導航</h2>
               <p className="mt-3 text-sm leading-6 text-brand-cream/75">
-                依地點查看已公開條目，並開啟外部導航。沒有座標的條目會以地址搜尋。
+                直接導向食享冰箱、捷運站等生活據點。沒有座標時會改以地址搜尋。
               </p>
               <ul className="mt-5 space-y-3">
                 {mapItems.length ? (

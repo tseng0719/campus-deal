@@ -30,7 +30,7 @@ export default async function CampusLifePage({
         校園探索
       </h1>
       <p className="mt-4 max-w-2xl text-lg leading-8 text-brand-muted">
-        選擇就讀的學校，進入該校的生活探險誌。第一階段正式開放輔仁大學；其他學校保留架構，尚未開放探索，也不會填入虛構資訊。
+        選擇就讀的學校，查看能真正幫助學生生活的福利與優惠（例如食享冰箱、學生證回饋）。第一階段正式開放輔仁大學；其他學校保留架構，尚未開放探索。
       </p>
 
       <form className="mt-10 grid gap-3 border-2 border-brand-deep/15 bg-brand-butter/20 p-4 md:grid-cols-[1.4fr_1fr_auto] md:p-5">

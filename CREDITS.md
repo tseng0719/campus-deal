@@ -50,8 +50,9 @@
 
 ## 輔大探索文字來源（查證日 2026-12-06）
 
-- 淨心堂／校牧室：https://chaplain.fju.edu.tw/aboutFju.jsp?labelID=20
-- 輔大官網：https://www.fju.edu.tw/
-- 圖書館：https://www.lib.fju.edu.tw/
+- 食享冰箱開放公告：https://jmomission.fju.edu.tw/newsDetail.jsp?newsClassID=9&newsID=268
+- 食享冰箱迎新／據點說明：https://www.social.fju.edu.tw/l/usr7/
+- 食享冰箱介紹（社科院／NPO）：http://innovation.npo.fju.edu.tw/web/usr/usr_in.jsp?cp_id=CP1698201058588
+- 超級悠遊卡學生證：https://www.fju.edu.tw/focusDetail.jsp?focusClassID=3&focusID=2732
 - 捷運輔大站：https://web.metro.taipei/pages/tw/station/121
-- 514 巷等周邊店家：公開地圖與可查地址整理；非合作商家、非虛構折扣
+- 內容定位：學生生活福利／省錢資訊；一般景點與非合作店家不作為主軸
