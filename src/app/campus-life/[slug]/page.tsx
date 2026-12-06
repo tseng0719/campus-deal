@@ -71,15 +71,20 @@ export default async function CampusHubPage({
   return (
     <div>
       <section className="relative overflow-hidden bg-brand-deep text-brand-cream">
-        <div className="absolute inset-0 opacity-25">
+        <div className="absolute inset-0">
           <Image
-            src={illustrationForCategorySlug("life")}
-            alt=""
+            src={
+              slug === "fju"
+                ? "/campus/fju/gate-main.jpg"
+                : illustrationForCategorySlug("life")
+            }
+            alt={slug === "fju" ? "輔仁大學正門實景" : ""}
             fill
-            className="object-cover"
+            className="object-cover opacity-45"
             sizes="100vw"
             priority
           />
+          <div className="absolute inset-0 bg-brand-deep/55" />
         </div>
         <div className="relative mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-24">
           <p className="text-sm text-brand-cream/70">
@@ -93,17 +98,22 @@ export default async function CampusHubPage({
           <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight md:text-6xl">
             輔大生活探險誌
           </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-brand-cream/80">
-            以日系生活雜誌節奏整理輔大校園與周邊資訊。只公開已查證內容；尚未查證的草稿不會出現在這裡。
+          <p className="mt-5 max-w-2xl text-lg leading-8 text-brand-cream/85">
+            以真實校園照片與已查證公開資訊整理輔大生活。周邊店家資訊僅作生活圈參考，不是平台合作商家。
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <span className="bg-brand-coral px-3 py-1 text-sm text-brand-ink">
               {university.areaLabelZh || "新莊生活圈"}
             </span>
             <span className="bg-brand-butter px-3 py-1 text-sm text-brand-ink">
-              全國優惠另見探索頁
+              已公開 {items.length} 筆查證資訊
             </span>
           </div>
+          {slug === "fju" ? (
+            <p className="mt-4 text-xs text-brand-cream/55">
+              主視覺照片來源：Wikimedia Commons（FJU_main_20201225.jpg）
+            </p>
+          ) : null}
         </div>
       </section>
 
@@ -165,8 +175,8 @@ export default async function CampusHubPage({
                 {items.map((item, index) => (
                   <article
                     key={item.id}
-                    className={`border-t-2 border-brand-deep/15 pt-6 ${
-                      index === 0 ? "md:grid md:grid-cols-[1.1fr_0.9fr] md:gap-8" : ""
+                    className={`border-t-2 border-brand-deep/15 pt-6 md:grid md:grid-cols-[1.1fr_0.9fr] md:gap-8 ${
+                      index % 2 === 1 ? "md:[&>div:first-child]:order-2" : ""
                     }`}
                   >
                     <div>
@@ -189,6 +199,11 @@ export default async function CampusHubPage({
                       {item.address ? (
                         <p className="mt-3 text-sm text-brand-ink">{item.address}</p>
                       ) : null}
+                      {(item.openHours || item.priceRange) && (
+                        <p className="mt-2 text-sm text-brand-muted">
+                          {[item.openHours, item.priceRange].filter(Boolean).join(" · ")}
+                        </p>
+                      )}
                       <div className="mt-4 flex flex-wrap gap-3 text-sm">
                         {item.sourceUrl ? (
                           <a
@@ -215,20 +230,23 @@ export default async function CampusHubPage({
                         </a>
                       </div>
                     </div>
-                    {index === 0 ? (
-                      <div className="relative mt-4 aspect-[4/3] bg-brand-peach md:mt-0">
-                        <Image
-                          src={
-                            item.coverImageUrl ||
-                            illustrationForCategorySlug("food")
-                          }
-                          alt=""
-                          fill
-                          className="object-cover"
-                          sizes="420px"
-                        />
-                      </div>
-                    ) : null}
+                    <div className="relative mt-4 aspect-[4/3] bg-brand-peach md:mt-0">
+                      <Image
+                        src={
+                          item.coverImageUrl ||
+                          illustrationForCategorySlug("life")
+                        }
+                        alt={item.nameZh}
+                        fill
+                        className="object-cover"
+                        sizes="420px"
+                      />
+                      {item.imageCredit ? (
+                        <p className="absolute bottom-0 left-0 right-0 bg-brand-deep/70 px-2 py-1 text-[11px] text-brand-cream/85">
+                          {item.imageCredit}
+                        </p>
+                      ) : null}
+                    </div>
                   </article>
                 ))}
               </div>

@@ -30,3 +30,28 @@
 - 來源類型：`admin_curated`
 - 正式上架前請重新查證各品牌官網內容與資格條件
 - 未公告截止日期者，`ends_at` 為 null，前台顯示「期限依官方公告」
+
+## 輔大校園探索實景照片（Wikimedia Commons）
+
+- 路徑：`public/campus/fju/`
+- 用途：輔大生活探險誌主視覺與條目封面
+- 來源頁：https://commons.wikimedia.org/wiki/Category:Fu_Jen_Catholic_University_campus
+- 檔案與授權請以 Wikimedia 各檔案頁為準（多為 CC / 公有領域等可再使用授權）：
+  - `gate.jpg` ← FJU_Gate01.jpg
+  - `gate-main.jpg` ← FJU_main_20201225.jpg
+  - `gate-alt.jpg` ← Fu_Jen_Catholic_University_gates_20230504.jpg
+  - `chapel.jpg` ← FJU_be-view00.jpg
+  - `chapel-interior.jpg` ← FJU_Religion03.jpg
+  - `fahy-library.jpg` ← FJCU_Msgr._Fahy_Memorial_Building_20250413.jpg
+  - `kungpo-library.jpg` ← FJCU_Kungpo_Library_20250413.jpg
+  - `campus-night.jpg` ← Night_in_Fu_Jen_Catholic_University_20040730.jpg
+  - `campus-overview.jpg` ← Fu_Jen_Catholic_University_from_VOA.jpg
+- 周邊店家條目若借用校園環境圖，文案已註明「非店家官方照片／非平台合作商家」
+
+## 輔大探索文字來源（查證日 2026-12-06）
+
+- 淨心堂／校牧室：https://chaplain.fju.edu.tw/aboutFju.jsp?labelID=20
+- 輔大官網：https://www.fju.edu.tw/
+- 圖書館：https://www.lib.fju.edu.tw/
+- 捷運輔大站：https://web.metro.taipei/pages/tw/station/121
+- 514 巷等周邊店家：公開地圖與可查地址整理；非合作商家、非虛構折扣
