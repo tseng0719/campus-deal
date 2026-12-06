@@ -285,22 +285,11 @@ export function FjuCampusDeals({
         {/* Featured welfare block */}
         {featured ? (
           <section className="mt-12">
-            <div className="flex items-end gap-3">
-              <div className="relative inline-block">
-                <h2 className="font-serif text-2xl text-[#194b48] md:text-3xl">
-                  {t.welfare}
-                </h2>
-                <ScribbleUnderline className="mt-1 w-28" />
-              </div>
-              <div className="relative mb-1 h-10 w-10 overflow-hidden rounded-md">
-                <Image
-                  src="/illustrations/travel.jpg"
-                  alt=""
-                  fill
-                  className="object-cover"
-                  sizes="40px"
-                />
-              </div>
+            <div className="relative inline-block">
+              <h2 className="font-serif text-2xl text-[#194b48] md:text-3xl">
+                {t.welfare}
+              </h2>
+              <ScribbleUnderline className="mt-1 w-28" />
             </div>
 
             <div className="mt-8 grid items-center gap-8 md:grid-cols-[0.9fr_1.1fr_0.35fr]">
