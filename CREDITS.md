@@ -17,7 +17,8 @@
 
 - 網站：https://girlysozai.com/
 - 使用規範：https://girlysozai.com/about/
-- 用途：視覺風格參考（人物、飲食、生活用品等）
+- 用途：輔大校園優惠頁版型／手繪 zakka 風格參考（https://girlysozai.com/goods/）
+- 實作：以專案既有同風格插畫（`public/illustrations/*`、`public/brand/hero-bg.png`）組版；未自動抓取站方原檔
 - 重點規範摘要：
   - 個人／商用可免費使用，但著作權未放棄
   - 禁止素材原檔再配布、販售
