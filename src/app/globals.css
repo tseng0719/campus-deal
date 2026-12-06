@@ -1,26 +1,84 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --brand-deep: #194b48;
+  --brand-teal: #328c84;
+  --brand-apricot: #e7a17f;
+  --brand-coral: #f18f75;
+  --brand-butter: #f4ce64;
+  --brand-cream: #faf8ef;
+  --brand-mint: #d9e8e4;
+  --brand-peach: #f4ded2;
+  --background: var(--brand-cream);
+  --foreground: var(--brand-deep);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-teal: var(--brand-teal);
+  --color-brand-apricot: var(--brand-apricot);
+  --color-brand-coral: var(--brand-coral);
+  --color-brand-butter: var(--brand-butter);
+  --color-brand-cream: var(--brand-cream);
+  --color-brand-mint: var(--brand-mint);
+  --color-brand-peach: var(--brand-peach);
+  --font-sans: var(--font-noto-sans);
+  --font-serif: var(--font-noto-serif);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 18px;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-noto-sans), "Noto Sans TC", sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.75;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 19px;
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--brand-butter) 70%, white);
+  color: var(--brand-deep);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.8s ease-out both;
+}
+
+.animate-fade-up-delay {
+  animation: fade-up 0.9s ease-out 0.12s both;
+}
+
+.animate-fade-up-delay-2 {
+  animation: fade-up 0.9s ease-out 0.24s both;
+}
+
+.font-serif {
+  font-family: var(--font-noto-serif), "Noto Serif TC", serif;
 }

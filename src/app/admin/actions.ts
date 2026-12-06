@@ -1,0 +1,142 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+
+async function requireAdmin() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("未登入");
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (profile?.role !== "admin") throw new Error("需要管理員權限");
+  return { supabase, user };
+}
+
+export type AdminState = { error?: string; success?: string };
+
+export async function upsertBrand(
+  _prev: AdminState,
+  formData: FormData,
+): Promise<AdminState> {
+  try {
+    const { supabase, user } = await requireAdmin();
+    const id = String(formData.get("id") ?? "");
+    const payload = {
+      name_zh: String(formData.get("name_zh") ?? "").trim(),
+      name_en: String(formData.get("name_en") ?? "").trim(),
+      slug: String(formData.get("slug") ?? "").trim(),
+      kind: String(formData.get("kind") ?? "public_info"),
+      website_url: String(formData.get("website_url") ?? "").trim(),
+      short_description: String(formData.get("short_description") ?? "").trim(),
+      cover_tone: String(formData.get("cover_tone") ?? "mint"),
+      is_published: formData.get("is_published") === "on",
+      created_by: user.id,
+      merchant_id: null as string | null,
+    };
+
+    if (!payload.name_zh || !payload.slug) {
+      return { error: "請填寫品牌名稱與 slug" };
+    }
+    if (payload.kind === "partner_merchant") {
+      return { error: "正式合作商家請透過商家審核流程建立，不可在此直接標示" };
+    }
+
+    const { error } = id
+      ? await supabase.from("brands").update(payload).eq("id", id)
+      : await supabase.from("brands").insert(payload);
+
+    if (error) return { error: error.message };
+    revalidatePath("/admin/brands");
+    revalidatePath("/offers");
+    return { success: "品牌已儲存" };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "儲存失敗" };
+  }
+}
+
+export async function upsertCuratedOffer(
+  _prev: AdminState,
+  formData: FormData,
+): Promise<AdminState> {
+  try {
+    const { supabase, user } = await requireAdmin();
+    const id = String(formData.get("id") ?? "");
+    const endsRaw = String(formData.get("ends_at") ?? "").trim();
+    const verifiedRaw = String(formData.get("last_verified_at") ?? "").trim();
+    const payload = {
+      title: String(formData.get("title") ?? "").trim(),
+      slug: String(formData.get("slug") ?? "").trim(),
+      subtitle: String(formData.get("subtitle") ?? "").trim(),
+      description: String(formData.get("description") ?? "").trim(),
+      discount_label: String(formData.get("discount_label") ?? "").trim(),
+      brand_id: String(formData.get("brand_id") ?? "") || null,
+      category_id: String(formData.get("category_id") ?? "") || null,
+      source_type: "admin_curated" as const,
+      source_url: String(formData.get("source_url") ?? "").trim(),
+      redemption_type: String(formData.get("redemption_type") ?? "external_link"),
+      eligibility: String(formData.get("eligibility") ?? "").trim(),
+      how_to_use: String(formData.get("how_to_use") ?? "").trim(),
+      region_note: String(formData.get("region_note") ?? "台灣").trim(),
+      official_promo_code:
+        String(formData.get("official_promo_code") ?? "").trim() || null,
+      starts_at: String(formData.get("starts_at") ?? "") || new Date().toISOString(),
+      ends_at: endsRaw ? new Date(endsRaw).toISOString() : null,
+      last_verified_at: verifiedRaw
+        ? new Date(verifiedRaw).toISOString()
+        : new Date().toISOString(),
+      status: String(formData.get("status") ?? "draft"),
+      merchant_id: null,
+      stock_total: 0,
+      stock_remaining: 0,
+      claim_count: 0,
+      is_popular: false,
+      is_featured: formData.get("is_featured") === "on",
+      cover_tone: String(formData.get("cover_tone") ?? "mint"),
+      created_by: user.id,
+      terms: String(formData.get("terms") ?? "")
+        .split("\n")
+        .map((t) => t.trim())
+        .filter(Boolean),
+    };
+
+    if (!payload.title || !payload.slug || !payload.brand_id) {
+      return { error: "請填寫標題、slug 與品牌" };
+    }
+    if (payload.redemption_type === "platform_coupon") {
+      return { error: "官方優惠不可使用平台核銷券" };
+    }
+
+    const { data, error } = id
+      ? await supabase.from("offers").update(payload).eq("id", id).select("id").maybeSingle()
+      : await supabase.from("offers").insert(payload).select("id").maybeSingle();
+
+    if (error) return { error: error.message };
+
+    if (data?.id) {
+      await supabase.from("offer_verification_logs").insert({
+        offer_id: data.id,
+        verified_by: user.id,
+        verified_at: payload.last_verified_at,
+        source_url: payload.source_url,
+        note: String(formData.get("verify_note") ?? "後台更新查證"),
+        snapshot: {
+          title: payload.title,
+          discount_label: payload.discount_label,
+          source_url: payload.source_url,
+        },
+      });
+    }
+
+    revalidatePath("/admin/curated-offers");
+    revalidatePath("/offers");
+    return { success: "官方優惠已儲存" };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "儲存失敗" };
+  }
+}

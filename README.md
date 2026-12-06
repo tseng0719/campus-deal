@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Campus Deal
 
-## Getting Started
+大學生專屬生活優惠平台 — 少一點花費，多一點生活。 / Spend Less, Live More.
 
-First, run the development server:
+## 技術棧
+
+- Next.js (App Router) + TypeScript + Tailwind CSS
+- Supabase（PostgreSQL、Auth、Storage、RLS）
+- 部署目標：Vercel
+
+## 快速開始
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+環境變數：
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`（publishable key）
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 已完成範圍
 
-## Learn More
+### 第一階段（前台視覺）
 
-To learn more about Next.js, take a look at the following resources:
+- 品牌設計系統（色票、Noto Sans/Serif TC、標準字與手繪主視覺）
+- 首頁 Hero、分類、人氣／最新／即將到期、生活圈、商家、使用流程、合作邀請、Footer
+- 優惠探索／詳情、商家列表／詳情、校園生活圈、關於我們
+- RWD 響應式與範例資料展示
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 第二階段（角色入口）
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- 登入／學生註冊／商家合作申請（Supabase Auth）
+- 學生會員中心、商家後台、平台管理後台路由與介面骨架
+- 依角色顯示導覽入口
 
-## Deploy on Vercel
+### 第三階段（資料與安全流程）
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Supabase 既有 Schema：profiles、universities、student_verifications、merchants、categories、offers、offer_universities、coupons、redemptions、favorites、announcements、reports、audit_logs
+- RLS 已啟用；領券／核銷透過 `claim_coupon`、`redeem_coupon` SECURITY DEFINER 函式處理
+- 本機保留 `supabase/migrations/` 作為 schema 參考
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 品牌資產
+
+請使用 `public/brand/logo.png`（透明標準字）與 `public/brand/hero-bg.png`（手繪主視覺），勿以文字取代 Logo。
+
+## 注意
+
+- 管理員帳號不可公開註冊，需於 Supabase 後台設定 `profiles.role = admin`
+- 學生須通過身分驗證後才能呼叫 `claim_coupon`
+- 商家須審核通過後才能建立並送審優惠
