@@ -34,7 +34,7 @@
 ## 輔大校園探索實景照片（Wikimedia Commons）
 
 - 路徑：`public/campus/fju/`
-- 用途：輔大生活探險誌主視覺與條目封面
+- 用途：輔大生活探險誌主視覺與條目封面／圖庫
 - 來源頁：https://commons.wikimedia.org/wiki/Category:Fu_Jen_Catholic_University_campus
 - 檔案與授權請以 Wikimedia 各檔案頁為準（多為 CC / 公有領域等可再使用授權）：
   - `gate.jpg` ← FJU_Gate01.jpg
@@ -46,12 +46,17 @@
   - `kungpo-library.jpg` ← FJCU_Kungpo_Library_20250413.jpg
   - `campus-night.jpg` ← Night_in_Fu_Jen_Catholic_University_20040730.jpg
   - `campus-overview.jpg` ← Fu_Jen_Catholic_University_from_VOA.jpg
+- 食享冰箱活動海報：`freedge-usr-banner.png` ← 輔大社科院 USR「食享冰箱迎新推廣活動」頁面素材（https://www.social.fju.edu.tw/l/usr7/），僅作資訊呈現、非平台自製宣傳
 - 周邊店家條目若借用校園環境圖，文案已註明「非店家官方照片／非平台合作商家」
 
 ## 輔大探索文字來源（查證日 2026-12-06）
 
+- 耶穌會使命特色發展室官網：https://jmomission.fju.edu.tw/
 - 食享冰箱開放公告：https://jmomission.fju.edu.tw/newsDetail.jsp?newsClassID=9&newsID=268
+- 食享冰箱介紹頁：https://jmomission.fju.edu.tw/administration.jsp?labelID=5
 - 食享冰箱迎新／據點說明：https://www.social.fju.edu.tw/l/usr7/
+- Instagram：https://www.instagram.com/fju_freedge/
+- Facebook 輔大惜食分享平台：https://www.facebook.com/%E8%BC%94%E5%A4%A7%E6%83%9C%E9%A3%9F%E5%88%86%E4%BA%AB%E5%B9%B3%E5%8F%B0-109586614631454/
 - 食享冰箱介紹（社科院／NPO）：http://innovation.npo.fju.edu.tw/web/usr/usr_in.jsp?cp_id=CP1698201058588
 - 超級悠遊卡學生證：https://www.fju.edu.tw/focusDetail.jsp?focusClassID=3&focusID=2732
 - 捷運輔大站：https://web.metro.taipei/pages/tw/station/121

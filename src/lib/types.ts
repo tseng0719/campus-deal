@@ -70,6 +70,11 @@ export interface CampusExploreArea {
   sortOrder: number;
 }
 
+export interface CampusExploreOfficialLink {
+  label: string;
+  url: string;
+}
+
 export interface CampusExploreItem {
   id: string;
   universityId: string;
@@ -89,6 +94,8 @@ export interface CampusExploreItem {
   priceRange: string;
   coverImageUrl: string;
   imageCredit: string;
+  galleryUrls: string[];
+  officialLinks: CampusExploreOfficialLink[];
   status: "draft" | "published" | "archived";
   categorySlug?: string;
   categoryNameZh?: string;

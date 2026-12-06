@@ -182,83 +182,158 @@ export default async function CampusHubPage({
             </p>
             {sortedItems.length ? (
               <div className="mt-6 space-y-6">
-                {sortedItems.map((item, index) => (
-                  <article
-                    key={item.id}
-                    className={`border-t-2 border-brand-deep/15 pt-6 md:grid md:grid-cols-[1.1fr_0.9fr] md:gap-8 ${
-                      index % 2 === 1 ? "md:[&>div:first-child]:order-2" : ""
-                    }`}
-                  >
-                    <div>
-                      <div className="flex flex-wrap gap-2">
-                        <span className="bg-brand-deep px-2 py-0.5 text-xs text-brand-cream">
-                          {item.categoryNameZh}
-                        </span>
-                        {item.areaNameZh ? (
-                          <span className="bg-brand-butter px-2 py-0.5 text-xs text-brand-ink">
-                            {item.areaNameZh}
-                          </span>
-                        ) : null}
+                {sortedItems.map((item, index) => {
+                  const detailParagraphs = (item.descriptionZh || "")
+                    .split(/\n+/)
+                    .map((part) => part.trim())
+                    .filter(Boolean);
+                  const gallery = item.galleryUrls.filter(
+                    (url) => url && url !== item.coverImageUrl,
+                  );
+                  const hasExpanded = Boolean(
+                    detailParagraphs.length > 1 ||
+                      gallery.length ||
+                      item.officialLinks.length,
+                  );
+
+                  return (
+                    <article
+                      key={item.id}
+                      className="border-t-2 border-brand-deep/15 pt-6"
+                    >
+                      <div
+                        className={`md:grid md:gap-8 ${
+                          hasExpanded
+                            ? "md:grid-cols-[1.05fr_0.95fr]"
+                            : "md:grid-cols-[1.1fr_0.9fr]"
+                        } ${
+                          index % 2 === 1
+                            ? "md:[&>div:first-child]:order-2"
+                            : ""
+                        }`}
+                      >
+                        <div>
+                          <div className="flex flex-wrap gap-2">
+                            <span className="bg-brand-deep px-2 py-0.5 text-xs text-brand-cream">
+                              {item.categoryNameZh}
+                            </span>
+                            {item.areaNameZh ? (
+                              <span className="bg-brand-butter px-2 py-0.5 text-xs text-brand-ink">
+                                {item.areaNameZh}
+                              </span>
+                            ) : null}
+                          </div>
+                          <h3 className="mt-3 font-serif text-2xl text-brand-ink md:text-3xl">
+                            {item.nameZh}
+                          </h3>
+                          {item.summaryZh ? (
+                            <p className="mt-3 text-base leading-7 text-brand-ink/90">
+                              {item.summaryZh}
+                            </p>
+                          ) : null}
+                          {detailParagraphs.length ? (
+                            <div className="mt-4 space-y-3 text-sm leading-7 text-brand-muted md:text-base">
+                              {detailParagraphs.map((paragraph, paragraphIndex) => (
+                                <p key={`${item.id}-p-${paragraphIndex}`}>
+                                  {paragraph}
+                                </p>
+                              ))}
+                            </div>
+                          ) : null}
+                          {item.address ? (
+                            <p className="mt-4 text-sm text-brand-ink">
+                              {item.address}
+                            </p>
+                          ) : null}
+                          {(item.openHours || item.priceRange) && (
+                            <p className="mt-2 text-sm text-brand-muted">
+                              {[item.openHours, item.priceRange]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          )}
+                          {item.officialLinks.length ? (
+                            <div className="mt-5 flex flex-wrap gap-2">
+                              {item.officialLinks.map((link) => (
+                                <a
+                                  key={`${link.label}-${link.url}`}
+                                  href={link.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex border-2 border-brand-deep bg-brand-deep px-3 py-2 text-sm text-brand-cream transition-colors hover:bg-brand-teal hover:border-brand-teal"
+                                >
+                                  {link.label}
+                                </a>
+                              ))}
+                            </div>
+                          ) : null}
+                          <div className="mt-4 flex flex-wrap gap-3 text-sm">
+                            {item.sourceUrl ? (
+                              <a
+                                href={item.sourceUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="underline decoration-brand-coral underline-offset-4"
+                              >
+                                主要來源
+                              </a>
+                            ) : null}
+                            {item.verifiedAt ? (
+                              <span className="text-brand-muted">
+                                查證：{item.verifiedAt}
+                              </span>
+                            ) : null}
+                            <a
+                              href={mapsUrl(item)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-medium text-brand-teal"
+                            >
+                              導航 →
+                            </a>
+                          </div>
+                        </div>
+                        <div className="mt-4 space-y-3 md:mt-0">
+                          <div className="relative aspect-[4/3] bg-brand-peach">
+                            <Image
+                              src={
+                                item.coverImageUrl ||
+                                illustrationForCategorySlug("life")
+                              }
+                              alt={item.nameZh}
+                              fill
+                              className="object-cover"
+                              sizes="420px"
+                            />
+                            {item.imageCredit ? (
+                              <p className="absolute bottom-0 left-0 right-0 bg-brand-deep/70 px-2 py-1 text-[11px] text-brand-cream/85">
+                                {item.imageCredit}
+                              </p>
+                            ) : null}
+                          </div>
+                          {gallery.length ? (
+                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                              {gallery.map((url) => (
+                                <div
+                                  key={url}
+                                  className="relative aspect-[4/3] bg-brand-mint/40"
+                                >
+                                  <Image
+                                    src={url}
+                                    alt={`${item.nameZh} 相關圖片`}
+                                    fill
+                                    className="object-cover"
+                                    sizes="180px"
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
                       </div>
-                      <h3 className="mt-3 font-serif text-2xl text-brand-ink">
-                        {item.nameZh}
-                      </h3>
-                      <p className="mt-3 text-base leading-7 text-brand-muted">
-                        {item.summaryZh || item.descriptionZh}
-                      </p>
-                      {item.address ? (
-                        <p className="mt-3 text-sm text-brand-ink">{item.address}</p>
-                      ) : null}
-                      {(item.openHours || item.priceRange) && (
-                        <p className="mt-2 text-sm text-brand-muted">
-                          {[item.openHours, item.priceRange].filter(Boolean).join(" · ")}
-                        </p>
-                      )}
-                      <div className="mt-4 flex flex-wrap gap-3 text-sm">
-                        {item.sourceUrl ? (
-                          <a
-                            href={item.sourceUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="underline decoration-brand-coral underline-offset-4"
-                          >
-                            來源
-                          </a>
-                        ) : null}
-                        {item.verifiedAt ? (
-                          <span className="text-brand-muted">
-                            查證：{item.verifiedAt}
-                          </span>
-                        ) : null}
-                        <a
-                          href={mapsUrl(item)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-medium text-brand-teal"
-                        >
-                          導航 →
-                        </a>
-                      </div>
-                    </div>
-                    <div className="relative mt-4 aspect-[4/3] bg-brand-peach md:mt-0">
-                      <Image
-                        src={
-                          item.coverImageUrl ||
-                          illustrationForCategorySlug("life")
-                        }
-                        alt={item.nameZh}
-                        fill
-                        className="object-cover"
-                        sizes="420px"
-                      />
-                      {item.imageCredit ? (
-                        <p className="absolute bottom-0 left-0 right-0 bg-brand-deep/70 px-2 py-1 text-[11px] text-brand-cream/85">
-                          {item.imageCredit}
-                        </p>
-                      ) : null}
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
             ) : (
               <div className="mt-6 border-2 border-dashed border-brand-deep/20 bg-brand-butter/15 px-5 py-10">

@@ -3,6 +3,7 @@ import type {
   CampusExploreArea,
   CampusExploreCategory,
   CampusExploreItem,
+  CampusExploreOfficialLink,
 } from "@/lib/types";
 
 type DbCategory = {
@@ -41,10 +42,24 @@ type DbItem = {
   price_range: string;
   cover_image_url: string;
   image_credit: string;
+  gallery_urls?: string[] | null;
+  official_links?: CampusExploreOfficialLink[] | null;
   status: "draft" | "published" | "archived";
   campus_explore_categories?: { slug: string; name_zh: string } | null;
   campus_explore_areas?: { slug: string; name_zh: string } | null;
 };
+
+function mapOfficialLinks(
+  value: CampusExploreOfficialLink[] | null | undefined,
+): CampusExploreOfficialLink[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((link) => ({
+      label: String(link?.label ?? "").trim(),
+      url: String(link?.url ?? "").trim(),
+    }))
+    .filter((link) => link.label && link.url);
+}
 
 function mapCategory(row: DbCategory): CampusExploreCategory {
   return {
@@ -87,6 +102,10 @@ function mapItem(row: DbItem): CampusExploreItem {
     priceRange: row.price_range,
     coverImageUrl: row.cover_image_url,
     imageCredit: row.image_credit,
+    galleryUrls: Array.isArray(row.gallery_urls)
+      ? row.gallery_urls.filter(Boolean)
+      : [],
+    officialLinks: mapOfficialLinks(row.official_links),
     status: row.status,
     categorySlug: row.campus_explore_categories?.slug,
     categoryNameZh: row.campus_explore_categories?.name_zh,
