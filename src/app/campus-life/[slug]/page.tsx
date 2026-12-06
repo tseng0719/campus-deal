@@ -174,8 +174,8 @@ export default async function CampusHubPage({
           ))}
         </div>
 
-        <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
-          <section>
+        <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <section className="min-w-0">
             <h2 className="font-serif text-3xl text-brand-ink">學生生活福利</h2>
             <p className="mt-2 text-brand-muted">
               目前公開 {sortedItems.length} 筆可幫你省錢、補生活的查證資訊。
@@ -272,56 +272,64 @@ export default async function CampusHubPage({
             )}
           </section>
 
-          <aside className="space-y-8">
-            <div className="border-2 border-brand-deep bg-brand-deep p-6 text-brand-cream md:p-7">
-              <p className="eyebrow text-brand-butter">MAP</p>
-              <h2 className="mt-2 font-serif text-2xl">福利據點導航</h2>
-              <p className="mt-3 text-sm leading-6 text-brand-cream/75">
+          <aside className="space-y-6 xl:sticky xl:top-24 xl:self-start">
+            <div className="bg-brand-deep px-6 py-7 text-brand-cream md:px-7 md:py-8">
+              <p className="font-serif text-sm tracking-[0.14em] text-brand-butter">
+                MAP
+              </p>
+              <h2 className="mt-3 font-serif text-2xl leading-snug text-brand-cream">
+                福利據點導航
+              </h2>
+              <p className="mt-4 text-sm leading-7 text-brand-cream/80">
                 直接導向食享冰箱、捷運站等生活據點。沒有座標時會改以地址搜尋。
               </p>
-              <ul className="mt-5 space-y-3">
+              <ul className="mt-6 space-y-4">
                 {mapItems.length ? (
                   mapItems.map((item) => (
                     <li
                       key={item.id}
-                      className="border-t border-brand-cream/20 pt-3"
+                      className="border-t border-brand-cream/25 pt-4"
                     >
-                      <p className="font-medium">{item.nameZh}</p>
-                      <p className="text-sm text-brand-cream/65">
+                      <p className="font-medium leading-snug text-brand-cream">
+                        {item.nameZh}
+                      </p>
+                      <p className="mt-2 text-sm leading-6 text-brand-cream/70">
                         {item.areaNameZh || item.address || "地點待補"}
                       </p>
                       <a
                         href={mapsUrl(item)}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-1 inline-block text-sm text-brand-butter"
+                        className="mt-3 inline-flex border border-brand-butter px-3 py-1.5 text-sm text-brand-butter transition-colors hover:bg-brand-butter hover:text-brand-deep"
                       >
                         開啟導航
                       </a>
                     </li>
                   ))
                 ) : (
-                  <li className="text-sm text-brand-cream/70">
+                  <li className="text-sm leading-6 text-brand-cream/80">
                     尚無可標示於地圖的公開地點。
                   </li>
                 )}
               </ul>
             </div>
 
-            <div className="border-2 border-brand-deep/15 bg-brand-coral/20 p-6">
-              <p className="eyebrow text-brand-deep">NATIONAL DEALS</p>
-              <h2 className="mt-2 font-serif text-2xl text-brand-ink">
+            <div className="border-2 border-brand-coral/40 bg-brand-peach/50 px-6 py-7 md:px-7">
+              <p className="font-serif text-sm tracking-[0.14em] text-brand-coral">
+                NATIONAL DEALS
+              </p>
+              <h2 className="mt-3 font-serif text-2xl leading-snug text-brand-ink">
                 全國性學生優惠
               </h2>
-              <p className="mt-3 text-sm text-brand-muted">
+              <p className="mt-4 text-sm leading-7 text-brand-muted">
                 與輔大專屬探索分開呈現。以下為官方整理的全國／通用優惠。
               </p>
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-5 space-y-4">
                 {offers.slice(0, 4).map((offer) => (
-                  <li key={offer.id}>
+                  <li key={offer.id} className="border-t border-brand-deep/10 pt-3">
                     <Link
                       href={`/offers/${offer.slug}`}
-                      className="font-medium text-brand-ink hover:text-brand-teal"
+                      className="font-medium leading-snug text-brand-ink hover:text-brand-teal"
                     >
                       {offer.titleZh}
                     </Link>
@@ -330,7 +338,7 @@ export default async function CampusHubPage({
               </ul>
               <Link
                 href="/offers?source=admin_curated"
-                className="mt-5 inline-flex text-sm text-brand-deep underline decoration-brand-butter underline-offset-4"
+                className="mt-6 inline-flex text-sm text-brand-ink underline decoration-brand-butter decoration-2 underline-offset-6"
               >
                 查看全部官方優惠
               </Link>
