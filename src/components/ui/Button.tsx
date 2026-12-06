@@ -7,10 +7,10 @@ const variants: Record<Variant, string> = {
   primary:
     "bg-brand-deep text-brand-cream hover:bg-brand-teal transition-colors",
   secondary:
-    "border border-brand-deep/30 text-brand-deep hover:border-brand-deep hover:bg-brand-deep/5 transition-colors",
-  ghost: "text-brand-deep hover:text-brand-teal transition-colors",
+    "border-2 border-brand-deep/40 text-brand-ink hover:border-brand-deep hover:bg-brand-deep/5 transition-colors",
+  ghost: "text-brand-ink hover:text-brand-teal transition-colors",
   accent:
-    "bg-brand-apricot text-brand-deep hover:bg-brand-coral transition-colors",
+    "bg-brand-coral text-brand-ink hover:brightness-95 transition-colors",
 };
 
 type ButtonProps = {
@@ -31,7 +31,7 @@ export function Button({
   onClick,
 }: ButtonProps) {
   const classes = cn(
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-3 text-base",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-3 text-base font-medium",
     variants[variant],
     className,
   );

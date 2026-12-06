@@ -11,7 +11,7 @@ import type {
 export const navItems: NavItem[] = [
   { href: "/offers", labelZh: "探索優惠", labelEn: "Explore" },
   { href: "/merchants", labelZh: "合作商家", labelEn: "Merchants" },
-  { href: "/campus-life", labelZh: "校園生活圈", labelEn: "Campus Life" },
+  { href: "/campus-life", labelZh: "校園探索", labelEn: "Campus Explore" },
   { href: "/about", labelZh: "關於我們", labelEn: "About" },
 ];
 

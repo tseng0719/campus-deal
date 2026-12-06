@@ -140,3 +140,61 @@ export async function upsertCuratedOffer(
     return { error: e instanceof Error ? e.message : "儲存失敗" };
   }
 }
+
+export async function upsertCampusExploreItem(
+  _prev: AdminState,
+  formData: FormData,
+): Promise<AdminState> {
+  try {
+    const { supabase, user } = await requireAdmin();
+    const id = String(formData.get("id") ?? "").trim();
+    const status = String(formData.get("status") ?? "draft");
+    const sourceUrl = String(formData.get("source_url") ?? "").trim();
+    const verifiedRaw = String(formData.get("verified_at") ?? "").trim();
+    const latRaw = String(formData.get("lat") ?? "").trim();
+    const lngRaw = String(formData.get("lng") ?? "").trim();
+
+    const payload = {
+      university_id: String(formData.get("university_id") ?? "").trim(),
+      category_id: String(formData.get("category_id") ?? "").trim(),
+      area_id: String(formData.get("area_id") ?? "").trim() || null,
+      slug: String(formData.get("slug") ?? "").trim(),
+      name_zh: String(formData.get("name_zh") ?? "").trim(),
+      name_en: String(formData.get("name_en") ?? "").trim(),
+      summary_zh: String(formData.get("summary_zh") ?? "").trim(),
+      description_zh: String(formData.get("description_zh") ?? "").trim(),
+      address: String(formData.get("address") ?? "").trim(),
+      lat: latRaw ? Number(latRaw) : null,
+      lng: lngRaw ? Number(lngRaw) : null,
+      source_url: sourceUrl,
+      verified_at: verifiedRaw || null,
+      open_hours: String(formData.get("open_hours") ?? "").trim(),
+      price_range: String(formData.get("price_range") ?? "").trim(),
+      cover_image_url: String(formData.get("cover_image_url") ?? "").trim(),
+      image_credit: String(formData.get("image_credit") ?? "").trim(),
+      status,
+      created_by: user.id,
+      updated_at: new Date().toISOString(),
+    };
+
+    if (!payload.university_id || !payload.category_id || !payload.slug || !payload.name_zh) {
+      return { error: "請填寫學校、分類、slug 與名稱" };
+    }
+    if (status === "published" && (!sourceUrl || !verifiedRaw)) {
+      return { error: "公開上架前必須填寫官方來源網址與查證日期" };
+    }
+
+    const { error } = id
+      ? await supabase.from("campus_explore_items").update(payload).eq("id", id)
+      : await supabase.from("campus_explore_items").insert(payload);
+
+    if (error) return { error: error.message };
+
+    revalidatePath("/admin/campus-explore");
+    revalidatePath("/campus-life");
+    revalidatePath(`/campus-life/fju`);
+    return { success: "校園探索資訊已儲存" };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "儲存失敗" };
+  }
+}

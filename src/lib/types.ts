@@ -50,6 +50,50 @@ export interface University {
   slug?: string;
   areaLabelZh?: string;
   areaLabelEn?: string;
+  exploreOpen?: boolean;
+}
+
+export interface CampusExploreCategory {
+  id: string;
+  slug: string;
+  nameZh: string;
+  nameEn: string;
+  sortOrder: number;
+}
+
+export interface CampusExploreArea {
+  id: string;
+  universityId: string;
+  slug: string;
+  nameZh: string;
+  nameEn: string;
+  sortOrder: number;
+}
+
+export interface CampusExploreItem {
+  id: string;
+  universityId: string;
+  categoryId: string;
+  areaId?: string | null;
+  slug: string;
+  nameZh: string;
+  nameEn: string;
+  summaryZh: string;
+  descriptionZh: string;
+  address: string;
+  lat?: number | null;
+  lng?: number | null;
+  sourceUrl: string;
+  verifiedAt?: string | null;
+  openHours: string;
+  priceRange: string;
+  coverImageUrl: string;
+  imageCredit: string;
+  status: "draft" | "published" | "archived";
+  categorySlug?: string;
+  categoryNameZh?: string;
+  areaSlug?: string;
+  areaNameZh?: string;
 }
 
 export interface Brand {

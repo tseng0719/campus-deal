@@ -1,16 +1,19 @@
 @import "tailwindcss";
 
 :root {
+  /* Design tokens — Campus Deal Phase 2 */
   --brand-deep: #194b48;
-  --brand-teal: #328c84;
-  --brand-apricot: #e7a17f;
-  --brand-coral: #f18f75;
-  --brand-butter: #f4ce64;
-  --brand-cream: #faf8ef;
-  --brand-mint: #d9e8e4;
-  --brand-peach: #f4ded2;
+  --brand-teal: #347d73;
+  --brand-coral: #e68b69;
+  --brand-butter: #e6b94e;
+  --brand-cream: #faf7ed;
+  --brand-ink: #263632;
+  --brand-muted: #56625e;
+  --brand-apricot: #e68b69;
+  --brand-mint: #d5e6e1;
+  --brand-peach: #f3ddd2;
   --background: var(--brand-cream);
-  --foreground: var(--brand-deep);
+  --foreground: var(--brand-ink);
 }
 
 @theme inline {
@@ -24,6 +27,8 @@
   --color-brand-cream: var(--brand-cream);
   --color-brand-mint: var(--brand-mint);
   --color-brand-peach: var(--brand-peach);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-muted: var(--brand-muted);
   --font-sans: var(--font-noto-sans);
   --font-serif: var(--font-noto-serif);
 }
@@ -57,10 +62,11 @@ h2,
 h3 {
   text-wrap: balance;
   line-break: strict;
+  color: var(--brand-ink);
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--brand-butter) 70%, white);
+  background: color-mix(in srgb, var(--brand-butter) 65%, white);
   color: var(--brand-deep);
 }
 
@@ -89,4 +95,26 @@ h3 {
 
 .font-serif {
   font-family: var(--font-noto-serif), "Noto Serif TC", serif;
+}
+
+.surface-deep {
+  background: var(--brand-deep);
+  color: var(--brand-cream);
+}
+
+.surface-coral {
+  background: var(--brand-coral);
+  color: var(--brand-ink);
+}
+
+.surface-butter {
+  background: var(--brand-butter);
+  color: var(--brand-ink);
+}
+
+.eyebrow {
+  font-family: var(--font-noto-serif), "Noto Serif TC", serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
 }

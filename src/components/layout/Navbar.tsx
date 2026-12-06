@@ -16,7 +16,7 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-brand-deep/10 bg-brand-cream/90 backdrop-blur-[2px]">
+    <header className="sticky top-0 z-40 border-b-2 border-brand-deep/15 bg-brand-cream">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 md:px-6">
         <Link href="/" className="relative block h-10 w-[10.5rem] shrink-0 md:h-11 md:w-48">
           <Image
@@ -38,9 +38,9 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "whitespace-nowrap text-[0.95rem] text-brand-deep/75 transition-colors hover:text-brand-deep",
+                  "whitespace-nowrap text-[0.95rem] font-medium text-brand-muted transition-colors hover:text-brand-ink",
                   active &&
-                    "text-brand-deep underline decoration-brand-apricot decoration-2 underline-offset-8",
+                    "text-brand-ink underline decoration-brand-coral decoration-2 underline-offset-8",
                 )}
               >
                 {locale === "en" ? item.labelEn : item.labelZh}

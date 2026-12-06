@@ -66,38 +66,65 @@ export function CampusLifePreview({
   universities: University[];
 }) {
   const { locale, t } = useLocale();
-  const featured = universities.slice(0, 4);
+  const open = universities.filter((u) => u.exploreOpen);
+  const featured = [
+    ...open,
+    ...universities.filter((u) => !u.exploreOpen),
+  ]
+    .filter((u, i, arr) => arr.findIndex((x) => x.id === u.id) === i)
+    .slice(0, 4);
 
   return (
-    <section className="border-y border-brand-deep/10 bg-brand-cream">
+    <section className="border-y-2 border-brand-deep/10 bg-brand-peach/35">
       <div className="mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-20">
         <SectionHeading
-          eyebrow="CAMPUS LIFE"
+          eyebrow="CAMPUS EXPLORE"
           title={t.campusLife}
           description={t.campusLifeDesc}
           href="/campus-life"
           linkLabel={t.viewAll}
         />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {featured.map((university) => (
-            <Link
-              key={university.id}
-              href={`/campus-life/${university.slug}`}
-              className="group border border-brand-deep/10 bg-[#F7F3E8] p-5 transition-colors hover:border-brand-deep/30"
-            >
-              <p className="text-sm text-brand-teal">
-                {university.region || university.city}
-              </p>
-              <h3 className="mt-2 font-serif text-xl leading-snug text-brand-deep group-hover:text-brand-teal">
-                {locale === "en" ? university.nameEn : university.nameZh}
-              </h3>
-              <p className="mt-3 text-sm text-brand-deep/60">
-                {locale === "en"
-                  ? university.areaLabelEn || t.campusHubExplore
-                  : university.areaLabelZh || t.campusHubExplore}
-              </p>
-            </Link>
-          ))}
+          {featured.map((university) => {
+            const openCampus = Boolean(university.exploreOpen);
+            const card = (
+              <>
+                <p className="text-sm text-brand-teal">
+                  {university.region || university.city}
+                </p>
+                <h3 className="mt-2 font-serif text-xl leading-snug text-brand-ink group-hover:text-brand-teal">
+                  {locale === "en" ? university.nameEn : university.nameZh}
+                </h3>
+                <p className="mt-3 text-sm text-brand-muted">
+                  {openCampus
+                    ? locale === "en"
+                      ? university.areaLabelEn || t.campusHubExplore
+                      : university.areaLabelZh || t.campusHubExplore
+                    : locale === "en"
+                      ? "Not open yet"
+                      : "尚未開放探索"}
+                </p>
+              </>
+            );
+            return openCampus ? (
+              <Link
+                key={university.id}
+                href={`/campus-life/${university.slug}`}
+                className="group border-2 border-brand-deep bg-brand-deep p-5 text-brand-cream transition-colors hover:bg-brand-teal"
+              >
+                <div className="[&_h3]:text-brand-cream [&_p]:text-brand-cream/75">
+                  {card}
+                </div>
+              </Link>
+            ) : (
+              <div
+                key={university.id}
+                className="border border-brand-deep/15 bg-brand-cream p-5 opacity-80"
+              >
+                {card}
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>

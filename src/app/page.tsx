@@ -28,8 +28,9 @@ export default async function HomePage() {
   ).slice(0, 3);
   const newest = curated.slice(0, 4);
   const hubUniversities = [
+    ...universities.filter((u) => u.exploreOpen),
     ...universities.filter((u) =>
-      ["ntu", "nccu", "tku", "fju"].includes(u.slug ?? ""),
+      ["ntu", "nccu", "tku"].includes(u.slug ?? ""),
     ),
     ...universities,
   ]

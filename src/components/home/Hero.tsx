@@ -36,13 +36,13 @@ export function Hero() {
         </div>
 
         <div className="animate-fade-up-delay mt-5 max-w-2xl space-y-3 md:mt-6">
-          <p className="font-serif text-2xl leading-snug text-brand-deep md:text-3xl">
+          <p className="font-serif text-3xl leading-tight text-brand-ink md:text-5xl">
             {t.brandTagline}
           </p>
-          <p className="text-base text-brand-teal md:text-lg">
+          <p className="text-base font-medium text-brand-teal md:text-lg">
             {t.brandTaglineAlt}
           </p>
-          <p className="mx-auto max-w-xl pt-1 text-base leading-7 text-brand-deep/75 md:text-lg md:leading-8">
+          <p className="mx-auto max-w-xl pt-1 text-base leading-7 text-brand-muted md:text-lg md:leading-8">
             {t.heroIntro}
           </p>
         </div>
@@ -56,11 +56,11 @@ export function Hero() {
             name="q"
             type="search"
             placeholder={t.searchPlaceholder}
-            className="min-w-0 flex-1 border border-brand-deep/20 bg-brand-cream/95 px-4 py-3 text-base text-brand-deep outline-none backdrop-blur-sm placeholder:text-brand-deep/45 focus:border-brand-teal"
+            className="min-w-0 flex-1 border-2 border-brand-deep/25 bg-brand-cream px-4 py-3 text-base text-brand-ink outline-none placeholder:text-brand-muted/70 focus:border-brand-deep"
           />
           <button
             type="submit"
-            className="whitespace-nowrap bg-brand-deep px-6 py-3 text-base text-brand-cream transition-colors hover:bg-brand-teal"
+            className="whitespace-nowrap bg-brand-deep px-6 py-3 text-base font-medium text-brand-cream transition-colors hover:bg-brand-teal"
           >
             {t.exploreOffers}
           </button>

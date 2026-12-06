@@ -10,6 +10,7 @@ const links = [
   { href: "/admin/merchants", label: "商家審核" },
   { href: "/admin/brands", label: "品牌管理" },
   { href: "/admin/curated-offers", label: "官方優惠" },
+  { href: "/admin/campus-explore", label: "校園探索" },
   { href: "/admin/offers", label: "合作優惠審核" },
   { href: "/admin/universities", label: "學校管理" },
   { href: "/admin/categories", label: "分類管理" },

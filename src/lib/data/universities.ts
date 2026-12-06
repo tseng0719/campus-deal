@@ -13,6 +13,7 @@ type DbUniversity = {
   area_label_zh: string | null;
   area_label_en: string | null;
   is_active: boolean;
+  explore_open?: boolean | null;
 };
 
 function mapUniversity(row: DbUniversity): University {
@@ -27,6 +28,7 @@ function mapUniversity(row: DbUniversity): University {
     slug: row.slug || row.id,
     areaLabelZh: row.area_label_zh || "",
     areaLabelEn: row.area_label_en || "",
+    exploreOpen: Boolean(row.explore_open),
   };
 }
 
@@ -39,7 +41,7 @@ export async function fetchUniversities(filters?: {
     let query = supabase
       .from("universities")
       .select(
-        "id, name_zh, name_en, city, region, school_type, email_domain, slug, area_label_zh, area_label_en, is_active",
+        "id, name_zh, name_en, city, region, school_type, email_domain, slug, area_label_zh, area_label_en, is_active, explore_open",
       )
       .eq("is_active", true)
       .order("name_zh");
@@ -77,7 +79,7 @@ export async function fetchUniversityBySlug(
     const { data, error } = await supabase
       .from("universities")
       .select(
-        "id, name_zh, name_en, city, region, school_type, email_domain, slug, area_label_zh, area_label_en, is_active",
+        "id, name_zh, name_en, city, region, school_type, email_domain, slug, area_label_zh, area_label_en, is_active, explore_open",
       )
       .eq("slug", slug)
       .eq("is_active", true)

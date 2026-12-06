@@ -1,12 +1,19 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { OfferCard } from "@/components/offers/OfferCard";
-import { SectionHeading } from "@/components/ui/SectionHeading";
+import {
+  fetchExploreAreas,
+  fetchExploreCategories,
+  fetchPublishedExploreItems,
+  mapsUrl,
+} from "@/lib/data/campus-explore";
 import { fetchPublishedOffers } from "@/lib/data/offers";
 import { fetchUniversityBySlug } from "@/lib/data/universities";
+import { illustrationForCategorySlug } from "@/lib/illustrations";
 
 type CampusHubPageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ category?: string; area?: string }>;
 };
 
 export async function generateMetadata({ params }: CampusHubPageProps) {
@@ -14,111 +21,295 @@ export async function generateMetadata({ params }: CampusHubPageProps) {
   const university = await fetchUniversityBySlug(slug);
   return {
     title: university
-      ? `${university.nameZh}｜校園生活圈`
-      : "Campus Life",
+      ? `${university.nameZh}｜校園探索`
+      : "Campus Explore",
   };
 }
 
-export default async function CampusHubPage({ params }: CampusHubPageProps) {
+export default async function CampusHubPage({
+  params,
+  searchParams,
+}: CampusHubPageProps) {
   const { slug } = await params;
+  const filters = await searchParams;
   const university = await fetchUniversityBySlug(slug);
   if (!university) notFound();
 
-  const offers = await fetchPublishedOffers({ university: university.id });
-  const curated = offers.filter((o) => o.sourceType === "admin_curated");
-  const partner = offers.filter((o) => o.sourceType === "merchant");
+  if (!university.exploreOpen) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-20 text-center md:px-6">
+        <p className="eyebrow text-brand-teal">COMING SOON</p>
+        <h1 className="mt-3 font-serif text-4xl text-brand-ink">
+          {university.nameZh}
+        </h1>
+        <p className="mt-4 text-lg text-brand-muted">
+          此校校園探索尚未開放。我們不會為了上線而建立虛構店家或學生心得。
+        </p>
+        <Link
+          href="/campus-life"
+          className="mt-8 inline-flex bg-brand-deep px-5 py-3 text-brand-cream"
+        >
+          回到校園探索
+        </Link>
+      </div>
+    );
+  }
+
+  const [categories, areas, items, offers] = await Promise.all([
+    fetchExploreCategories(),
+    fetchExploreAreas(university.id),
+    fetchPublishedExploreItems({
+      universityId: university.id,
+      category: filters.category,
+      area: filters.area,
+    }),
+    fetchPublishedOffers({ university: university.id, source: "admin_curated" }),
+  ]);
+
+  const mapItems = items.filter((item) => item.lat != null || item.address);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
-      <p className="text-sm text-brand-deep/55">
-        <Link href="/campus-life" className="hover:text-brand-teal">
-          校園生活圈
-        </Link>
-        {" / "}
-        {university.nameZh}
-      </p>
-
-      <SectionHeading
-        className="mt-4"
-        eyebrow={university.region || university.city}
-        title={university.nameZh}
-        description={
-          university.areaLabelZh
-            ? `${university.areaLabelZh}｜整理已查證的官方優惠與通過審核的合作優惠。不會顯示虛構的學生心得或未驗證商家。`
-            : "整理已查證的官方優惠與通過審核的合作優惠。不會顯示虛構的學生心得或未驗證商家。"
-        }
-      />
-
-      <div className="mb-10 grid gap-4 border border-brand-deep/10 bg-[#F7F3E8] p-5 md:grid-cols-3 md:p-6">
-        <div>
-          <p className="text-sm text-brand-teal">學校英文名</p>
-          <p className="mt-1 text-base text-brand-deep">{university.nameEn}</p>
+    <div>
+      <section className="relative overflow-hidden bg-brand-deep text-brand-cream">
+        <div className="absolute inset-0 opacity-25">
+          <Image
+            src={illustrationForCategorySlug("life")}
+            alt=""
+            fill
+            className="object-cover"
+            sizes="100vw"
+            priority
+          />
         </div>
-        <div>
-          <p className="text-sm text-brand-teal">所在縣市</p>
-          <p className="mt-1 text-base text-brand-deep">
-            {university.region || university.city}
+        <div className="relative mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-24">
+          <p className="text-sm text-brand-cream/70">
+            <Link href="/campus-life" className="hover:text-brand-butter">
+              校園探索
+            </Link>
+            {" / "}
+            {university.nameZh}
           </p>
+          <p className="mt-6 eyebrow text-brand-butter">FU JEN JOURNAL</p>
+          <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight md:text-6xl">
+            輔大生活探險誌
+          </h1>
+          <p className="mt-5 max-w-2xl text-lg leading-8 text-brand-cream/80">
+            以日系生活雜誌節奏整理輔大校園與周邊資訊。只公開已查證內容；尚未查證的草稿不會出現在這裡。
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <span className="bg-brand-coral px-3 py-1 text-sm text-brand-ink">
+              {university.areaLabelZh || "新莊生活圈"}
+            </span>
+            <span className="bg-brand-butter px-3 py-1 text-sm text-brand-ink">
+              全國優惠另見探索頁
+            </span>
+          </div>
         </div>
-        <div>
-          <p className="text-sm text-brand-teal">學校信箱網域</p>
-          <p className="mt-1 text-base text-brand-deep">
-            {university.emailDomain || "待補齊"}
-          </p>
+      </section>
+
+      <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
+        <form className="mb-10 flex flex-wrap gap-2">
+          <Link
+            href={`/campus-life/${slug}`}
+            className={`border-2 px-3 py-1.5 text-sm ${
+              !filters.category && !filters.area
+                ? "border-brand-deep bg-brand-deep text-brand-cream"
+                : "border-brand-deep/20 text-brand-ink"
+            }`}
+          >
+            全部
+          </Link>
+          {categories.map((category) => (
+            <Link
+              key={category.id}
+              href={`/campus-life/${slug}?category=${category.slug}${
+                filters.area ? `&area=${filters.area}` : ""
+              }`}
+              className={`border-2 px-3 py-1.5 text-sm ${
+                filters.category === category.slug
+                  ? "border-brand-coral bg-brand-coral text-brand-ink"
+                  : "border-brand-deep/20 text-brand-ink"
+              }`}
+            >
+              {category.nameZh}
+            </Link>
+          ))}
+        </form>
+
+        <div className="mb-10 flex flex-wrap gap-2">
+          {areas.map((area) => (
+            <Link
+              key={area.id}
+              href={`/campus-life/${slug}?area=${area.slug}${
+                filters.category ? `&category=${filters.category}` : ""
+              }`}
+              className={`px-3 py-1.5 text-sm ${
+                filters.area === area.slug
+                  ? "bg-brand-butter text-brand-ink"
+                  : "bg-brand-mint/60 text-brand-ink"
+              }`}
+            >
+              {area.nameZh}
+            </Link>
+          ))}
+        </div>
+
+        <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+          <section>
+            <h2 className="font-serif text-3xl text-brand-ink">探險條目</h2>
+            <p className="mt-2 text-brand-muted">
+              目前公開 {items.length} 筆已查證資訊。
+            </p>
+            {items.length ? (
+              <div className="mt-6 space-y-6">
+                {items.map((item, index) => (
+                  <article
+                    key={item.id}
+                    className={`border-t-2 border-brand-deep/15 pt-6 ${
+                      index === 0 ? "md:grid md:grid-cols-[1.1fr_0.9fr] md:gap-8" : ""
+                    }`}
+                  >
+                    <div>
+                      <div className="flex flex-wrap gap-2">
+                        <span className="bg-brand-deep px-2 py-0.5 text-xs text-brand-cream">
+                          {item.categoryNameZh}
+                        </span>
+                        {item.areaNameZh ? (
+                          <span className="bg-brand-butter px-2 py-0.5 text-xs text-brand-ink">
+                            {item.areaNameZh}
+                          </span>
+                        ) : null}
+                      </div>
+                      <h3 className="mt-3 font-serif text-2xl text-brand-ink">
+                        {item.nameZh}
+                      </h3>
+                      <p className="mt-3 text-base leading-7 text-brand-muted">
+                        {item.summaryZh || item.descriptionZh}
+                      </p>
+                      {item.address ? (
+                        <p className="mt-3 text-sm text-brand-ink">{item.address}</p>
+                      ) : null}
+                      <div className="mt-4 flex flex-wrap gap-3 text-sm">
+                        {item.sourceUrl ? (
+                          <a
+                            href={item.sourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline decoration-brand-coral underline-offset-4"
+                          >
+                            來源
+                          </a>
+                        ) : null}
+                        {item.verifiedAt ? (
+                          <span className="text-brand-muted">
+                            查證：{item.verifiedAt}
+                          </span>
+                        ) : null}
+                        <a
+                          href={mapsUrl(item)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-medium text-brand-teal"
+                        >
+                          導航 →
+                        </a>
+                      </div>
+                    </div>
+                    {index === 0 ? (
+                      <div className="relative mt-4 aspect-[4/3] bg-brand-peach md:mt-0">
+                        <Image
+                          src={
+                            item.coverImageUrl ||
+                            illustrationForCategorySlug("food")
+                          }
+                          alt=""
+                          fill
+                          className="object-cover"
+                          sizes="420px"
+                        />
+                      </div>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-6 border-2 border-dashed border-brand-deep/20 bg-brand-butter/15 px-5 py-10">
+                <p className="font-serif text-2xl text-brand-ink">
+                  探險誌正在採集中
+                </p>
+                <p className="mt-3 max-w-xl text-brand-muted">
+                  目前尚無已查證並公開的輔大探索條目。管理員可在後台新增草稿，查證完成後再上架。
+                </p>
+              </div>
+            )}
+          </section>
+
+          <aside className="space-y-8">
+            <div className="bg-brand-deep p-6 text-brand-cream md:p-7">
+              <p className="eyebrow text-brand-butter">MAP</p>
+              <h2 className="mt-2 font-serif text-2xl">校園地圖探索</h2>
+              <p className="mt-3 text-sm leading-6 text-brand-cream/75">
+                依地點查看已公開條目，並開啟外部導航。沒有座標的條目會以地址搜尋。
+              </p>
+              <ul className="mt-5 space-y-3">
+                {mapItems.length ? (
+                  mapItems.map((item) => (
+                    <li
+                      key={item.id}
+                      className="border-t border-brand-cream/20 pt-3"
+                    >
+                      <p className="font-medium">{item.nameZh}</p>
+                      <p className="text-sm text-brand-cream/65">
+                        {item.areaNameZh || item.address || "地點待補"}
+                      </p>
+                      <a
+                        href={mapsUrl(item)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 inline-block text-sm text-brand-butter"
+                      >
+                        開啟導航
+                      </a>
+                    </li>
+                  ))
+                ) : (
+                  <li className="text-sm text-brand-cream/70">
+                    尚無可標示於地圖的公開地點。
+                  </li>
+                )}
+              </ul>
+            </div>
+
+            <div className="border-2 border-brand-deep/15 bg-brand-coral/20 p-6">
+              <p className="eyebrow text-brand-deep">NATIONAL DEALS</p>
+              <h2 className="mt-2 font-serif text-2xl text-brand-ink">
+                全國性學生優惠
+              </h2>
+              <p className="mt-3 text-sm text-brand-muted">
+                與輔大專屬探索分開呈現。以下為官方整理的全國／通用優惠。
+              </p>
+              <ul className="mt-4 space-y-3">
+                {offers.slice(0, 4).map((offer) => (
+                  <li key={offer.id}>
+                    <Link
+                      href={`/offers/${offer.slug}`}
+                      className="font-medium text-brand-ink hover:text-brand-teal"
+                    >
+                      {offer.titleZh}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href="/offers?source=admin_curated"
+                className="mt-5 inline-flex text-sm text-brand-deep underline decoration-brand-butter underline-offset-4"
+              >
+                查看全部官方優惠
+              </Link>
+            </div>
+          </aside>
         </div>
       </div>
-
-      <section className="mb-12">
-        <h2 className="font-serif text-2xl text-brand-deep">官方優惠資訊</h2>
-        <p className="mt-2 text-base text-brand-deep/65">
-          含全國通用與適用本校的已查證公開資訊。每筆皆保留來源與查證日期。
-        </p>
-        {curated.length ? (
-          <div className="mt-6 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {curated.map((offer) => (
-              <OfferCard key={offer.id} offer={offer} layout="magazine" />
-            ))}
-          </div>
-        ) : (
-          <p className="mt-6 border border-dashed border-brand-deep/20 px-4 py-8 text-brand-deep/60">
-            目前尚無標註適用本校的官方優惠。你仍可到
-            <Link href="/offers?source=admin_curated" className="mx-1 text-brand-teal">
-              探索優惠
-            </Link>
-            查看全國通用項目。
-          </p>
-        )}
-      </section>
-
-      <section>
-        <h2 className="font-serif text-2xl text-brand-deep">平台合作優惠</h2>
-        <p className="mt-2 text-base text-brand-deep/65">
-          僅顯示通過審核、適用本校的真實合作商家優惠。
-        </p>
-        {partner.length ? (
-          <div className="mt-6 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {partner.map((offer) => (
-              <OfferCard key={offer.id} offer={offer} layout="compact" />
-            ))}
-          </div>
-        ) : (
-          <div className="mt-6 border border-brand-deep/10 bg-brand-mint/30 px-5 py-8">
-            <p className="font-serif text-xl text-brand-deep">
-              下一個校園好夥伴，正在路上。
-            </p>
-            <p className="mt-3 max-w-xl text-base leading-7 text-brand-deep/70">
-              我們正在尋找願意為 {university.nameZh}{" "}
-              學生提供專屬優惠的店家。若你是店家，歡迎申請合作。
-            </p>
-            <Link
-              href="/register/merchant"
-              className="mt-5 inline-flex border border-brand-deep/25 px-4 py-2 text-brand-deep hover:border-brand-deep"
-            >
-              成為合作商家 →
-            </Link>
-          </div>
-        )}
-      </section>
     </div>
   );
 }
