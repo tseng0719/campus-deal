@@ -1,3 +1,4 @@
+@import url("https://cdn.jsdelivr.net/npm/lxgw-wenkai-tc-webfont@1.7.0/style.css");
 @import "tailwindcss";
 
 :root {
@@ -99,6 +100,40 @@ h3 {
 
 .font-display {
   font-family: var(--font-display), var(--font-noto-serif), "Noto Serif TC", serif;
+}
+
+.font-wenkai {
+  font-family: "LXGW WenKai TC", "霞鶩文楷 TC", var(--font-noto-serif), serif;
+}
+
+/* Japanese editorial / washi tokens (campus deals page) */
+.journal-page {
+  --journal-bg: #faf7f2;
+  --journal-surface: #f5f1e7;
+  --journal-white: #ffffff;
+  --journal-line: #e6e0d4;
+  --journal-ink: #2e2b26;
+  --journal-muted: #6b655c;
+  --journal-faint: #9a9286;
+  --journal-matcha: #8e9775;
+  --journal-mist: #b8cfcb;
+  --journal-sakura: #e5c1c5;
+  --journal-sakura-deep: #d9b4b7;
+  background: var(--journal-bg);
+  color: var(--journal-ink);
+}
+
+.journal-card {
+  border: 1px solid var(--journal-line);
+  border-radius: 1rem;
+  background: var(--journal-white);
+  box-shadow: 0 4px 20px rgba(46, 43, 38, 0.04);
+}
+
+.journal-info-box {
+  border-radius: 0.75rem;
+  background: var(--journal-bg);
+  border: 1px solid var(--journal-line);
 }
 
 .journal-rule {
