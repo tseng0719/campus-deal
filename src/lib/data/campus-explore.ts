@@ -4,6 +4,9 @@ import type {
   CampusExploreCategory,
   CampusExploreItem,
   CampusExploreOfficialLink,
+  CampusExploreSubcategory,
+  CampusResourceStatus,
+  CampusSourceKind,
 } from "@/lib/types";
 
 type DbCategory = {
@@ -33,6 +36,7 @@ type DbItem = {
   name_en: string;
   summary_zh: string;
   description_zh: string;
+  description_en?: string | null;
   address: string;
   lat: number | null;
   lng: number | null;
@@ -46,13 +50,26 @@ type DbItem = {
   official_links?: CampusExploreOfficialLink[] | null;
   brand_name_zh?: string | null;
   discount_label?: string | null;
+  discount_label_en?: string | null;
   eligibility_zh?: string | null;
+  eligibility_en?: string | null;
   how_to_use_zh?: string | null;
+  how_to_use_en?: string | null;
+  conditions_zh?: string | null;
+  conditions_en?: string | null;
+  summary_en?: string | null;
   period_note_zh?: string | null;
   deal_kind?: "public_info" | "partner" | null;
+  source_kind?: CampusSourceKind | null;
+  resource_status?: CampusResourceStatus | null;
   search_text?: string | null;
   status: "draft" | "published" | "archived";
   campus_explore_categories?: { slug: string; name_zh: string } | null;
+  campus_explore_subcategories?: {
+    slug: string;
+    name_zh: string;
+    name_en: string;
+  } | null;
   campus_explore_areas?: { slug: string; name_zh: string } | null;
 };
 
@@ -100,6 +117,7 @@ function mapItem(row: DbItem): CampusExploreItem {
     nameEn: row.name_en,
     summaryZh: row.summary_zh,
     descriptionZh: row.description_zh,
+    descriptionEn: row.description_en ?? "",
     address: row.address,
     lat: row.lat,
     lng: row.lng,
@@ -115,14 +133,33 @@ function mapItem(row: DbItem): CampusExploreItem {
     officialLinks: mapOfficialLinks(row.official_links),
     brandNameZh: row.brand_name_zh ?? "",
     discountLabel: row.discount_label || row.price_range || "",
+    discountLabelEn: row.discount_label_en ?? "",
     eligibilityZh: row.eligibility_zh ?? "",
+    eligibilityEn: row.eligibility_en ?? "",
     howToUseZh: row.how_to_use_zh ?? "",
+    howToUseEn: row.how_to_use_en ?? "",
+    conditionsZh: row.conditions_zh ?? "",
+    conditionsEn: row.conditions_en ?? "",
+    summaryEn: row.summary_en ?? "",
     periodNoteZh: row.period_note_zh ?? "",
     dealKind: row.deal_kind === "partner" ? "partner" : "public_info",
+    sourceKind:
+      row.source_kind === "student_submission" || row.source_kind === "admin_curated"
+        ? row.source_kind
+        : "official_library",
+    resourceStatus:
+      row.resource_status === "limited" ||
+      row.resource_status === "expired" ||
+      row.resource_status === "unverified"
+        ? row.resource_status
+        : "active",
     searchText: row.search_text ?? "",
     status: row.status,
     categorySlug: row.campus_explore_categories?.slug,
     categoryNameZh: row.campus_explore_categories?.name_zh,
+    subcategorySlug: row.campus_explore_subcategories?.slug,
+    subcategoryNameZh: row.campus_explore_subcategories?.name_zh,
+    subcategoryNameEn: row.campus_explore_subcategories?.name_en,
     areaSlug: row.campus_explore_areas?.slug,
     areaNameZh: row.campus_explore_areas?.name_zh,
   };
@@ -169,7 +206,7 @@ export async function fetchPublishedExploreItems(filters: {
     const query = supabase
       .from("campus_explore_items")
       .select(
-        "*, campus_explore_categories(slug, name_zh), campus_explore_areas(slug, name_zh)",
+        "*, campus_explore_categories(slug, name_zh), campus_explore_subcategories(slug, name_zh, name_en), campus_explore_areas(slug, name_zh)",
       )
       .eq("university_id", filters.universityId)
       .eq("status", "published")
@@ -197,7 +234,7 @@ export async function fetchAdminExploreItems(): Promise<CampusExploreItem[]> {
     const { data, error } = await supabase
       .from("campus_explore_items")
       .select(
-        "*, campus_explore_categories(slug, name_zh), campus_explore_areas(slug, name_zh)",
+        "*, campus_explore_categories(slug, name_zh), campus_explore_subcategories(slug, name_zh, name_en), campus_explore_areas(slug, name_zh)",
       )
       .order("updated_at", { ascending: false });
     if (error || !data) return [];
@@ -216,7 +253,7 @@ export async function fetchPublishedExploreItem(filters: {
     const { data, error } = await supabase
       .from("campus_explore_items")
       .select(
-        "*, campus_explore_categories(slug, name_zh), campus_explore_areas(slug, name_zh)",
+        "*, campus_explore_categories(slug, name_zh), campus_explore_subcategories(slug, name_zh, name_en), campus_explore_areas(slug, name_zh)",
       )
       .eq("university_id", filters.universityId)
       .eq("slug", filters.dealSlug)
@@ -226,6 +263,35 @@ export async function fetchPublishedExploreItem(filters: {
     return mapItem(data as unknown as DbItem);
   } catch {
     return null;
+  }
+}
+
+export async function fetchExploreSubcategories(
+  categorySlug?: string,
+): Promise<CampusExploreSubcategory[]> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("campus_explore_subcategories")
+      .select("*, campus_explore_categories(slug)")
+      .order("sort_order");
+    if (error || !data) return [];
+    return data
+      .map((row) => {
+        const parent = row.campus_explore_categories as { slug?: string } | null;
+        return {
+          id: row.id as string,
+          categoryId: row.category_id as string,
+          slug: row.slug as string,
+          nameZh: row.name_zh as string,
+          nameEn: row.name_en as string,
+          sortOrder: row.sort_order as number,
+          categorySlug: parent?.slug,
+        };
+      })
+      .filter((row) => !categorySlug || row.categorySlug === categorySlug);
+  } catch {
+    return [];
   }
 }
 

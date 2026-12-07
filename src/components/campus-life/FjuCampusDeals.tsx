@@ -6,7 +6,8 @@ import { FormEvent, useMemo } from "react";
 import { ImageWithFallback } from "@/components/ui/ImageWithFallback";
 import {
   categorySticker,
-  isStickerCover,
+  coverObjectPosition,
+  isContainedCover,
   resolveDealCover,
 } from "@/lib/campus-deal-media";
 import {
@@ -17,6 +18,7 @@ import {
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import type {
   CampusExploreCategory,
+  CampusExploreSubcategory,
   CampusExploreItem,
   Offer,
   University,
@@ -25,10 +27,11 @@ import type {
 type FjuCampusDealsProps = {
   university: University;
   categories: CampusExploreCategory[];
+  subcategories?: CampusExploreSubcategory[];
   items: CampusExploreItem[];
   allItems: CampusExploreItem[];
   offers: Offer[];
-  filters: { category?: string; q?: string };
+  filters: { category?: string; topic?: string; q?: string };
 };
 
 const FEATURED_SLUG = "fju-freedge";
@@ -70,9 +73,13 @@ const copy = {
   },
 } as const;
 
-function hrefFor(slug: string, next: { category?: string; q?: string }) {
+function hrefFor(
+  slug: string,
+  next: { category?: string; topic?: string; q?: string },
+) {
   const params = new URLSearchParams();
   if (next.category) params.set("category", next.category);
+  if (next.topic) params.set("topic", next.topic);
   if (next.q) params.set("q", next.q);
   const q = params.toString();
   return q ? `/campus-life/${slug}?${q}` : `/campus-life/${slug}`;
@@ -107,6 +114,10 @@ function DealEntry({
     categorySlug: item.categorySlug,
     coverImageUrl: item.coverImageUrl,
   });
+  const libraryRecord =
+    item.sourceKind === "official_library" ||
+    item.sourceKind === "student_submission";
+  const title = libraryRecord ? L.name : L.brand || L.name;
 
   return (
     <article className="h-full border border-[var(--journal-line-soft)] bg-[var(--journal-cream)]">
@@ -118,9 +129,9 @@ function DealEntry({
             alt=""
             fill
             className={
-              isStickerCover(cover)
-                ? "object-contain p-5"
-                : "object-cover object-center saturate-[0.92]"
+              isContainedCover(cover)
+                ? "object-contain p-4"
+                : `object-cover ${coverObjectPosition(cover)} saturate-[0.92]`
             }
             sizes="320px"
           />
@@ -131,8 +142,15 @@ function DealEntry({
           ) : null}
         </span>
         <span className="flex flex-1 flex-col px-4 py-4">
+          {item.subcategoryNameZh ? (
+            <span className="mb-1 block text-xs tracking-wide text-[var(--journal-faint)]">
+              {locale === "en"
+                ? item.subcategoryNameEn || item.subcategoryNameZh
+                : item.subcategoryNameZh}
+            </span>
+          ) : null}
           <span className="font-wenkai text-xl leading-snug tracking-wide text-[var(--journal-ink)] group-hover:text-[var(--journal-teal)]">
-            {L.brand || L.name}
+            {title}
           </span>
           {L.discountLabel ? (
             <span className="mt-2 font-display text-[1.65rem] leading-none text-[var(--journal-teal)]">
@@ -154,6 +172,7 @@ function DealEntry({
 export function FjuCampusDeals({
   university,
   categories,
+  subcategories = [],
   items,
   allItems,
   offers,
@@ -180,6 +199,7 @@ export function FjuCampusDeals({
     router.push(
       hrefFor(slug, {
         category: filters.category,
+        topic: filters.topic,
         q: q || undefined,
       }),
     );
@@ -336,6 +356,41 @@ export function FjuCampusDeals({
           </form>
         </div>
 
+        {filters.category === "learning" && subcategories.length ? (
+          <nav
+            aria-label={locale === "en" ? "Research topics" : "研究福利次分類"}
+            className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-b border-[var(--journal-line-soft)] pb-4"
+          >
+            <Link
+              href={hrefFor(slug, { category: "learning", q: filters.q })}
+              className={`text-sm ${
+                !filters.topic
+                  ? "text-[var(--journal-ink)] underline decoration-[var(--journal-butter)] decoration-4 underline-offset-4"
+                  : "text-[var(--journal-muted)]"
+              }`}
+            >
+              {locale === "en" ? "All research" : "全部研究福利"}
+            </Link>
+            {subcategories.map((topic) => (
+              <Link
+                key={topic.id}
+                href={hrefFor(slug, {
+                  category: "learning",
+                  topic: topic.slug,
+                  q: filters.q,
+                })}
+                className={`text-sm ${
+                  filters.topic === topic.slug
+                    ? "text-[var(--journal-ink)] underline decoration-[var(--journal-mint-deep)] decoration-4 underline-offset-4"
+                    : "text-[var(--journal-muted)]"
+                }`}
+              >
+                {locale === "en" ? topic.nameEn || topic.nameZh : topic.nameZh}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
+
         <section className="mt-7">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="font-wenkai text-3xl tracking-wide">{t.listTitle}</h2>
@@ -393,9 +448,9 @@ export function FjuCampusDeals({
                       <span className="font-wenkai text-xl leading-snug">
                         {O.title}
                       </span>
-                      {offer.discountLabel ? (
+                      {O.discountLabel ? (
                         <span className="mt-2 font-display text-[1.65rem] leading-none text-[var(--journal-coral)]">
-                          {offer.discountLabel}
+                          {O.discountLabel}
                         </span>
                       ) : null}
                       <span className="mt-3 line-clamp-2 text-sm leading-6 text-[var(--journal-muted)]">

@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 type PortalLink = {
   href: string;
   label: string;
+  match?: string[];
 };
 
 type PortalNavProps = {
@@ -12,6 +13,17 @@ type PortalNavProps = {
   activePath?: string;
 };
 
+function linkIsActive(path: string | undefined, link: PortalLink) {
+  if (!path) return false;
+  if (link.match?.length) {
+    return link.match.some((href) => path === href || path.startsWith(`${href}/`));
+  }
+  if (link.href === "/student" || link.href === "/merchant" || link.href === "/admin") {
+    return path === link.href;
+  }
+  return path === link.href || path.startsWith(`${link.href}/`);
+}
+
 export function PortalNav({ title, links, activePath }: PortalNavProps) {
   return (
     <aside className="border-b border-brand-deep/10 bg-[#F3EFE3] md:border-b-0 md:border-r">
@@ -19,12 +31,7 @@ export function PortalNav({ title, links, activePath }: PortalNavProps) {
         <p className="font-serif text-lg text-brand-deep">{title}</p>
         <nav className="mt-4 flex gap-2 overflow-x-auto md:mt-6 md:flex-col md:gap-1">
           {links.map((link) => {
-            const active =
-              activePath === link.href ||
-              (link.href !== "/student" &&
-                link.href !== "/merchant" &&
-                link.href !== "/admin" &&
-                activePath?.startsWith(link.href));
+            const active = linkIsActive(activePath, link);
             return (
               <Link
                 key={link.href}

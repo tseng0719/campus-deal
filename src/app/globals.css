@@ -63,7 +63,6 @@ h2,
 h3 {
   text-wrap: balance;
   line-break: strict;
-  color: var(--brand-ink);
 }
 
 ::selection {

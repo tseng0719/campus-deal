@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/Button";
 import type { AuthState } from "@/app/auth/actions";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 type AuthFormProps = {
   action: (prev: AuthState, formData: FormData) => Promise<AuthState>;
@@ -12,24 +13,45 @@ type AuthFormProps = {
 
 const initial: AuthState = {};
 
+const authErrors: Record<string, string> = {
+  "請輸入電子郵件與密碼": "Enter your email and password",
+  "請完整填寫註冊資料": "Fill in the registration form",
+  "請完整填寫商家申請資料": "Fill in the merchant application",
+  "註冊失敗，請稍後再試": "Sign-up failed. Try again shortly.",
+  "註冊成功！請至信箱完成驗證（若專案已啟用），或直接登入。":
+    "Account created. Confirm your email if verification is on, or log in.",
+  "申請已送出，請等待平台審核。審核通過後即可建立優惠。":
+    "Application sent. You can create offers after it is approved.",
+};
+
+function showAuthText(message: string, locale: "zh-TW" | "en") {
+  if (locale !== "en") return message;
+  if (authErrors[message]) return authErrors[message];
+  if (message.startsWith("帳號已建立，但商家資料寫入失敗：")) {
+    return `The account was created, but the shop profile failed to save: ${message.split("：").slice(1).join("：")}`;
+  }
+  return message;
+}
+
 export function AuthForm({ action, children, submitLabel }: AuthFormProps) {
   const [state, formAction, pending] = useActionState(action, initial);
+  const { locale } = useLocale();
 
   return (
     <form action={formAction} className="mt-8 space-y-4">
       {children}
       {state.error ? (
         <p className="bg-brand-peach/50 px-3 py-2 text-sm text-brand-deep">
-          {state.error}
+          {showAuthText(state.error, locale)}
         </p>
       ) : null}
       {state.success ? (
         <p className="bg-brand-mint/50 px-3 py-2 text-sm text-brand-deep">
-          {state.success}
+          {showAuthText(state.success, locale)}
         </p>
       ) : null}
       <Button type="submit" className="w-full" >
-        {pending ? "處理中…" : submitLabel}
+        {pending ? (locale === "en" ? "Working…" : "處理中…") : submitLabel}
       </Button>
     </form>
   );

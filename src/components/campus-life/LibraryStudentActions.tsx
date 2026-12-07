@@ -1,0 +1,164 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { reportCampusResource, toggleCampusFavorite } from "@/app/campus-life/actions";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
+import type { CampusExploreSubcategory } from "@/lib/types";
+
+const copy = {
+  "zh-TW": {
+    saved: "已加入收藏",
+    unsaved: "已取消收藏",
+    save: "收藏這個資源",
+    savedLabel: "已收藏",
+    reportTitle: "回報這則資訊",
+    reportReason: "回報原因",
+    reportDetail: "補充說明",
+    reportSent: "已送出，待管理員查核",
+    reportSubmit: "送出回報",
+    reasons: ["優惠已過期", "資訊內容錯誤", "官方連結失效", "使用條件不符", "重複資訊", "其他問題"],
+    submitTitle: "投稿新的學習資源",
+    submitLead: "請附上官方來源。投稿不會立即公開，也不會建立商家或優惠券。",
+    topic: "次分類",
+    nameZh: "中文名稱",
+    nameEn: "英文名稱",
+    benefit: "福利內容",
+    eligibility: "適用對象",
+    conditions: "使用條件",
+    howTo: "使用方式",
+    source: "官方來源網址",
+    submit: "送出審核",
+    submitted: "已投稿，待管理員審核後才會公開",
+  },
+  en: {
+    saved: "Saved",
+    unsaved: "Removed from saved",
+    save: "Save this resource",
+    savedLabel: "Saved",
+    reportTitle: "Report this information",
+    reportReason: "Reason",
+    reportDetail: "Details",
+    reportSent: "Sent. An admin will check it.",
+    reportSubmit: "Send report",
+    reasons: ["Expired", "Incorrect information", "Official link is broken", "Conditions do not match", "Duplicate", "Something else"],
+    submitTitle: "Suggest a learning resource",
+    submitLead:
+      "Include an official source. Submissions stay private until an admin publishes them, and they do not create a shop or a coupon.",
+    topic: "Topic",
+    nameZh: "Chinese name",
+    nameEn: "English name",
+    benefit: "What you get",
+    eligibility: "Who can use it",
+    conditions: "Conditions",
+    howTo: "How to use",
+    source: "Official source URL",
+    submit: "Submit for review",
+    submitted: "Submitted. It stays hidden until an admin reviews it.",
+  },
+} as const;
+
+const actionErrors: Record<string, string> = {
+  "請先以學生身分登入": "Sign in with a student account first",
+  "只有學生帳號可以收藏、投稿或回報": "Only student accounts can save, submit, or report",
+  "請先登入": "Please sign in",
+  "請填寫資源名稱與官方來源網址": "Add the resource name and an official URL",
+  "請填寫回報說明": "Add a short note about what changed",
+};
+
+function showMessage(message: string, locale: "zh-TW" | "en") {
+  if (locale !== "en") return message;
+  return actionErrors[message] ?? message;
+}
+
+export function FavoriteButton({
+  itemId,
+  initialFavorited,
+}: {
+  itemId: string;
+  initialFavorited: boolean;
+}) {
+  const [favorited, setFavorited] = useState(initialFavorited);
+  const [message, setMessage] = useState("");
+  const { locale } = useLocale();
+  const t = copy[locale];
+
+  async function onClick() {
+    const result = await toggleCampusFavorite(itemId);
+    if (result.error) {
+      setMessage(showMessage(result.error, locale));
+      return;
+    }
+    setFavorited(Boolean(result.favorited));
+    setMessage(result.favorited ? t.saved : t.unsaved);
+  }
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={onClick}
+        className="border border-[var(--journal-ink)] px-4 py-2 text-sm tracking-wide"
+      >
+        {favorited ? t.savedLabel : t.save}
+      </button>
+      {message ? <p className="mt-2 text-sm text-[var(--journal-muted)]">{message}</p> : null}
+    </div>
+  );
+}
+
+export function ExpiryReportForm({ itemId }: { itemId: string }) {
+  const [message, setMessage] = useState("");
+  const { locale } = useLocale();
+  const t = copy[locale];
+
+  async function onSubmit(formData: FormData) {
+    const result = await reportCampusResource(formData);
+    setMessage(result.error ? showMessage(result.error, locale) : t.reportSent);
+  }
+
+  return (
+    <form action={onSubmit} className="mt-4 grid gap-3">
+      <input type="hidden" name="item_id" value={itemId} />
+      <label className="text-sm">
+        {t.reportReason}
+        <select name="reason_code" className="mt-1 w-full border border-[var(--journal-line-soft)] bg-transparent px-3 py-2">
+          {["expired", "incorrect", "link", "conditions", "duplicate", "other"].map((value, index) => (
+            <option key={value} value={value}>{t.reasons[index]}</option>
+          ))}
+        </select>
+      </label>
+      <label className="text-sm">
+        {t.reportDetail}
+        <textarea
+          name="detail"
+          rows={3}
+          className="mt-1 w-full border border-[var(--journal-line-soft)] bg-transparent px-3 py-2"
+        />
+      </label>
+      <input name="proof" type="file" accept="image/jpeg,image/png,image/webp" />
+      <button type="submit" className="w-fit text-sm text-[var(--journal-teal)]">
+        {t.reportSubmit}
+      </button>
+      {message ? <p className="text-sm text-[var(--journal-muted)]">{message}</p> : null}
+    </form>
+  );
+}
+
+export function ResourceSubmissionForm({ universityId }: { universityId: string; subcategories?: CampusExploreSubcategory[] }) {
+  const { locale } = useLocale();
+  const t = copy[locale];
+
+  return (
+    <div className="mt-8 border-t border-[var(--journal-line-soft)] pt-6">
+      <h2 className="font-wenkai text-2xl">{t.submitTitle}</h2>
+      <p className="mt-2 text-sm text-[var(--journal-muted)]">{t.submitLead}</p>
+      <Link
+        href={`/student/share?scope=campus&university=${universityId}`}
+        className="mt-4 inline-block bg-[var(--journal-butter)] px-4 py-2 text-sm"
+      >
+        {t.submit}
+      </Link>
+    </div>
+  );
+}

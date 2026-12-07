@@ -3,15 +3,18 @@ import { notFound } from "next/navigation";
 import { FjuCampusDeals } from "@/components/campus-life/FjuCampusDeals";
 import {
   fetchExploreCategories,
+  fetchExploreSubcategories,
   fetchPublishedExploreItems,
 } from "@/lib/data/campus-explore";
 import { fetchPublishedOffers } from "@/lib/data/offers";
 import { fetchUniversityBySlug } from "@/lib/data/universities";
+import { createClient } from "@/lib/supabase/server";
+import { ResourceSubmissionForm } from "@/components/campus-life/LibraryStudentActions";
 import type { CampusExploreItem } from "@/lib/types";
 
 type CampusHubPageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ category?: string; q?: string }>;
+  searchParams: Promise<{ category?: string; topic?: string; q?: string }>;
 };
 
 const PRIORITY = [
@@ -48,6 +51,9 @@ function matchesQuery(item: CampusExploreItem, q: string) {
     item.discountLabel,
     item.searchText,
     item.categoryNameZh,
+    item.subcategoryNameZh,
+    item.subcategoryNameEn,
+    item.conditionsZh,
   ]
     .filter(Boolean)
     .join(" ")
@@ -94,8 +100,9 @@ export default async function CampusHubPage({
     );
   }
 
-  const [categories, allItems, offers] = await Promise.all([
+  const [categories, subcategories, allItems, offers] = await Promise.all([
     fetchExploreCategories(),
+    fetchExploreSubcategories(filters.category),
     fetchPublishedExploreItems({ universityId: university.id }),
     fetchPublishedOffers({
       university: university.id,
@@ -109,18 +116,48 @@ export default async function CampusHubPage({
   if (filters.category) {
     filtered = filtered.filter((item) => item.categorySlug === filters.category);
   }
+  if (filters.topic) {
+    filtered = filtered.filter((item) => item.subcategorySlug === filters.topic);
+  }
   if (filters.q) {
     filtered = filtered.filter((item) => matchesQuery(item, filters.q!));
   }
 
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  let canSubmit = false;
+  if (user && filters.category === "learning") {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+    canSubmit = profile?.role === "student";
+  }
+
   return (
-    <FjuCampusDeals
-      university={university}
-      categories={categories}
-      allItems={sorted}
-      items={filtered}
-      offers={offers}
-      filters={filters}
-    />
+    <>
+      <FjuCampusDeals
+        university={university}
+        categories={categories}
+        subcategories={subcategories}
+        allItems={sorted}
+        items={filtered}
+        offers={offers}
+        filters={filters}
+      />
+      {canSubmit ? (
+        <div className="journal-page">
+          <div className="mx-auto max-w-[720px] px-4 pb-16 md:px-8">
+            <ResourceSubmissionForm
+              universityId={university.id}
+              subcategories={subcategories}
+            />
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }

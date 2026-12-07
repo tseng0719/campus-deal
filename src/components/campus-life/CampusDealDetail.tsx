@@ -5,10 +5,15 @@ import { ExternalLink } from "lucide-react";
 import { ImageWithFallback } from "@/components/ui/ImageWithFallback";
 import {
   categorySticker,
-  isStickerCover,
+  coverObjectPosition,
+  isContainedCover,
   resolveDealCover,
   splitDiscountLabel,
 } from "@/lib/campus-deal-media";
+import {
+  ExpiryReportForm,
+  FavoriteButton,
+} from "@/components/campus-life/LibraryStudentActions";
 import { localizeCampusDeal } from "@/lib/i18n/localize";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import type { CampusExploreItem, University } from "@/lib/types";
@@ -16,6 +21,8 @@ import type { CampusExploreItem, University } from "@/lib/types";
 type CampusDealDetailProps = {
   university: University;
   item: CampusExploreItem;
+  canParticipate?: boolean;
+  favorited?: boolean;
 };
 
 const copy = {
@@ -25,8 +32,11 @@ const copy = {
     publicInfo: "公開情報",
     partner: "平台合作",
     eligibility: "適用對象",
+    conditions: "使用條件",
     period: "優惠期限",
     howTo: "使用方式",
+    sourceKind: "資訊來源",
+    resourceStatus: "有效狀態",
     address: "地點",
     hours: "時間補充",
     verified: "最後查證日期",
@@ -40,8 +50,11 @@ const copy = {
     publicInfo: "Public info",
     partner: "Partner",
     eligibility: "Who can use it",
+    conditions: "Conditions",
     period: "Validity",
     howTo: "How to use",
+    sourceKind: "Source type",
+    resourceStatus: "Status",
     address: "Location",
     hours: "Hours",
     verified: "Last verified",
@@ -51,11 +64,25 @@ const copy = {
   },
 } as const;
 
-export function CampusDealDetail({ university, item }: CampusDealDetailProps) {
+export function CampusDealDetail({
+  university,
+  item,
+  canParticipate = false,
+  favorited = false,
+}: CampusDealDetailProps) {
   const { locale } = useLocale();
   const t = copy[locale];
   const L = localizeCampusDeal(item, locale);
   const { lead, rest } = splitDiscountLabel(L.discountLabel);
+  const libraryRecord =
+    item.sourceKind === "official_library" ||
+    item.sourceKind === "student_submission";
+  const title = libraryRecord ? L.name : L.brand || L.name;
+  const otherName = locale === "en" ? item.nameZh : item.nameEn;
+  const topic =
+    locale === "en"
+      ? item.subcategoryNameEn || item.subcategoryNameZh
+      : item.subcategoryNameZh;
   const cover = resolveDealCover({
     slug: item.slug,
     categorySlug: item.categorySlug,
@@ -78,7 +105,7 @@ export function CampusDealDetail({ university, item }: CampusDealDetailProps) {
             {locale === "en" ? university.nameEn : university.nameZh}
           </Link>
           <span className="mx-2 opacity-40">/</span>
-          <span className="text-[var(--journal-ink)]">{L.brand || L.name}</span>
+          <span className="text-[var(--journal-ink)]">{title}</span>
         </p>
 
         <div className="mt-8 grid gap-8 md:grid-cols-[1.05fr_0.95fr] md:gap-10">
@@ -86,25 +113,35 @@ export function CampusDealDetail({ university, item }: CampusDealDetailProps) {
             <ImageWithFallback
               src={cover}
               fallbackSrc={categorySticker(item.categorySlug || "life")}
-              alt={L.brand || L.name}
+              alt={title}
               fill
               priority
               className={
-                isStickerCover(cover)
-                  ? "object-contain p-12 saturate-[0.95]"
-                  : "object-cover saturate-[0.9]"
+                isContainedCover(cover)
+                  ? "object-contain p-10 saturate-[0.95]"
+                  : `object-cover ${coverObjectPosition(cover)} saturate-[0.9]`
               }
               sizes="(max-width: 768px) 100vw, 50vw"
             />
           </div>
 
           <div>
-            <p className="text-sm tracking-[0.16em] text-[var(--journal-faint)]">
+            {topic ? (
+              <p className="text-sm tracking-[0.16em] text-[var(--journal-faint)]">
+                {topic}
+              </p>
+            ) : null}
+            <p className="mt-3 text-sm tracking-[0.16em] text-[var(--journal-faint)]">
               {item.dealKind === "partner" ? t.partner : t.publicInfo}
             </p>
             <h1 className="mt-3 font-wenkai text-4xl tracking-wide md:text-5xl">
-              {L.brand || L.name}
+              {title}
             </h1>
+            {libraryRecord && otherName && otherName !== title ? (
+              <p className="mt-2 text-base tracking-wide text-[var(--journal-muted)]">
+                {otherName}
+              </p>
+            ) : null}
             <div className="mt-6 bg-[var(--journal-butter)] px-4 py-4">
               <p className="magazine-discount text-5xl text-[var(--journal-teal)] md:text-6xl">
                 {lead || L.discountLabel}
@@ -127,8 +164,43 @@ export function CampusDealDetail({ university, item }: CampusDealDetailProps) {
         <div className="mt-12 grid gap-px border border-[var(--journal-line-soft)] bg-[var(--journal-line-soft)] md:grid-cols-2">
           {[
             { label: t.eligibility, value: L.eligibility },
+            { label: t.conditions, value: L.conditions },
             { label: t.period, value: L.period },
             { label: t.howTo, value: L.howToUse },
+            {
+              label: t.sourceKind,
+              value:
+                item.sourceKind === "student_submission"
+                  ? locale === "en"
+                    ? "Student submission, reviewed by admin"
+                    : "學生投稿，管理員已審核"
+                  : item.sourceKind === "admin_curated"
+                    ? locale === "en"
+                      ? "Curated by admin"
+                      : "管理員整理"
+                    : locale === "en"
+                      ? "Official library information"
+                      : "圖書館官方資訊",
+            },
+            {
+              label: t.resourceStatus,
+              value:
+                item.resourceStatus === "limited"
+                  ? locale === "en"
+                    ? "Active, limited license"
+                    : "有效，授權範圍有限"
+                  : item.resourceStatus === "expired"
+                    ? locale === "en"
+                      ? "Expired or discontinued"
+                      : "已過期或停訂"
+                    : item.resourceStatus === "unverified"
+                      ? locale === "en"
+                        ? "Not yet rechecked"
+                        : "尚未複核"
+                      : locale === "en"
+                        ? "Active"
+                        : "有效",
+            },
             { label: t.address, value: L.address },
             { label: t.hours, value: L.openHours },
             {
@@ -159,6 +231,19 @@ export function CampusDealDetail({ university, item }: CampusDealDetailProps) {
             </div>
           </section>
         ) : null}
+
+        {canParticipate ? (
+          <section className="mt-10 border-t border-[var(--journal-line-soft)] pt-6">
+            <FavoriteButton itemId={item.id} initialFavorited={favorited} />
+            <ExpiryReportForm itemId={item.id} />
+          </section>
+        ) : (
+          <p className="mt-8 text-sm text-[var(--journal-faint)]">
+            {locale === "en"
+              ? "Anyone can read this page. Students can save it or report an expired license after signing in. The library system, not Campus Deal, checks access."
+              : "所有人可直接閱讀。學生登入後可收藏或回報過期。實際使用授權時，由圖書館系統認證，不需在此驗證學生身分。"}
+          </p>
+        )}
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--journal-line-soft)] pt-6">
           <Link

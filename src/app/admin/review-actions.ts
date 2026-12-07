@@ -1,0 +1,82 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+
+async function requireAdmin() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "未登入" as const, supabase, user: null };
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profile?.role !== "admin") return { error: "需要管理員權限" as const, supabase, user: null };
+  return { error: null, supabase, user };
+}
+
+export async function resolveBenefitReport(formData: FormData) {
+  const { error, supabase, user } = await requireAdmin();
+  if (error || !user) return { error: error ?? "未登入" };
+  const kind = String(formData.get("kind") ?? "");
+  const id = String(formData.get("id") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  const note = String(formData.get("note") ?? "").trim();
+  const sourceUrl = String(formData.get("source_url") ?? "").trim();
+  const unpublish = formData.get("unpublish") === "on";
+  if (!["in_review", "resolved", "dismissed"].includes(decision)) return { error: "無效的處理狀態" };
+  if (decision !== "in_review" && !note) return { error: "請填寫處理結果" };
+
+  if (kind === "campus") {
+    const { data: report } = await supabase
+      .from("campus_resource_reports")
+      .select("item_id")
+      .eq("id", id)
+      .maybeSingle();
+    if (!report) return { error: "找不到回報" };
+    if (sourceUrl) {
+      await supabase.from("campus_explore_items").update({ source_url: sourceUrl }).eq("id", report.item_id);
+    }
+    if (unpublish) {
+      await supabase
+        .from("campus_explore_items")
+        .update({ status: "archived", resource_status: "expired" })
+        .eq("id", report.item_id);
+    }
+    const { error: updateError } = await supabase
+      .from("campus_resource_reports")
+      .update({
+        status: decision,
+        resolution_note: note,
+        handled_by: user.id,
+        handled_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+    if (updateError) return { error: updateError.message };
+  } else {
+    const status = decision === "in_review" ? "reviewing" : decision;
+    const { data: report } = await supabase.from("reports").select("offer_id").eq("id", id).maybeSingle();
+    if (!report) return { error: "找不到回報" };
+    if (report.offer_id && sourceUrl) {
+      await supabase.from("offers").update({ source_url: sourceUrl }).eq("id", report.offer_id);
+    }
+    if (report.offer_id && unpublish) {
+      await supabase.from("offers").update({ status: "archived" }).eq("id", report.offer_id);
+    }
+    const { error: updateError } = await supabase
+      .from("reports")
+      .update({
+        status,
+        resolution_note: note,
+        handled_by: user.id,
+        handled_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+    if (updateError) return { error: updateError.message };
+  }
+
+  revalidatePath("/admin/reports");
+  revalidatePath("/student/reports");
+  revalidatePath("/campus-life/fju");
+  revalidatePath("/offers");
+  return { ok: true };
+}

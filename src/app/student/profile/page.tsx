@@ -1,31 +1,33 @@
-import { Button } from "@/components/ui/Button";
+import { ProfileEditor } from "@/components/student/ProfileEditor";
+import { createClient } from "@/lib/supabase/server";
 
-export default function StudentProfilePage() {
+export default async function StudentProfilePage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name, avatar_url, university_id")
+    .eq("id", user?.id ?? "")
+    .maybeSingle();
+  const { data: schools } = await supabase
+    .from("universities")
+    .select("id, name_zh, name_en")
+    .eq("is_active", true)
+    .order("name_zh");
+
   return (
-    <div className="max-w-lg">
-      <h1 className="font-serif text-3xl text-brand-deep">個人資料</h1>
-      <form className="mt-8 space-y-4">
-        <label className="block text-sm">
-          顯示名稱
-          <input
-            defaultValue="小榆"
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-          />
-        </label>
-        <label className="block text-sm">
-          電子郵件
-          <input
-            defaultValue="student@example.edu.tw"
-            disabled
-            className="mt-1.5 w-full border border-brand-deep/10 bg-[#F3EFE3] px-3 py-2.5 text-brand-deep/60"
-          />
-        </label>
-        <label className="block text-sm">
-          手機號碼
-          <input className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5" />
-        </label>
-        <Button type="submit">儲存變更</Button>
-      </form>
-    </div>
+    <ProfileEditor
+      email={user?.email ?? ""}
+      displayName={profile?.display_name ?? ""}
+      avatarUrl={profile?.avatar_url ?? ""}
+      universityId={profile?.university_id ?? ""}
+      schools={(schools ?? []).map((school) => ({
+        id: school.id,
+        nameZh: school.name_zh,
+        nameEn: school.name_en,
+      }))}
+    />
   );
 }

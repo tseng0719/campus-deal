@@ -61,6 +61,27 @@ export interface CampusExploreCategory {
   sortOrder: number;
 }
 
+export interface CampusExploreSubcategory {
+  id: string;
+  categoryId: string;
+  slug: string;
+  nameZh: string;
+  nameEn: string;
+  sortOrder: number;
+  categorySlug?: string;
+}
+
+export type CampusSourceKind =
+  | "official_library"
+  | "admin_curated"
+  | "student_submission";
+
+export type CampusResourceStatus =
+  | "active"
+  | "limited"
+  | "expired"
+  | "unverified";
+
 export interface CampusExploreArea {
   id: string;
   universityId: string;
@@ -87,6 +108,7 @@ export interface CampusExploreItem {
   nameEn: string;
   summaryZh: string;
   descriptionZh: string;
+  descriptionEn: string;
   address: string;
   lat?: number | null;
   lng?: number | null;
@@ -100,14 +122,25 @@ export interface CampusExploreItem {
   officialLinks: CampusExploreOfficialLink[];
   brandNameZh: string;
   discountLabel: string;
+  discountLabelEn: string;
   eligibilityZh: string;
+  eligibilityEn: string;
   howToUseZh: string;
+  howToUseEn: string;
+  conditionsZh: string;
+  conditionsEn: string;
+  summaryEn: string;
   periodNoteZh: string;
   dealKind: CampusDealKind;
+  sourceKind: CampusSourceKind;
+  resourceStatus: CampusResourceStatus;
   searchText: string;
   status: "draft" | "published" | "archived";
   categorySlug?: string;
   categoryNameZh?: string;
+  subcategorySlug?: string;
+  subcategoryNameZh?: string;
+  subcategoryNameEn?: string;
   areaSlug?: string;
   areaNameZh?: string;
 }
@@ -171,6 +204,8 @@ export interface Offer {
   isNew?: boolean;
   isExpiringSoon?: boolean;
   sourceType: OfferSourceType;
+  contributionOrigin?: string;
+  providerName?: string;
   sourceUrl?: string;
   redemptionType: RedemptionType;
   eligibilityZh: string;

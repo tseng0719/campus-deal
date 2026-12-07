@@ -26,7 +26,7 @@ export function CategoryNav() {
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
             <p className="eyebrow text-brand-butter">CATEGORIES</p>
-            <h2 className="mt-2 font-serif text-3xl text-brand-cream md:text-4xl">
+            <h2 className="mt-2 font-serif text-3xl text-white md:text-4xl">
               {t.categories}
             </h2>
           </div>
@@ -62,10 +62,10 @@ export function CategoryNav() {
                   sizes="160px"
                 />
               </div>
-              <p className="whitespace-nowrap text-base text-brand-cream">
+              <p className="text-base text-white">
                 {localizeCategoryName(category, locale)}
               </p>
-              <p className="mt-1 hidden text-sm leading-5 text-brand-cream/65 sm:line-clamp-2 sm:block">
+              <p className="mt-1 hidden text-sm leading-5 text-white/80 sm:line-clamp-2 sm:block">
                 {locale === "en"
                   ? categoryDescEn[category.slug] ?? category.descriptionZh
                   : category.descriptionZh}

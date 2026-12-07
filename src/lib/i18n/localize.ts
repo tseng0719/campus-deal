@@ -8,6 +8,50 @@ import type {
 } from "@/lib/types";
 import { redemptionLabel, sourceLabel } from "@/lib/offers/labels";
 
+const placeEn: Record<string, string> = {
+  臺北市: "Taipei City",
+  台北市: "Taipei City",
+  新北市: "New Taipei City",
+  桃園市: "Taoyuan City",
+  臺中市: "Taichung City",
+  台中市: "Taichung City",
+  臺南市: "Tainan City",
+  台南市: "Tainan City",
+  高雄市: "Kaohsiung City",
+  基隆市: "Keelung City",
+  新竹市: "Hsinchu City",
+  新竹縣: "Hsinchu County",
+  苗栗縣: "Miaoli County",
+  彰化縣: "Changhua County",
+  南投縣: "Nantou County",
+  雲林縣: "Yunlin County",
+  嘉義市: "Chiayi City",
+  嘉義縣: "Chiayi County",
+  屏東縣: "Pingtung County",
+  宜蘭縣: "Yilan County",
+  花蓮縣: "Hualien County",
+  臺東縣: "Taitung County",
+  台東縣: "Taitung County",
+  澎湖縣: "Penghu County",
+  金門縣: "Kinmen County",
+  連江縣: "Lienchiang County",
+  台北: "Taipei",
+  臺北: "Taipei",
+  新北: "New Taipei",
+  桃園: "Taoyuan",
+  台中: "Taichung",
+  臺中: "Taichung",
+  台南: "Tainan",
+  臺南: "Tainan",
+  高雄: "Kaohsiung",
+};
+
+export function localizePlace(name: string | null | undefined, locale: Locale) {
+  const value = name?.trim() ?? "";
+  if (!value || locale !== "en") return value;
+  return placeEn[value] ?? value;
+}
+
 export function pickLocalized(
   locale: Locale,
   zh: string,
@@ -28,6 +72,7 @@ const offerEnBySlug: Record<
     region: string;
     terms: string[];
     brand: string;
+    discountLabel: string;
   }>
 > = {
   "apple-education-store": {
@@ -43,6 +88,7 @@ const offerEnBySlug: Record<
       "Official verification required",
     ],
     brand: "Apple",
+    discountLabel: "Education pricing",
   },
   "spotify-premium-student": {
     title: "Spotify Premium Student",
@@ -53,6 +99,7 @@ const offerEnBySlug: Record<
     howToUse: "Apply on Spotify’s official page and complete student verification.",
     region: "Taiwan",
     brand: "Spotify",
+    discountLabel: "NT$88 / month",
   },
   "apple-music-student": {
     title: "Apple Music Student plan",
@@ -63,6 +110,7 @@ const offerEnBySlug: Record<
     howToUse: "Check and apply on the official Apple Music page.",
     region: "Taiwan",
     brand: "Apple",
+    discountLabel: "NT$90 / month",
   },
   "microsoft-365-education": {
     title: "Microsoft 365 Education",
@@ -73,6 +121,7 @@ const offerEnBySlug: Record<
     howToUse: "Use your school account on Microsoft’s student education page to activate.",
     region: "Taiwan",
     brand: "Microsoft",
+    discountLabel: "Free education plan (A1)",
   },
   "adobe-cc-student": {
     title: "Adobe Creative Cloud student offer",
@@ -83,6 +132,7 @@ const offerEnBySlug: Record<
     howToUse: "Review Adobe’s official offer terms and subscribe via the official flow.",
     region: "Taiwan",
     brand: "Adobe",
+    discountLabel: "NT$704 / month, year 1",
   },
   "github-student-pack": {
     title: "GitHub Student Developer Pack",
@@ -93,6 +143,7 @@ const offerEnBySlug: Record<
     howToUse: "Apply on the GitHub Education Pack page and complete verification.",
     region: "Global / per official notice",
     brand: "GitHub",
+    discountLabel: "Student developer pack",
   },
   "thsrc-university-discount": {
     title: "THSRC university student discount",
@@ -103,6 +154,7 @@ const offerEnBySlug: Record<
     howToUse: "Buy via official channels and present required student documents.",
     region: "Taiwan",
     brand: "THSRC",
+    discountLabel: "Selected-train fares",
   },
   "vscinemas-xinyi-student": {
     title: "Vieshow Cinemas Xinyi student ticket",
@@ -113,6 +165,7 @@ const offerEnBySlug: Record<
     howToUse: "Present required ID when purchasing tickets on site.",
     region: "Taipei Xinyi",
     brand: "Vieshow Cinemas",
+    discountLabel: "Student ticket",
   },
   "jetbrains-student-license": {
     title: "JetBrains student license",
@@ -123,6 +176,7 @@ const offerEnBySlug: Record<
     howToUse: "Follow JetBrains’ Education application flow from the official help article.",
     region: "Global / per official notice",
     brand: "JetBrains",
+    discountLabel: "Free education license",
   },
   "bean-weekday-latte": {
     title: "Weekday pour-over latte: 2nd cup half off",
@@ -133,41 +187,49 @@ const offerEnBySlug: Record<
     howToUse: "Claim a coupon, then show the redemption code at the partner cafe.",
     region: "By eligible campuses",
     brand: "Bean Corner",
+    discountLabel: "2nd cup half off",
   },
   "linen-spring-20": {
     title: "Spring pieces 20% off for students",
     summary: "Selected spring tops and pants at 20% off for student members.",
     brand: "Linen Days",
+    discountLabel: "20% off",
   },
   "frame-student-night": {
     title: "Student night pair ticket",
     summary: "Wednesday night pair ticket discounted by NT$120.",
     brand: "Frame Cinema",
+    discountLabel: "NT$120 off",
   },
   "note-lab-year": {
     title: "Study suite annual plan 35% off",
     summary: "Discounted annual plan for notes, scheduling, and reference tools.",
     brand: "Note Lab",
+    discountLabel: "35% off",
   },
   "ride-weekend": {
     title: "Weekend intercity ride NT$80 off",
     summary: "Fixed discount on selected Friday–Sunday routes.",
     brand: "Campus Ride",
+    discountLabel: "NT$80 off",
   },
   "soft-wash-pack": {
     title: "3-wash laundry bundle",
     summary: "Save NT$60 on a three-wash bundle for dorm life.",
     brand: "Soft Wash",
+    discountLabel: "Save NT$60",
   },
   "bean-dessert-club": {
     title: "Seasonal dessert member day 10% off",
     summary: "Student members get 10% off desserts every Tuesday.",
     brand: "Bean Corner",
+    discountLabel: "10% off",
   },
   "frame-exhibition": {
     title: "Campus joint exhibition early bird",
     summary: "Early-bird ticket NT$50 off, includes a guide booklet.",
     brand: "Frame Cinema",
+    discountLabel: "Early bird NT$50 off",
   },
 };
 
@@ -179,7 +241,7 @@ const categoryEn: Record<string, string> = {
   travel: "Transport",
   life: "Campus Life & Shopping",
   lifestyle: "Lifestyle",
-  learning: "Learning Resources",
+  learning: "Learning & Research",
   health: "Health Care",
   sports: "Sports & Recreation",
 };
@@ -386,15 +448,24 @@ export function localizeCampusDeal(item: CampusExploreItem, locale: Locale) {
       item.brandNameZh || item.nameZh,
       en?.brand ?? item.nameEn,
     ),
-    summary: pickLocalized(locale, item.summaryZh, en?.summary),
-    description: pickLocalized(locale, item.descriptionZh, en?.description),
-    discountLabel: pickLocalized(locale, item.discountLabel, en?.discountLabel),
-    eligibility: pickLocalized(locale, item.eligibilityZh, en?.eligibility),
-    howToUse: pickLocalized(locale, item.howToUseZh, en?.howToUse),
+    summary: pickLocalized(locale, item.summaryZh, item.summaryEn || en?.summary),
+    description: pickLocalized(locale, item.descriptionZh, item.descriptionEn || en?.description),
+    discountLabel: pickLocalized(
+      locale,
+      item.discountLabel,
+      en?.discountLabel || item.discountLabelEn,
+    ),
+    eligibility: pickLocalized(locale, item.eligibilityZh, item.eligibilityEn || en?.eligibility),
+    conditions: pickLocalized(locale, item.conditionsZh, item.conditionsEn),
+    howToUse: pickLocalized(locale, item.howToUseZh, item.howToUseEn || en?.howToUse),
     period: pickLocalized(
       locale,
       item.periodNoteZh || item.openHours,
-      en?.period || en?.openHours,
+      en?.period ||
+        en?.openHours ||
+        (item.sourceKind === "official_library"
+          ? "Follow the library's latest license and notices"
+          : undefined),
     ),
     openHours: pickLocalized(locale, item.openHours, en?.openHours),
     address: pickLocalized(locale, item.address, en?.address),
@@ -493,6 +564,7 @@ export function localizeOffer(offer: Offer, locale: Locale) {
     terms:
       locale === "en" && en?.terms?.length ? en.terms : offer.termsZh,
     brand: pickLocalized(locale, offer.brandNameZh ?? "", en?.brand) || offer.brandNameZh,
+    discountLabel: pickLocalized(locale, offer.discountLabel, en?.discountLabel),
     source: sourceLabel(offer.sourceType, locale),
     redemption: redemptionLabel(offer.redemptionType, locale),
   };

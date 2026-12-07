@@ -7,7 +7,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { categories } from "@/data/mock";
 import { tReplace } from "@/lib/i18n/dictionary";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { localizeCategoryName } from "@/lib/i18n/localize";
+import { localizeCategoryName, localizePlace } from "@/lib/i18n/localize";
 import type { Offer, University } from "@/lib/types";
 
 type OffersExplorerProps = {
@@ -95,7 +95,7 @@ export function OffersExplorer({
           <option value="">{locale === "en" ? "All schools" : "全部學校"}</option>
           {universities.map((u) => (
             <option key={u.id} value={u.id}>
-              {u.nameZh}
+              {locale === "en" ? u.nameEn || u.nameZh : u.nameZh}
             </option>
           ))}
         </select>
@@ -107,7 +107,7 @@ export function OffersExplorer({
           <option value="">{locale === "en" ? "All regions" : "全部地區"}</option>
           {regions.map((region) => (
             <option key={region} value={region}>
-              {region}
+              {localizePlace(region, locale)}
             </option>
           ))}
         </select>

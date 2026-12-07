@@ -25,6 +25,8 @@ type DbOffer = {
   cover_tone: string;
   source_type: OfferSourceType;
   source_url: string;
+  provider_name?: string | null;
+  contribution_origin?: string | null;
   redemption_type: RedemptionType;
   eligibility: string;
   how_to_use: string;
@@ -59,7 +61,13 @@ function mapDbOffer(row: DbOffer, universityIds: string[] = []): Offer {
     slug: row.slug,
     merchantId: row.merchant_id,
     brandId: row.brand_id,
-    brandNameZh: row.brands?.name_zh ?? row.merchants?.name ?? "未知品牌",
+    brandNameZh:
+      row.provider_name ||
+      row.brands?.name_zh ||
+      row.merchants?.name ||
+      (row.contribution_origin === "student" ? "學生投稿" : "未知品牌"),
+    contributionOrigin: row.contribution_origin || "",
+    providerName: row.provider_name || "",
     categoryId: row.category_id ?? "",
     categoryNameZh: row.categories?.name_zh,
     categorySlug: row.categories?.slug,

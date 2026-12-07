@@ -89,7 +89,7 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
             {localized.summary}
           </p>
           <p className="mt-3 text-sm text-brand-deep/50">
-            {offer.discountLabel} · {period}
+            {localized.discountLabel} · {period}
           </p>
         </div>
       </Link>
@@ -132,7 +132,7 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
           </h3>
         </div>
         <span className="max-w-[9rem] shrink-0 bg-brand-butter/70 px-2 py-1 text-center text-sm leading-snug text-brand-deep">
-          {offer.discountLabel}
+          {localized.discountLabel}
         </span>
       </div>
       <p className="mt-2 line-clamp-2 text-base leading-6 text-brand-deep/65">

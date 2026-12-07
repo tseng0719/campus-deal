@@ -1,32 +1,39 @@
-import Link from "next/link";
-import { StatBlock } from "@/components/layout/PortalNav";
+import { StudentHome } from "@/components/student/StudentHome";
+import { createClient } from "@/lib/supabase/server";
 
-export default function StudentHomePage() {
+export default async function StudentPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return <StudentHome saved={0} pending={0} unread={0} coupons={0} />;
+
+  const [campusFav, offerFav, pending, unread, coupons] = await Promise.all([
+    supabase.from("campus_resource_favorites").select("item_id", { count: "exact", head: true }).eq("user_id", user.id),
+    supabase.from("favorites").select("offer_id", { count: "exact", head: true }).eq("user_id", user.id),
+    supabase
+      .from("campus_resource_submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("submitter_id", user.id)
+      .eq("status", "pending"),
+    supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .is("read_at", null),
+    supabase
+      .from("coupons")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("status", "claimed"),
+  ]);
+
   return (
-    <div>
-      <h1 className="font-serif text-3xl text-brand-deep">嗨，歡迎回來</h1>
-      <p className="mt-2 text-sm text-brand-deep/65">
-        學生驗證狀態：
-        <span className="ml-2 bg-brand-butter/60 px-2 py-0.5 text-brand-deep">
-          待審核（範例）
-        </span>
-      </p>
-      <div className="mt-8 grid gap-6 sm:grid-cols-3">
-        <StatBlock label="可使用優惠券" value="3" hint="尚未核銷" />
-        <StatBlock label="本月已省" value="$240" hint="依核銷紀錄估算" />
-        <StatBlock label="收藏中" value="5" />
-      </div>
-      <div className="mt-10 space-y-3 text-sm">
-        <Link href="/student/verification" className="block text-brand-teal">
-          前往完成／查看學生身分驗證 →
-        </Link>
-        <Link href="/student/coupons" className="block text-brand-teal">
-          查看我的優惠券 →
-        </Link>
-        <Link href="/offers" className="block text-brand-teal">
-          繼續探索優惠 →
-        </Link>
-      </div>
-    </div>
+    <StudentHome
+      saved={(campusFav.count ?? 0) + (offerFav.count ?? 0)}
+      pending={pending.count ?? 0}
+      unread={unread.count ?? 0}
+      coupons={coupons.count ?? 0}
+    />
   );
 }

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/Button";
 import type { AdminState } from "@/app/admin/actions";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 const initial: AdminState = {};
 
@@ -16,6 +17,7 @@ export function AdminForm({
   submitLabel: string;
 }) {
   const [state, formAction, pending] = useActionState(action, initial);
+  const { locale } = useLocale();
   return (
     <form action={formAction} className="space-y-4">
       {children}
@@ -25,7 +27,9 @@ export function AdminForm({
       {state.success ? (
         <p className="bg-brand-mint/50 px-3 py-2 text-sm">{state.success}</p>
       ) : null}
-      <Button type="submit">{pending ? "儲存中…" : submitLabel}</Button>
+      <Button type="submit">
+        {pending ? (locale === "en" ? "Saving…" : "儲存中…") : submitLabel}
+      </Button>
     </form>
   );
 }

@@ -60,7 +60,7 @@ export function OfferVisual({ offer, className, large }: OfferVisualProps) {
               large ? "text-3xl md:text-4xl" : "text-2xl",
             )}
           >
-            {offer.discountLabel}
+            {localized.discountLabel}
           </p>
           <p className="mt-2 max-w-[16rem] text-base leading-relaxed text-brand-deep/80">
             {localized.brand || localized.title}

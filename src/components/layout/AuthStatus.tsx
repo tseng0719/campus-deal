@@ -9,6 +9,8 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 type ProfileInfo = {
   role: string;
   displayName: string;
+  schoolName: string;
+  schoolNameEn: string;
 };
 
 export function AuthStatus() {
@@ -32,16 +34,30 @@ export function AuthStatus() {
 
       const { data } = await supabase
         .from("profiles")
-        .select("role, display_name")
+        .select("role, display_name, university_id")
         .eq("id", user.id)
         .maybeSingle();
 
       if (data) {
-        setProfile({ role: data.role, displayName: data.display_name });
+        const { data: school } = data.university_id
+          ? await supabase
+              .from("universities")
+              .select("name_zh, name_en")
+              .eq("id", data.university_id)
+              .maybeSingle()
+          : { data: null };
+        setProfile({
+          role: data.role,
+          displayName: data.display_name,
+          schoolName: school?.name_zh ?? "",
+          schoolNameEn: school?.name_en ?? "",
+        });
       } else {
         setProfile({
           role: "student",
           displayName: user.email ?? (locale === "en" ? "Member" : "會員"),
+          schoolName: "",
+          schoolNameEn: "",
         });
       }
       setLoading(false);
@@ -77,7 +93,14 @@ export function AuthStatus() {
 
   const portal =
     profile.role === "admin"
-      ? { href: "/admin", label: t.adminPortal }
+      ? {
+          href: "/admin",
+          label: profile.schoolName
+            ? locale === "en"
+              ? `${profile.schoolNameEn || profile.schoolName} admin`
+              : `${profile.schoolName}管理員`
+            : t.adminPortal,
+        }
       : profile.role === "merchant"
         ? { href: "/merchant", label: t.merchantPortal }
         : { href: "/student", label: t.memberCenter };

@@ -6,6 +6,7 @@ import { OfferCard } from "@/components/offers/OfferCard";
 import { Button } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { localizePlace } from "@/lib/i18n/localize";
 import { illustrationForCategorySlug } from "@/lib/illustrations";
 import type { Merchant, Offer, University } from "@/lib/types";
 
@@ -90,7 +91,7 @@ export function CampusLifePreview({
             const card = (
               <>
                 <p className="text-sm text-brand-teal">
-                  {university.region || university.city}
+                  {localizePlace(university.region || university.city, locale)}
                 </p>
                 <h3 className="mt-2 font-serif text-xl leading-snug text-brand-ink group-hover:text-brand-teal">
                   {locale === "en" ? university.nameEn : university.nameZh}

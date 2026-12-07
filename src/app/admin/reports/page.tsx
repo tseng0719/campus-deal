@@ -1,37 +1,61 @@
+import { ReportManager, type ManagedReport } from "@/components/admin/ReportManager";
+import { getAdminScope } from "@/lib/admin-scope";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminReportsPage() {
+  const scope = await getAdminScope();
+  const schoolId = scope?.universityId ?? null;
   const supabase = await createClient();
-  const { data: reports } = await supabase
-    .from("reports")
-    .select("id, reason, status, created_at, target_type, offer_id")
+  let campusQuery = supabase
+    .from("campus_resource_reports")
+    .select(
+      schoolId
+        ? "id, reason, detail, status, created_at, campus_explore_items!inner(name_zh, slug, university_id, universities(slug))"
+        : "id, reason, detail, status, created_at, campus_explore_items(name_zh, slug, universities(slug))",
+    )
     .order("created_at", { ascending: false })
-    .limit(30);
+    .limit(40);
+  if (schoolId) {
+    campusQuery = campusQuery.eq("campus_explore_items.university_id", schoolId);
+  }
+  const [{ data: campus }, { data: offers }] = await Promise.all([
+    campusQuery,
+    supabase
+      .from("reports")
+      .select("id, reason, detail, status, created_at, offers(title, slug)")
+      .order("created_at", { ascending: false })
+      .limit(40),
+  ]);
 
-  return (
-    <div>
-      <h1 className="font-serif text-3xl text-brand-deep">檢舉／錯誤回報管理</h1>
-      <p className="mt-2 text-sm text-brand-deep/65">
-        包含學生回報的官方優惠資訊錯誤與其他檢舉。
-      </p>
-      <ul className="mt-8 space-y-4">
-        {(reports ?? []).length === 0 ? (
-          <li className="text-sm text-brand-deep/60">目前沒有待處理項目。</li>
-        ) : (
-          reports?.map((report) => (
-            <li key={report.id} className="border-t border-brand-deep/15 pt-3 text-sm">
-              <p className="font-serif text-lg text-brand-deep">
-                {report.target_type} · {report.status}
-              </p>
-              <p className="mt-1 text-brand-deep/70">{report.reason}</p>
-              <p className="mt-1 text-xs text-brand-deep/45">
-                {report.created_at?.slice(0, 16)?.replace("T", " ")}
-                {report.offer_id ? ` · offer ${report.offer_id.slice(0, 8)}` : ""}
-              </p>
-            </li>
-          ))
-        )}
-      </ul>
-    </div>
-  );
+  const campusRows: ManagedReport[] = (campus ?? []).map((row) => {
+    const item = Array.isArray(row.campus_explore_items) ? row.campus_explore_items[0] : row.campus_explore_items;
+    const school = item && (Array.isArray(item.universities) ? item.universities[0] : item.universities);
+    return {
+      id: row.id,
+      kind: "campus",
+      title: item?.name_zh || row.reason,
+      reason: row.reason,
+      detail: row.detail || "",
+      status: row.status,
+      createdAt: row.created_at?.slice(0, 16)?.replace("T", " ") ?? "",
+      href: item?.slug ? `/campus-life/${school?.slug || "fju"}/${item.slug}` : "",
+    };
+  });
+  const offerRows: ManagedReport[] = schoolId
+    ? []
+    : (offers ?? []).map((row) => {
+    const offer = Array.isArray(row.offers) ? row.offers[0] : row.offers;
+    return {
+      id: row.id,
+      kind: "offer",
+      title: offer?.title || row.reason,
+      reason: row.reason,
+      detail: row.detail || "",
+      status: row.status,
+      createdAt: row.created_at?.slice(0, 16)?.replace("T", " ") ?? "",
+      href: offer?.slug ? `/offers/${offer.slug}` : "",
+    };
+  });
+
+  return <ReportManager reports={[...campusRows, ...offerRows]} />;
 }

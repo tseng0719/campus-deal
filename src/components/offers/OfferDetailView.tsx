@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { OfferBadges } from "@/components/offers/OfferBadges";
 import { OfferCta } from "@/components/offers/OfferCta";
+import { OfferStudentTools } from "@/components/offers/OfferStudentTools";
 import { OfferVisual } from "@/components/offers/OfferVisual";
 import { getCategory, getMerchant, universities } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { localizeCategoryName, localizeOffer } from "@/lib/i18n/localize";
+import { localizeCategoryName, localizeMerchant, localizeOffer } from "@/lib/i18n/localize";
 import { formatOfferPeriod } from "@/lib/offers/labels";
 import type { Offer } from "@/lib/types";
 import { claimProgress, formatDate } from "@/lib/utils";
 
-export function OfferDetailView({ offer }: { offer: Offer }) {
+export function OfferDetailView({ offer, saved = false }: { offer: Offer; saved?: boolean }) {
   const { locale, t } = useLocale();
   const localized = localizeOffer(offer, locale);
   const merchant = offer.merchantId ? getMerchant(offer.merchantId) : null;
@@ -112,13 +113,18 @@ export function OfferDetailView({ offer }: { offer: Offer }) {
                 </ul>
               </div>
             ) : null}
+            <OfferStudentTools
+              offerId={offer.id}
+              initialSaved={saved}
+              contribution={offer.contributionOrigin}
+            />
           </div>
         </div>
 
         <aside className="h-fit border border-brand-deep/10 bg-[#F3EFE3] p-6 md:sticky md:top-24 md:p-8">
           <p className="text-base text-brand-deep/60">{brand}</p>
           <p className="mt-1 font-serif text-3xl text-brand-deep">
-            {offer.discountLabel}
+            {localized.discountLabel}
           </p>
 
           <div className="mt-6">
@@ -151,7 +157,7 @@ export function OfferDetailView({ offer }: { offer: Offer }) {
               href={`/merchants/${merchant.slug}`}
               className="mt-8 block border-t border-brand-deep/10 pt-5 text-base text-brand-deep hover:text-brand-teal"
             >
-              {t.viewMerchant}：{merchant.nameZh} →
+              {t.viewMerchant}: {localizeMerchant(merchant, locale).name} →
             </Link>
           ) : null}
         </aside>

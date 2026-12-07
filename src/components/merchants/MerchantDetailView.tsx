@@ -4,7 +4,7 @@ import Link from "next/link";
 import { OfferCard } from "@/components/offers/OfferCard";
 import { getCategory } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { localizeCategoryName, localizeMerchant } from "@/lib/i18n/localize";
+import { localizeCategoryName, localizeMerchant, localizePlace } from "@/lib/i18n/localize";
 import type { Merchant, Offer } from "@/lib/types";
 
 export function MerchantDetailView({
@@ -38,7 +38,7 @@ export function MerchantDetailView({
         <div>
           <p className="text-sm tracking-[0.16em] text-brand-teal">
             {category ? localizeCategoryName(category, locale) : ""} ·{" "}
-            {merchant.city}
+            {localizePlace(merchant.city, locale)}
           </p>
           <h1 className="mt-2 font-serif text-4xl text-brand-deep">{m.name}</h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-brand-deep/70 md:text-lg">

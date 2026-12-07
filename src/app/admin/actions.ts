@@ -11,11 +11,33 @@ async function requireAdmin() {
   if (!user) throw new Error("未登入");
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role")
+    .select("role, university_id")
     .eq("id", user.id)
     .maybeSingle();
   if (profile?.role !== "admin") throw new Error("需要管理員權限");
-  return { supabase, user };
+  return { supabase, user, universityId: profile.university_id as string | null };
+}
+
+export async function assignAdminSchool(
+  _prev: AdminState,
+  formData: FormData,
+): Promise<AdminState> {
+  try {
+    const { supabase, user, universityId } = await requireAdmin();
+    if (universityId) return { error: "已經是這所學校的管理員" };
+    const nextSchool = String(formData.get("university_id") ?? "").trim();
+    if (!nextSchool) return { error: "請選擇學校" };
+    const { error } = await supabase
+      .from("profiles")
+      .update({ university_id: nextSchool })
+      .eq("id", user.id)
+      .is("university_id", null);
+    if (error) return { error: error.message };
+    revalidatePath("/admin");
+    return { success: "已設定為這所學校的管理員" };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "儲存失敗" };
+  }
 }
 
 export type AdminState = { error?: string; success?: string };
@@ -66,7 +88,7 @@ export async function upsertCuratedOffer(
 ): Promise<AdminState> {
   try {
     const { supabase, user } = await requireAdmin();
-    const id = String(formData.get("id") ?? "");
+    const id = String(formData.get("id") ?? "").trim();
     const endsRaw = String(formData.get("ends_at") ?? "").trim();
     const verifiedRaw = String(formData.get("last_verified_at") ?? "").trim();
     const payload = {
@@ -92,13 +114,8 @@ export async function upsertCuratedOffer(
         : new Date().toISOString(),
       status: String(formData.get("status") ?? "draft"),
       merchant_id: null,
-      stock_total: 0,
-      stock_remaining: 0,
-      claim_count: 0,
-      is_popular: false,
       is_featured: formData.get("is_featured") === "on",
       cover_tone: String(formData.get("cover_tone") ?? "mint"),
-      created_by: user.id,
       terms: String(formData.get("terms") ?? "")
         .split("\n")
         .map((t) => t.trim())
@@ -112,9 +129,23 @@ export async function upsertCuratedOffer(
       return { error: "官方優惠不可使用平台核銷券" };
     }
 
+    const { cover_tone, ...editable } = payload;
+    const updatePayload = formData.get("cover_tone")
+      ? { ...editable, cover_tone }
+      : editable;
     const { data, error } = id
-      ? await supabase.from("offers").update(payload).eq("id", id).select("id").maybeSingle()
-      : await supabase.from("offers").insert(payload).select("id").maybeSingle();
+      ? await supabase
+          .from("offers")
+          .update(updatePayload)
+          .eq("id", id)
+          .eq("source_type", "admin_curated")
+          .select("id")
+          .maybeSingle()
+      : await supabase
+          .from("offers")
+          .insert({ ...payload, cover_tone, stock_total: 0, stock_remaining: 0, claim_count: 0, created_by: user.id })
+          .select("id")
+          .maybeSingle();
 
     if (error) return { error: error.message };
 
@@ -146,7 +177,7 @@ export async function upsertCampusExploreItem(
   formData: FormData,
 ): Promise<AdminState> {
   try {
-    const { supabase, user } = await requireAdmin();
+    const { supabase, user, universityId } = await requireAdmin();
     const id = String(formData.get("id") ?? "").trim();
     const status = String(formData.get("status") ?? "draft");
     const sourceUrl = String(formData.get("source_url") ?? "").trim();
@@ -183,9 +214,22 @@ export async function upsertCampusExploreItem(
           : "public_info",
       search_text: String(formData.get("search_text") ?? "").trim(),
       status,
-      created_by: user.id,
       updated_at: new Date().toISOString(),
     };
+
+    if (universityId) {
+      if (id) {
+        const { data: existing } = await supabase
+          .from("campus_explore_items")
+          .select("university_id")
+          .eq("id", id)
+          .maybeSingle();
+        if (!existing || existing.university_id !== universityId) {
+          return { error: "只能編輯自己學校的文章" };
+        }
+      }
+      payload.university_id = universityId;
+    }
 
     if (!payload.university_id || !payload.category_id || !payload.slug || !payload.name_zh) {
       return { error: "請填寫學校、分類、slug 與名稱" };
@@ -199,15 +243,21 @@ export async function upsertCampusExploreItem(
 
     const { error } = id
       ? await supabase.from("campus_explore_items").update(payload).eq("id", id)
-      : await supabase.from("campus_explore_items").insert(payload);
+      : await supabase.from("campus_explore_items").insert({ ...payload, created_by: user.id });
 
     if (error) return { error: error.message };
 
+    const { data: school } = await supabase
+      .from("universities")
+      .select("slug")
+      .eq("id", payload.university_id)
+      .maybeSingle();
+    const schoolSlug = school?.slug || "fju";
     revalidatePath("/admin/campus-explore");
     revalidatePath("/campus-life");
-    revalidatePath(`/campus-life/fju`);
+    revalidatePath(`/campus-life/${schoolSlug}`);
     if (payload.slug) {
-      revalidatePath(`/campus-life/fju/${payload.slug}`);
+      revalidatePath(`/campus-life/${schoolSlug}/${payload.slug}`);
     }
     return { success: "校園優惠已儲存" };
   } catch (e) {

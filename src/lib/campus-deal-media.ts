@@ -12,19 +12,39 @@ export const categoryStickers: Record<string, string> = {
 };
 
 export const dealCoverFallback: Record<string, string> = {
-  "fju-freedge": "/campus/fju/freedge-usr-banner.png",
-  "fju-office365": "/campus/fju/stickers/books.png",
-  "fju-campus-software": "/campus/fju/stickers/books.png",
-  "fju-fitness-center": "/campus/fju/campus-overview.jpg",
-  "fju-swimming-pool": "/campus/fju/campus-night.jpg",
-  "fju-clinic": "/campus/fju/chapel.jpg",
-  "fju-english-reward": "/campus/fju/stickers/books.png",
-  "fju-super-easycard": "/campus/fju/stickers/id-card.png",
+  "fju-freedge": "/campus/fju/photos/fridge-share.jpg",
+  "fju-office365": "/campus/fju/photos/logos/microsoft365.png",
+  "fju-campus-software": "/campus/fju/photos/computer-lab.jpg",
+  "fju-fitness-center": "/campus/fju/photos/fitness.jpg",
+  "fju-swimming-pool": "/campus/fju/photos/pool.jpg",
+  "fju-clinic": "/campus/fju/photos/clinic.jpg",
+  "fju-english-reward": "/campus/fju/photos/shelves-hove.jpg",
+  "fju-super-easycard": "/campus/fju/photos/easycard.jpg",
   "fju-campus-convenience": "/campus/fju/stickers/boba.png",
   "fju-foodpanda-sa": "/campus/fju/stickers/ramen.png",
-  "fju-hospital-discount": "/campus/fju/chapel.jpg",
+  "fju-hospital-discount": "/campus/fju/photos/hospital.jpg",
   "fju-hospital-b1-food": "/campus/fju/stickers/melonpan.png",
   "fju-gept-free": "/campus/fju/stickers/books.png",
+  "fju-lib-ieee": "/campus/fju/photos/logos/ieee.png",
+  "fju-lib-sciencedirect": "/campus/fju/photos/logos/sciencedirect.png",
+  "fju-lib-wos": "/campus/fju/photos/logos/wos.png",
+  "fju-lib-jcr": "/campus/fju/photos/journals.jpg",
+  "fju-lib-tej": "/campus/fju/photos/stocks.jpg",
+  "fju-lib-airiti": "/campus/fju/photos/shelves.jpg",
+  "fju-lib-jstor": "/campus/fju/photos/logos/jstor.png",
+  "fju-lib-endnote": "/campus/fju/photos/endnote.jpg",
+  "fju-lib-turnitin": "/campus/fju/photos/logos/turnitin.png",
+  "fju-lib-hyread": "/campus/fju/photos/hyread.jpg",
+  "fju-lib-udn": "/campus/fju/photos/newspaper.jpg",
+  "fju-lib-iread": "/campus/fju/photos/ereader.jpg",
+  "fju-lib-pubu": "/campus/fju/photos/logos/pubu.jpg",
+  "fju-lib-kono": "/campus/fju/photos/magazines.jpg",
+  "fju-lib-jove": "/campus/fju/photos/lab.jpg",
+  "fju-lib-studio": "/campus/fju/photos/studio.jpg",
+  "fju-lib-media-room": "/campus/fju/photos/edit-suite.jpg",
+  "fju-lib-discussion": "/campus/fju/photos/discussion.jpg",
+  "fju-lib-interlibrary": "/campus/fju/fahy-library.jpg",
+  "fju-lib-instruction": "/campus/fju/fahy-library.jpg",
 };
 
 const DEFAULT_FALLBACK = "/campus/fju/stickers/coupon.png";
@@ -47,8 +67,27 @@ export function categorySticker(slug: string) {
   return categoryStickers[slug] || DEFAULT_FALLBACK;
 }
 
+const containedCoverFragments = [
+  "/campus/fju/stickers/",
+  "/campus/fju/photos/logos/",
+  "/campus/fju/photos/easycard.jpg",
+  "/campus/fju/photos/endnote.jpg",
+  "/campus/fju/photos/studio.jpg",
+];
+
+/** Logos and product shots stay whole; photographs fill the frame. */
+export function isContainedCover(src: string) {
+  return containedCoverFragments.some((part) => src.includes(part));
+}
+
 export function isStickerCover(src: string) {
   return src.includes("/campus/fju/stickers/");
+}
+
+export function coverObjectPosition(src: string) {
+  if (src.includes("shelves-hove")) return "object-[center_34%]";
+  if (src.includes("fridge-share.jpg")) return "object-[58%_0%]";
+  return "object-center";
 }
 
 /** Prefer large display of price / free / percent tokens in discount labels */
