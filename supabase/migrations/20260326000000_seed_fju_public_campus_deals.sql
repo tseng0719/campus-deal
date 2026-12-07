@@ -72,7 +72,7 @@ with
         '輔大食享冰箱',
         'public_info',
         '食享冰箱 免費 惜食 便當 麵包 輔大 LW110',
-        '/campus/fju/freedge-usr-banner.png',
+        '/campus/fju/freedge-usr-banner.jpg',
         'published',
         '[{"label":"社科院 USR 公告","url":"https://www.social.fju.edu.tw/l/usr7/"},{"label":"耶穌會使命室","url":"https://jmomission.fju.edu.tw/"},{"label":"Instagram @fju_freedge","url":"https://www.instagram.com/fju_freedge/"}]'::jsonb
       ),

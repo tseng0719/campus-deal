@@ -7,7 +7,7 @@ set
   image_credit = v.credit
 from (
   values
-    ('fju-freedge', '/campus/fju/photos/fridge-share.jpg', 'Wikimedia Commons: Fat Rabbit RVA Community Fridge.jpg'),
+    ('fju-freedge', '/campus/fju/photos/fridge-share.jpg', '輔大食享冰箱迎新扭蛋活動海報'),
     ('fju-office365', '/campus/fju/photos/logos/microsoft365.png', 'Wikimedia Commons: Microsoft 365 logo.svg'),
     ('fju-campus-software', '/campus/fju/photos/computer-lab.jpg', 'Wikimedia Commons: Nile.University Computer Laboratory 05.jpg'),
     ('fju-fitness-center', '/campus/fju/photos/fitness.jpg', 'Wikimedia Commons: New Drawsko Pomorskie Training Area Gym (7411444).jpg'),

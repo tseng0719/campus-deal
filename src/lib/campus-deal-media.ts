@@ -49,13 +49,21 @@ export const dealCoverFallback: Record<string, string> = {
 
 const DEFAULT_FALLBACK = "/campus/fju/stickers/coupon.png";
 
+/** Skip search-page / non-image URLs that break cover rendering. */
+function isUsableCover(src: string) {
+  if (!src) return false;
+  if (/google\.[^/]+\/imgres/i.test(src)) return false;
+  if (/^https?:\/\/(www\.)?google\./i.test(src)) return false;
+  return true;
+}
+
 export function resolveDealCover(opts: {
   slug: string;
   categorySlug?: string;
   coverImageUrl?: string;
 }) {
   const cover = opts.coverImageUrl?.trim();
-  if (cover) return cover;
+  if (cover && isUsableCover(cover)) return cover;
   return (
     dealCoverFallback[opts.slug] ||
     categoryStickers[opts.categorySlug || ""] ||
@@ -73,6 +81,8 @@ const containedCoverFragments = [
   "/campus/fju/photos/easycard.jpg",
   "/campus/fju/photos/endnote.jpg",
   "/campus/fju/photos/studio.jpg",
+  "/campus/fju/photos/fridge-share.jpg",
+  "/campus/fju/freedge-usr-banner.jpg",
 ];
 
 /** Logos and product shots stay whole; photographs fill the frame. */
@@ -86,7 +96,6 @@ export function isStickerCover(src: string) {
 
 export function coverObjectPosition(src: string) {
   if (src.includes("shelves-hove")) return "object-[center_34%]";
-  if (src.includes("fridge-share.jpg")) return "object-[58%_0%]";
   return "object-center";
 }
 
