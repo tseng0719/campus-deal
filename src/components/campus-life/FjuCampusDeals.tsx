@@ -99,14 +99,13 @@ function latestVerified(items: CampusExploreItem[]) {
 
 function spanClass(index: number) {
   const pattern = [
-    "magazine-span-5",
-    "magazine-span-7",
     "magazine-span-4",
     "magazine-span-4",
     "magazine-span-4",
     "magazine-span-6",
     "magazine-span-6",
-    "magazine-span-8",
+    "magazine-span-4",
+    "magazine-span-4",
     "magazine-span-4",
   ];
   return pattern[index % pattern.length];
@@ -179,7 +178,7 @@ export function FjuCampusDeals({
         <div className="pointer-events-none absolute -left-16 top-8 h-48 w-48 rounded-[40%_60%_55%_45%] bg-[var(--journal-butter)]/55" />
         <div className="pointer-events-none absolute -right-10 bottom-0 h-40 w-56 rounded-[55%_45%_40%_60%] bg-[#fff8ef]/70" />
 
-        <div className="relative mx-auto grid max-w-[1280px] items-center gap-8 px-4 py-10 md:grid-cols-[1.05fr_0.95fr] md:px-8 md:py-14">
+        <div className="relative mx-auto grid max-w-[1040px] items-center gap-8 px-4 py-10 md:grid-cols-[1.05fr_0.95fr] md:px-8 md:py-14">
           <div className="relative z-10">
             <p className="text-sm tracking-[0.18em] text-[var(--journal-teal)]">
               <Link href="/campus-life" className="hover:underline">
@@ -247,7 +246,7 @@ export function FjuCampusDeals({
         </div>
       </section>
 
-      <div className="mx-auto max-w-[1280px] px-4 py-10 md:px-8 md:py-12">
+      <div className="mx-auto max-w-[1040px] px-4 py-10 md:px-8 md:py-12">
         {/* Category illustration rail + search */}
         <div className="flex flex-col gap-6 border-b border-[var(--journal-line-soft)] pb-8 lg:flex-row lg:items-end lg:justify-between">
           <nav aria-label={locale === "en" ? "Categories" : "分類"} className="min-w-0 flex-1">
@@ -515,7 +514,7 @@ export function FjuCampusDeals({
 
       {/* Nationwide */}
       <section className="border-t border-[var(--journal-line-soft)] bg-[var(--journal-mint)]/45">
-        <div className="mx-auto max-w-[1280px] px-4 py-12 md:px-8">
+        <div className="mx-auto max-w-[1040px] px-4 py-12 md:px-8">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <h2 className="font-wenkai text-3xl tracking-wide md:text-4xl">
               {t.nationalTitle}
