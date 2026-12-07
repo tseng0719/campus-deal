@@ -204,6 +204,8 @@ const campusDealEnBySlug: Record<
     brand: "FJU Food Sharing Fridge",
     summary:
       "Free food and occasional daily supplies at Shude Hall LW110 on class-day afternoons.",
+    description:
+      "A campus food-sharing fridge run with USR and Jesuit Mission partners. On class days you can pick up bread, bento, milk, and sometimes daily supplies at Shude Hall LW110. Opening times and daily items follow Instagram (@fju_freedge) and the Facebook page. This is public campus welfare information, not a Campus Deal merchant coupon.",
     discountLabel: "Free",
     eligibility:
       "All faculty, staff, and students (others may join per official notices)",
@@ -219,6 +221,8 @@ const campusDealEnBySlug: Record<
     brand: "FJU Office 365",
     summary:
       "Current students can activate the school Office 365 Education account (studentID@cloud.fju.edu.tw).",
+    description:
+      "FJU provides Office 365 Education accounts. Since Feb 1, 2026 the format is studentID@cloud.fju.edu.tw. Set or reset your password on the campus Office 365 help page, then sign in at office.com. Accounts are removed about 30 days after leaving the university.",
     discountLabel: "Free education account",
     eligibility: "Current FJU faculty, staff, and students",
     howToUse:
@@ -230,6 +234,8 @@ const campusDealEnBySlug: Record<
     brand: "FJU IT Center",
     summary:
       "Download licensed campus software with your FJU single sign-on; activate Microsoft products per the rules.",
+    description:
+      "The IT Center campus software portal lets students download licensed titles after LDAP sign-in. Microsoft Windows/Office activation follows the IT Center student licensing guides. Available titles and terms depend on current campus contracts.",
     discountLabel: "Campus license",
     eligibility:
       "Current FJU students / staff (varies by software license)",
@@ -242,6 +248,8 @@ const campusDealEnBySlug: Record<
     brand: "Wende Fitness Center",
     summary:
       "NT$30 per visit or NT$800 per semester for FJU students and staff with a valid campus ID.",
+    description:
+      "Located at Wende Hall B1. Bring a valid campus ID, towel, and proper workout clothes. Closed on holidays and when classes are cancelled. Details follow the PE Office site.",
     discountLabel: "NT$30 / NT$800 semester",
     eligibility: "Valid FJU student or staff ID holders",
     howToUse:
@@ -256,6 +264,8 @@ const campusDealEnBySlug: Record<
     brand: "FJU Swimming Pool",
     summary:
       "First-year students may enter unlimited times with a Year-1 ID; Year 2+ need a swim pass.",
+    description:
+      "Per the PE Office: Year-1 students may enter with a Year-1 student ID without visit limits. Year 2 and above must purchase a semester swim pass. Check in at the pool desk and follow posted fee rules.",
     discountLabel: "Free for Year 1",
     eligibility:
       "Year 1: Year-1 student ID; Year 2+: swim pass required",
@@ -268,6 +278,8 @@ const campusDealEnBySlug: Record<
     brand: "FJU Clinic",
     summary:
       "Valid FJU student ID holders pay NT$50 registration; clinic is on Guoxi Hall 1F.",
+    description:
+      "The AY 114 freshman handbook lists Guoxi Hall 1F clinic registration at NT$50 with a valid FJU student ID. Present your ID at the desk; final fees follow on-site notices.",
     discountLabel: "Registration NT$50",
     eligibility: "Holders of a valid FJU student ID",
     howToUse: "Present your student ID when registering at the clinic desk.",
@@ -279,6 +291,8 @@ const campusDealEnBySlug: Record<
     brand: "FJU Bilingual Education Center",
     summary:
       "Students meeting the stated exam scores and application rules may claim a NT$1,000 reward.",
+    description:
+      "Students who take GEPT/Peili and reach CEFR B2 on any two skills may apply for a NT$1,000 English proficiency reward, subject to funding. College-level rewards cannot be double-claimed with the university reward.",
     discountLabel: "NT$1,000 reward",
     eligibility:
       "Enrolled students who meet the exam score and application criteria",
@@ -291,6 +305,8 @@ const campusDealEnBySlug: Record<
     brand: "FJU Super EasyCard Student ID",
     summary:
       "Rolled out for new students from AY 114; includes new-account offers and partner cashback campaigns.",
+    description:
+      "FJU’s Super EasyCard student ID may include new-account offers and partner cashback. Eligibility, codes, and store lists follow university and EasyCard notices.",
     discountLabel: "Student ID rewards",
     eligibility: "Enrolled FJU students (per university & EasyCard rules)",
     howToUse:

@@ -207,4 +207,26 @@ export async function fetchAdminExploreItems(): Promise<CampusExploreItem[]> {
   }
 }
 
+export async function fetchPublishedExploreItem(filters: {
+  universityId: string;
+  dealSlug: string;
+}): Promise<CampusExploreItem | null> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("campus_explore_items")
+      .select(
+        "*, campus_explore_categories(slug, name_zh), campus_explore_areas(slug, name_zh)",
+      )
+      .eq("university_id", filters.universityId)
+      .eq("slug", filters.dealSlug)
+      .eq("status", "published")
+      .maybeSingle();
+    if (error || !data) return null;
+    return mapItem(data as unknown as DbItem);
+  } catch {
+    return null;
+  }
+}
+
 export { mapsUrl } from "@/lib/campus-explore-utils";

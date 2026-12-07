@@ -108,42 +108,101 @@ h3 {
 
 /* Japanese editorial / washi tokens (campus deals page) */
 .journal-page {
-  --journal-bg: #faf7f2;
-  --journal-surface: #f5f1e7;
-  --journal-white: #ffffff;
-  --journal-line: #e6e0d4;
-  --journal-ink: #2e2b26;
+  --journal-bg: #f7f3ea;
+  --journal-surface: #fff8ef;
+  --journal-cream: #fffdf8;
+  --journal-mint: #cfe8df;
+  --journal-mint-deep: #9fc9bb;
+  --journal-butter: #f3d56a;
+  --journal-line: #2e2b26;
+  --journal-line-soft: rgba(46, 43, 38, 0.18);
+  --journal-ink: #2a2925;
   --journal-muted: #6b655c;
   --journal-faint: #9a9286;
-  --journal-matcha: #8e9775;
-  --journal-mist: #b8cfcb;
-  --journal-sakura: #e5c1c5;
-  --journal-sakura-deep: #d9b4b7;
-  background: var(--journal-bg);
+  --journal-matcha: #5f7d6c;
+  --journal-teal: #2f6f66;
+  --journal-coral: #e08a6a;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(207, 232, 223, 0.55), transparent 42%),
+    radial-gradient(circle at 88% 0%, rgba(243, 213, 106, 0.18), transparent 36%),
+    var(--journal-bg);
   color: var(--journal-ink);
-}
-
-.journal-card {
-  border: 1px solid var(--journal-line);
-  border-radius: 1rem;
-  background: var(--journal-white);
-  box-shadow: 0 4px 20px rgba(46, 43, 38, 0.04);
-}
-
-.journal-info-box {
-  border-radius: 0.75rem;
-  background: var(--journal-bg);
-  border: 1px solid var(--journal-line);
 }
 
 .journal-rule {
   height: 1px;
-  background: color-mix(in srgb, var(--brand-deep) 18%, transparent);
+  background: var(--journal-line-soft);
 }
 
 .journal-rule-cream {
   height: 1px;
   background: color-mix(in srgb, var(--brand-cream) 28%, transparent);
+}
+
+.magazine-panel {
+  background: var(--journal-cream);
+  border: 1px solid var(--journal-line-soft);
+}
+
+.magazine-hero-blob {
+  background: var(--journal-cream);
+  clip-path: polygon(4% 6%, 96% 0%, 100% 88%, 92% 100%, 2% 94%, 0% 18%);
+}
+
+.magazine-photo-frame {
+  border: 1px solid var(--journal-line);
+  background: #fff;
+  box-shadow: 6px 6px 0 rgba(47, 111, 102, 0.12);
+  transform: rotate(-1.2deg);
+}
+
+.magazine-discount {
+  font-family: var(--font-display), "Cormorant Garamond", serif;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+.magazine-cat-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(5.5rem, 1fr);
+  gap: 0.25rem;
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+  scrollbar-width: thin;
+}
+
+.magazine-masonry {
+  display: grid;
+  gap: 1.25rem 1rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .magazine-masonry {
+    grid-template-columns: repeat(12, 1fr);
+    gap: 1.5rem 1.25rem;
+  }
+
+  .magazine-span-7 {
+    grid-column: span 7;
+  }
+
+  .magazine-span-5 {
+    grid-column: span 5;
+  }
+
+  .magazine-span-4 {
+    grid-column: span 4;
+  }
+
+  .magazine-span-6 {
+    grid-column: span 6;
+  }
+
+  .magazine-span-8 {
+    grid-column: span 8;
+  }
 }
 
 .surface-deep {

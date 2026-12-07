@@ -206,6 +206,9 @@ export async function upsertCampusExploreItem(
     revalidatePath("/admin/campus-explore");
     revalidatePath("/campus-life");
     revalidatePath(`/campus-life/fju`);
+    if (payload.slug) {
+      revalidatePath(`/campus-life/fju/${payload.slug}`);
+    }
     return { success: "校園優惠已儲存" };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "儲存失敗" };
