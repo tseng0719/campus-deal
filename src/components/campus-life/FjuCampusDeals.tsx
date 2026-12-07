@@ -109,9 +109,9 @@ function DealEntry({
   });
 
   return (
-    <article className="border-b border-[var(--journal-line-soft)]">
-      <Link href={href} className="group grid grid-cols-[88px_1fr] gap-4 py-4">
-        <span className="relative h-[72px] w-[88px] bg-[#efe9dc]">
+    <article className="h-full border border-[var(--journal-line-soft)] bg-[var(--journal-cream)]">
+      <Link href={href} className="group flex h-full flex-col">
+        <span className="relative h-32 border-b border-[var(--journal-line-soft)] bg-[#f3eee4]">
           <ImageWithFallback
             src={cover}
             fallbackSrc={categorySticker(item.categorySlug || "life")}
@@ -119,32 +119,30 @@ function DealEntry({
             fill
             className={
               isStickerCover(cover)
-                ? "object-contain p-2"
-                : "object-cover saturate-[0.9]"
+                ? "object-contain p-5"
+                : "object-cover object-center saturate-[0.92]"
             }
-            sizes="88px"
+            sizes="320px"
           />
-        </span>
-        <span className="min-w-0">
-          <span className="flex items-start justify-between gap-3">
-            <span className="font-wenkai text-xl leading-snug tracking-wide text-[var(--journal-ink)] group-hover:text-[var(--journal-teal)]">
-              {L.brand || L.name}
+          {featuredLabel ? (
+            <span className="absolute left-3 top-3 bg-[var(--journal-butter)] px-2 py-0.5 text-xs tracking-wide text-[var(--journal-ink)]">
+              {featuredLabel}
             </span>
-            {featuredLabel ? (
-              <span className="shrink-0 bg-[var(--journal-butter)] px-1.5 py-0.5 text-xs tracking-wide">
-                {featuredLabel}
-              </span>
-            ) : null}
+          ) : null}
+        </span>
+        <span className="flex flex-1 flex-col px-4 py-4">
+          <span className="font-wenkai text-xl leading-snug tracking-wide text-[var(--journal-ink)] group-hover:text-[var(--journal-teal)]">
+            {L.brand || L.name}
           </span>
           {L.discountLabel ? (
-            <span className="mt-1 block font-display text-2xl leading-none text-[var(--journal-teal)]">
+            <span className="mt-2 font-display text-[1.65rem] leading-none text-[var(--journal-teal)]">
               {L.discountLabel}
             </span>
           ) : null}
-          <span className="mt-2 line-clamp-2 block text-sm leading-6 text-[var(--journal-muted)]">
+          <span className="mt-3 line-clamp-2 text-sm leading-6 text-[var(--journal-muted)]">
             {L.summary}
           </span>
-          <span className="mt-2 block text-sm tracking-wide text-[var(--journal-teal)]">
+          <span className="mt-4 border-t border-[var(--journal-line-soft)] pt-3 text-sm tracking-wide text-[var(--journal-teal)]">
             {t.detail} →
           </span>
         </span>
@@ -345,7 +343,7 @@ export function FjuCampusDeals({
           </div>
 
           {items.length ? (
-            <div className="mt-2 grid gap-x-8 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(240px,300px))] items-stretch justify-start gap-5">
               {items.map((item) => (
                 <div key={item.id}>
                   <DealEntry
@@ -380,27 +378,27 @@ export function FjuCampusDeals({
             </Link>
           </div>
           {offers.length ? (
-            <ul className="mt-3 grid gap-x-8 md:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(240px,300px))] justify-start gap-5">
               {offers.slice(0, 6).map((offer) => {
                 const O = localizeOffer(offer, locale);
                 return (
                   <li
                     key={offer.id}
-                    className="border-b border-[var(--journal-line-soft)]"
+                    className="border border-[var(--journal-line-soft)] bg-[var(--journal-cream)]"
                   >
                     <Link
                       href={`/offers/${offer.slug}`}
-                      className="block py-4 hover:text-[var(--journal-teal)]"
+                      className="flex h-full flex-col px-4 py-4 hover:text-[var(--journal-teal)]"
                     >
-                      <span className="block font-wenkai text-xl leading-snug">
+                      <span className="font-wenkai text-xl leading-snug">
                         {O.title}
                       </span>
                       {offer.discountLabel ? (
-                        <span className="mt-1 block font-display text-2xl leading-none text-[var(--journal-coral)]">
+                        <span className="mt-2 font-display text-[1.65rem] leading-none text-[var(--journal-coral)]">
                           {offer.discountLabel}
                         </span>
                       ) : null}
-                      <span className="mt-2 line-clamp-2 block text-sm leading-6 text-[var(--journal-muted)]">
+                      <span className="mt-3 line-clamp-2 text-sm leading-6 text-[var(--journal-muted)]">
                         {O.summary}
                       </span>
                     </Link>
