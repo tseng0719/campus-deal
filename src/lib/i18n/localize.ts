@@ -1,5 +1,11 @@
 import type { Locale } from "@/lib/i18n/config";
-import type { Category, Merchant, Offer } from "@/lib/types";
+import type {
+  CampusExploreCategory,
+  CampusExploreItem,
+  Category,
+  Merchant,
+  Offer,
+} from "@/lib/types";
 import { redemptionLabel, sourceLabel } from "@/lib/offers/labels";
 
 export function pickLocalized(
@@ -166,15 +172,218 @@ const offerEnBySlug: Record<
 };
 
 const categoryEn: Record<string, string> = {
-  food: "Food & Drink",
+  food: "Food Deals",
   fashion: "Fashion",
-  leisure: "Leisure",
+  leisure: "Sports & Recreation",
   tech: "Tech",
-  travel: "Travel",
-  life: "Lifestyle",
+  travel: "Transport",
+  life: "Campus Life & Shopping",
   lifestyle: "Lifestyle",
-  learning: "Learning",
+  learning: "Learning Resources",
+  health: "Health Care",
+  sports: "Sports & Recreation",
 };
+
+const campusDealEnBySlug: Record<
+  string,
+  Partial<{
+    name: string;
+    brand: string;
+    summary: string;
+    description: string;
+    discountLabel: string;
+    eligibility: string;
+    howToUse: string;
+    period: string;
+    openHours: string;
+    address: string;
+  }>
+> = {
+  "fju-freedge": {
+    name: "FJU Food Sharing Fridge",
+    brand: "FJU Food Sharing Fridge",
+    summary:
+      "Free food and occasional daily supplies at Shude Hall LW110 on class-day afternoons.",
+    discountLabel: "Free",
+    eligibility:
+      "All faculty, staff, and students (others may join per official notices)",
+    howToUse:
+      "Go to Shude Hall LW110 on class days; check IG/FB for opening time and items. First come, first served.",
+    period:
+      "Follows the academic calendar; may pause during breaks or event days",
+    openHours: "Class-day afternoons (confirm on FB/IG or on site)",
+    address: "Shude Hall 1F, LW110, Fu Jen Catholic University",
+  },
+  "fju-office365": {
+    name: "Office 365 Education",
+    brand: "FJU Office 365",
+    summary:
+      "Current students can activate the school Office 365 Education account (studentID@cloud.fju.edu.tw).",
+    discountLabel: "Free education account",
+    eligibility: "Current FJU faculty, staff, and students",
+    howToUse:
+      "Set your password on the campus Office 365 page, then sign in at office.com with studentID@cloud.fju.edu.tw.",
+    period: "Valid while enrolled; removed about 30 days after leaving",
+  },
+  "fju-campus-software": {
+    name: "Campus Software & Microsoft Licensing",
+    brand: "FJU IT Center",
+    summary:
+      "Download licensed campus software with your FJU single sign-on; activate Microsoft products per the rules.",
+    discountLabel: "Campus license",
+    eligibility:
+      "Current FJU students / staff (varies by software license)",
+    howToUse:
+      "Sign in to the campus software portal with LDAP; follow IT Center guides for Microsoft activation.",
+    period: "Per each software lease / license term",
+  },
+  "fju-fitness-center": {
+    name: "Wende Fitness Center",
+    brand: "Wende Fitness Center",
+    summary:
+      "NT$30 per visit or NT$800 per semester for FJU students and staff with a valid campus ID.",
+    discountLabel: "NT$30 / NT$800 semester",
+    eligibility: "Valid FJU student or staff ID holders",
+    howToUse:
+      "Pay and check in at the Wende Hall B1 fitness desk.",
+    period: "Follows the academic calendar; closed on holidays",
+    openHours:
+      "Mon–Fri 12:10–13:30 & 15:40–21:00 (Wed afternoon from 13:40); closed on holidays",
+    address: "Wende Hall B1 Fitness Center, Fu Jen Catholic University",
+  },
+  "fju-swimming-pool": {
+    name: "FJU Swimming Pool (Year-1 benefit)",
+    brand: "FJU Swimming Pool",
+    summary:
+      "First-year students may enter unlimited times with a Year-1 ID; Year 2+ need a swim pass.",
+    discountLabel: "Free for Year 1",
+    eligibility:
+      "Year 1: Year-1 student ID; Year 2+: swim pass required",
+    howToUse:
+      "Check in at the pool desk; Year 1 show ID, others pay and register as required.",
+    period: "Per PE Office fee rules and semester notices",
+  },
+  "fju-clinic": {
+    name: "FJU Clinic Registration Discount",
+    brand: "FJU Clinic",
+    summary:
+      "Valid FJU student ID holders pay NT$50 registration; clinic is on Guoxi Hall 1F.",
+    discountLabel: "Registration NT$50",
+    eligibility: "Holders of a valid FJU student ID",
+    howToUse: "Present your student ID when registering at the clinic desk.",
+    period: "Per clinic and university notices",
+    address: "Guoxi Hall 1F, Fu Jen Catholic University",
+  },
+  "fju-english-reward": {
+    name: "English Proficiency Reward",
+    brand: "FJU Bilingual Education Center",
+    summary:
+      "Students meeting the stated exam scores and application rules may claim a NT$1,000 reward.",
+    discountLabel: "NT$1,000 reward",
+    eligibility:
+      "Enrolled students who meet the exam score and application criteria",
+    howToUse:
+      "After qualifying, apply via the Bilingual Education Center / official process.",
+    period: "Subject to program funding and current notices",
+  },
+  "fju-super-easycard": {
+    name: "Super EasyCard Student ID",
+    brand: "FJU Super EasyCard Student ID",
+    summary:
+      "Rolled out for new students from AY 114; includes new-account offers and partner cashback campaigns.",
+    discountLabel: "Student ID rewards",
+    eligibility: "Enrolled FJU students (per university & EasyCard rules)",
+    howToUse:
+      "Activate the EasyCard student ID per campus notices, then spend at partner outlets or claim new-student offers.",
+    period: "Per university and EasyCard notices",
+  },
+  "fju-campus-convenience": {
+    name: "Campus Convenience Store Discount",
+    brand: "Campus convenience stores",
+    summary:
+      "AY 114 handbook listed 10% off with student ID; current outlets still need confirmation.",
+    discountLabel: "10% off (to confirm)",
+    eligibility: "Valid FJU student ID holders (to confirm)",
+    howToUse: "Present student ID at checkout (confirm with stores).",
+    period: "Pending confirmation",
+  },
+  "fju-foodpanda-sa": {
+    name: "foodpanda × FJU Student Association",
+    brand: "foodpanda × FJU SA",
+    summary:
+      "Paying SA members may apply for a student account; notices mention 31% off × 2 and PandaPro trial — verify with SA before relying on it.",
+    discountLabel: "31% off × 2 (to verify)",
+    eligibility: "Paying FJU SA members (to verify)",
+    howToUse:
+      "Apply via SA notices; promo code reported as goodmeal.",
+    period: "Reported through 2026/12/31; limited — pending verification",
+  },
+  "fju-hospital-discount": {
+    name: "FJU Hospital Student Discount",
+    brand: "FJU Hospital",
+    summary:
+      "Older campus materials listed 20% off registration and 10% off room upgrades; confirm current fees with the hospital.",
+    discountLabel: "20% off registration (to confirm)",
+    eligibility: "Enrolled FJU students (pending hospital confirmation)",
+    howToUse: "Present student ID when seeking care (to confirm).",
+    period: "Pending hospital confirmation",
+  },
+  "fju-hospital-b1-food": {
+    name: "Hospital B1 Food Court Student Discount",
+    brand: "Hospital B1 Food Court",
+    summary:
+      "The freshman handbook mentions student discounts, without listing rates per shop.",
+    discountLabel: "Student discount (details TBD)",
+    eligibility: "Valid FJU student ID holders (to confirm)",
+    howToUse: "Present student ID at checkout (shop terms TBD).",
+    period: "Pending shop-by-shop confirmation",
+  },
+  "fju-gept-free": {
+    name: "Free GEPT (Peili) Exam Sessions",
+    brand: "GEPT / Peili",
+    summary:
+      "The university periodically opens free exam seats; the 115-1 cohort has ended — republish when the next round is announced.",
+    discountLabel: "Free exam (next round TBD)",
+    eligibility:
+      "Enrolled students (bilingual-program colleges prioritized per cohort)",
+    howToUse: "Register online within the cohort window.",
+    period: "115-1 ended; wait for the next announcement",
+  },
+};
+
+export function localizeCampusCategory(
+  category: CampusExploreCategory,
+  locale: Locale,
+) {
+  if (locale === "en") {
+    return category.nameEn || categoryEn[category.slug] || category.nameZh;
+  }
+  return category.nameZh;
+}
+
+export function localizeCampusDeal(item: CampusExploreItem, locale: Locale) {
+  const en = campusDealEnBySlug[item.slug];
+  return {
+    name: pickLocalized(locale, item.nameZh, en?.name ?? item.nameEn),
+    brand: pickLocalized(
+      locale,
+      item.brandNameZh || item.nameZh,
+      en?.brand ?? item.nameEn,
+    ),
+    summary: pickLocalized(locale, item.summaryZh, en?.summary),
+    description: pickLocalized(locale, item.descriptionZh, en?.description),
+    discountLabel: pickLocalized(locale, item.discountLabel, en?.discountLabel),
+    eligibility: pickLocalized(locale, item.eligibilityZh, en?.eligibility),
+    howToUse: pickLocalized(locale, item.howToUseZh, en?.howToUse),
+    period: pickLocalized(
+      locale,
+      item.periodNoteZh || item.openHours,
+      en?.period || en?.openHours,
+    ),
+    openHours: pickLocalized(locale, item.openHours, en?.openHours),
+    address: pickLocalized(locale, item.address, en?.address),
+  };
+}
 
 const merchantEn: Record<string, { name: string; short: string; description: string }> = {
   "bean-corner": {

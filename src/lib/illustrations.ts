@@ -10,6 +10,8 @@ export const categoryIllustrations: Record<string, string> = {
   life: "/illustrations/life.jpg",
   lifestyle: "/illustrations/life.jpg",
   learning: "/illustrations/learning.jpg",
+  health: "/illustrations/life.jpg",
+  sports: "/illustrations/leisure.jpg",
 };
 
 export function illustrationForOffer(offer: Offer) {

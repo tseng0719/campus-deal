@@ -6,6 +6,11 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useMemo } from "react";
 import { Clock, ExternalLink, Sparkles, Users } from "lucide-react";
 import { illustrationForCategorySlug } from "@/lib/illustrations";
+import {
+  localizeCampusCategory,
+  localizeCampusDeal,
+  localizeOffer,
+} from "@/lib/i18n/localize";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import type {
   CampusExploreCategory,
@@ -78,11 +83,7 @@ function hrefFor(slug: string, next: { category?: string; q?: string }) {
   return q ? `/campus-life/${slug}?${q}` : `/campus-life/${slug}`;
 }
 
-function offerTitle(offer: Offer, locale: "zh-TW" | "en") {
-  return locale === "en" && offer.titleEn ? offer.titleEn : offer.titleZh;
-}
-
-function shortText(value: string, max = 42) {
+function shortText(value: string, max = 56) {
   const text = value.trim();
   if (text.length <= max) return text;
   return `${text.slice(0, max).trim()}…`;
@@ -131,7 +132,7 @@ export function FjuCampusDeals({
     <div className="journal-page">
       {/* A. Hero */}
       <section className="relative overflow-hidden">
-        <div className="relative aspect-[21/9] min-h-[220px] w-full md:min-h-[320px]">
+        <div className="relative h-[240px] w-full sm:h-[280px] md:h-[320px]">
           <Image
             src="/campus/fju/hero-plaza.png"
             alt={
@@ -141,13 +142,13 @@ export function FjuCampusDeals({
             }
             fill
             priority
-            className="object-cover object-[50%_40%] saturate-[0.92]"
+            className="object-cover object-[50%_78%] saturate-[0.92]"
             sizes="100vw"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#2e2b26]/75 via-[#2e2b26]/25 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#2e2b26]/82 via-[#2e2b26]/35 to-transparent" />
 
-          <div className="absolute inset-x-0 bottom-0 mx-auto max-w-[1100px] px-4 pb-7 md:px-6 md:pb-10">
-            <p className="text-sm tracking-wide text-[#faf7f2]/80">
+          <div className="absolute inset-x-0 bottom-0 mx-auto max-w-[1320px] px-4 pb-6 md:px-8 md:pb-8">
+            <p className="text-sm tracking-wide text-[#faf7f2]/85 md:text-base">
               <Link href="/campus-life" className="hover:text-white">
                 {t.crumb}
               </Link>
@@ -156,35 +157,32 @@ export function FjuCampusDeals({
             </p>
             <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div>
-                <h1 className="font-wenkai text-3xl tracking-wide text-[#faf7f2] md:text-5xl">
+                <h1 className="font-wenkai text-4xl tracking-wide text-[#faf7f2] md:text-5xl">
                   {t.heroTitle}
                 </h1>
-                <p className="mt-2 font-display text-sm tracking-[0.2em] text-[#b8cfcb] md:text-base">
-                  {t.heroEn}
-                </p>
-                <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#faf7f2]/85">
+                <p className="mt-2 max-w-2xl text-base leading-relaxed text-[#faf7f2]/90 md:text-lg">
                   {t.heroLead}
                 </p>
               </div>
-              <span className="inline-flex w-fit rounded-full border border-[#faf7f2]/25 bg-[#8e9775]/90 px-3.5 py-1.5 text-xs tracking-wide text-[#faf7f2] backdrop-blur-sm">
+              <span className="inline-flex w-fit rounded-full border border-[#faf7f2]/25 bg-[#8e9775]/90 px-3.5 py-1.5 text-sm tracking-wide text-[#faf7f2] backdrop-blur-sm">
                 {t.catalogHint(allItems.length, updatedAt)}
               </span>
             </div>
           </div>
 
-          <span className="absolute bottom-3 right-3 rounded-full bg-[#faf7f2]/80 px-3 py-1 text-xs text-[#6b655c] backdrop-blur-sm md:bottom-5 md:right-6">
+          <span className="absolute bottom-2 right-2 rounded-full bg-[#faf7f2]/80 px-2.5 py-1 text-[11px] text-[#6b655c] backdrop-blur-sm md:bottom-4 md:right-6">
             {t.photoCredit}
           </span>
         </div>
       </section>
 
-      <div className="mx-auto max-w-[1100px] px-4 py-10 md:px-6 md:py-12">
+      <div className="mx-auto max-w-[1320px] px-4 py-10 md:px-8 md:py-12">
         {/* B. Filters */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2">
             <Link
               href={hrefFor(slug, { q: filters.q })}
-              className={`rounded-full px-4 py-2 text-sm tracking-wide transition-colors ${
+              className={`rounded-full px-4 py-2.5 text-base tracking-wide transition-colors ${
                 !filters.category
                   ? "bg-[#8e9775] text-white"
                   : "bg-[#f5f1e7] text-[#6b655c] hover:bg-[#ece6d8]"
@@ -199,67 +197,60 @@ export function FjuCampusDeals({
                   category: category.slug,
                   q: filters.q,
                 })}
-                className={`rounded-full px-4 py-2 text-sm tracking-wide transition-colors ${
+                className={`rounded-full px-4 py-2.5 text-base tracking-wide transition-colors ${
                   filters.category === category.slug
                     ? "bg-[#8e9775] text-white"
                     : "bg-[#f5f1e7] text-[#6b655c] hover:bg-[#ece6d8]"
                 }`}
               >
-                {locale === "en"
-                  ? category.nameEn || category.nameZh
-                  : category.nameZh}
+                {localizeCampusCategory(category, locale)}
               </Link>
             ))}
           </div>
           <form
             onSubmit={onSearch}
-            className="flex w-full max-w-xs items-center rounded-full border border-[#e6e0d4] bg-white px-4 py-2.5 shadow-[0_4px_20px_rgba(46,43,38,0.04)]"
+            className="flex w-full max-w-sm items-center rounded-full border border-[#e6e0d4] bg-white px-4 py-3 shadow-[0_4px_20px_rgba(46,43,38,0.04)]"
           >
             <input
               name="q"
               type="search"
               defaultValue={filters.q ?? ""}
               placeholder={t.search}
-              className="min-w-0 flex-1 bg-transparent text-sm text-[#2e2b26] outline-none placeholder:text-[#9a9286]"
+              className="min-w-0 flex-1 bg-transparent text-base text-[#2e2b26] outline-none placeholder:text-[#9a9286]"
             />
           </form>
         </div>
 
         {/* C. Local deals cards */}
         <section className="mt-12">
-          <h2 className="font-wenkai text-2xl tracking-wide text-[#2e2b26] md:text-3xl">
+          <h2 className="font-wenkai text-3xl tracking-wide text-[#2e2b26] md:text-4xl">
             {t.listTitle}
           </h2>
 
           {items.length ? (
             <div className="mt-8 space-y-8">
               {items.map((item, index) => {
+                const L = localizeCampusDeal(item, locale);
                 const infoBoxes = [
-                  item.eligibilityZh
+                  L.eligibility
                     ? {
                         icon: Users,
                         label: t.eligibility,
-                        value: shortText(item.eligibilityZh, 36),
+                        value: shortText(L.eligibility, 48),
                       }
                     : null,
-                  item.periodNoteZh || item.openHours
+                  L.period
                     ? {
                         icon: Clock,
                         label: t.period,
-                        value: shortText(
-                          item.periodNoteZh || item.openHours,
-                          40,
-                        ),
+                        value: shortText(L.period, 52),
                       }
                     : null,
-                  item.howToUseZh || item.address
+                  L.howToUse || L.address
                     ? {
                         icon: Sparkles,
                         label: t.howTo,
-                        value: shortText(
-                          item.howToUseZh || item.address,
-                          48,
-                        ),
+                        value: shortText(L.howToUse || L.address, 64),
                       }
                     : null,
                 ].filter(Boolean) as Array<{
@@ -274,8 +265,8 @@ export function FjuCampusDeals({
                     id={`deal-${item.slug}`}
                     className="journal-card overflow-hidden scroll-mt-28"
                   >
-                    <div className="grid md:grid-cols-2">
-                      <div className="relative aspect-[16/10] bg-[#f5f1e7] md:aspect-auto md:min-h-[280px]">
+                    <div className="grid md:grid-cols-[1.05fr_1.2fr]">
+                      <div className="relative aspect-[16/10] bg-[#f5f1e7] md:aspect-auto md:min-h-[320px]">
                         <Image
                           src={
                             item.coverImageUrl ||
@@ -283,51 +274,51 @@ export function FjuCampusDeals({
                               item.categorySlug || "life",
                             )
                           }
-                          alt={item.brandNameZh || item.nameZh}
+                          alt={L.brand || L.name}
                           fill
                           className="object-cover saturate-[0.9]"
-                          sizes="(max-width: 768px) 100vw, 50vw"
+                          sizes="(max-width: 768px) 100vw, 55vw"
                         />
                       </div>
 
-                      <div className="flex flex-col p-5 md:p-7">
+                      <div className="flex flex-col p-6 md:p-9">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <p className="font-display text-sm tracking-[0.16em] text-[#9a9286]">
+                          <p className="font-display text-base tracking-[0.16em] text-[#9a9286]">
                             No. {String(index + 1).padStart(2, "0")}
                             <span className="mx-2 text-[#e6e0d4]">·</span>
                             {item.dealKind === "partner"
                               ? t.partner
                               : t.publicInfo}
                           </p>
-                          {item.discountLabel ? (
-                            <span className="rounded-full bg-[#e5c1c5] px-3 py-1 text-sm tracking-wide text-[#2e2b26]">
-                              {item.discountLabel}
+                          {L.discountLabel ? (
+                            <span className="rounded-full bg-[#e5c1c5] px-3.5 py-1.5 text-base tracking-wide text-[#2e2b26]">
+                              {L.discountLabel}
                             </span>
                           ) : null}
                         </div>
 
-                        <h3 className="mt-4 font-wenkai text-2xl tracking-wide text-[#2e2b26] md:text-3xl">
-                          {item.brandNameZh || item.nameZh}
+                        <h3 className="mt-4 font-wenkai text-3xl tracking-wide text-[#2e2b26] md:text-4xl">
+                          {L.brand || L.name}
                         </h3>
-                        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-[#6b655c] md:text-base">
-                          {item.summaryZh}
+                        <p className="mt-4 line-clamp-3 text-base leading-relaxed text-[#6b655c] md:text-lg">
+                          {L.summary}
                         </p>
 
                         {infoBoxes.length ? (
-                          <div className="mt-5 grid gap-2 sm:grid-cols-3">
+                          <div className="mt-6 grid gap-3 sm:grid-cols-3">
                             {infoBoxes.map((box) => (
                               <div
                                 key={box.label}
-                                className="journal-info-box px-3 py-3"
+                                className="journal-info-box px-4 py-3.5"
                               >
-                                <p className="flex items-center gap-1.5 text-xs tracking-wide text-[#9a9286]">
+                                <p className="flex items-center gap-1.5 text-sm tracking-wide text-[#9a9286]">
                                   <box.icon
-                                    className="h-3.5 w-3.5 text-[#8e9775]"
+                                    className="h-4 w-4 text-[#8e9775]"
                                     strokeWidth={1.75}
                                   />
                                   {box.label}
                                 </p>
-                                <p className="mt-1.5 text-sm leading-relaxed text-[#2e2b26]">
+                                <p className="mt-2 text-base leading-relaxed text-[#2e2b26]">
                                   {box.value}
                                 </p>
                               </div>
@@ -335,8 +326,8 @@ export function FjuCampusDeals({
                           </div>
                         ) : null}
 
-                        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-[#e6e0d4] pt-4 mt-6">
-                          <p className="text-xs tracking-wide text-[#9a9286]">
+                        <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-[#e6e0d4] pt-5 md:mt-auto">
+                          <p className="text-sm tracking-wide text-[#9a9286]">
                             {t.verified}{" "}
                             <span className="font-display">
                               {item.verifiedAt || updatedAt}
@@ -347,10 +338,10 @@ export function FjuCampusDeals({
                               href={item.sourceUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-sm tracking-wide text-[#8e9775] transition-colors hover:text-[#2e2b26]"
+                              className="inline-flex items-center gap-1.5 text-base tracking-wide text-[#8e9775] transition-colors hover:text-[#2e2b26]"
                             >
                               {t.source}
-                              <ExternalLink className="h-3.5 w-3.5" />
+                              <ExternalLink className="h-4 w-4" />
                             </a>
                           ) : null}
                         </div>
@@ -361,49 +352,52 @@ export function FjuCampusDeals({
               })}
             </div>
           ) : (
-            <p className="mt-8 text-[#6b655c]">{t.empty}</p>
+            <p className="mt-8 text-base text-[#6b655c] md:text-lg">{t.empty}</p>
           )}
         </section>
       </div>
 
       {/* D. Nationwide */}
       <section className="border-t border-[#e6e0d4] bg-[#f5f1e7]">
-        <div className="mx-auto max-w-[1100px] px-4 py-12 md:px-6">
+        <div className="mx-auto max-w-[1320px] px-4 py-12 md:px-8">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 className="font-wenkai text-2xl tracking-wide text-[#2e2b26] md:text-3xl">
+            <h2 className="font-wenkai text-3xl tracking-wide text-[#2e2b26] md:text-4xl">
               {t.nationalTitle}
             </h2>
             <Link
               href="/offers?source=admin_curated"
-              className="text-sm tracking-wide text-[#8e9775] hover:text-[#2e2b26]"
+              className="text-base tracking-wide text-[#8e9775] hover:text-[#2e2b26]"
             >
               {t.viewAll}
             </Link>
           </div>
 
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {offers.slice(0, 6).map((offer) => (
-              <li key={offer.id}>
-                <Link
-                  href={`/offers/${offer.slug}`}
-                  className="journal-card group flex h-full flex-col p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#b8cfcb]"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-wenkai text-lg leading-snug tracking-wide text-[#2e2b26] group-hover:text-[#8e9775]">
-                      {offerTitle(offer, locale)}
-                    </h3>
-                    {offer.discountLabel ? (
-                      <span className="shrink-0 rounded-full bg-[#e5c1c5]/80 px-2.5 py-1 text-xs text-[#2e2b26]">
-                        {offer.discountLabel}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-[#6b655c]">
-                    {offer.summaryZh}
-                  </p>
-                </Link>
-              </li>
-            ))}
+          <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {offers.slice(0, 6).map((offer) => {
+              const O = localizeOffer(offer, locale);
+              return (
+                <li key={offer.id}>
+                  <Link
+                    href={`/offers/${offer.slug}`}
+                    className="journal-card group flex h-full flex-col p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#b8cfcb]"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="font-wenkai text-xl leading-snug tracking-wide text-[#2e2b26] group-hover:text-[#8e9775]">
+                        {O.title}
+                      </h3>
+                      {offer.discountLabel ? (
+                        <span className="shrink-0 rounded-full bg-[#e5c1c5]/80 px-2.5 py-1 text-sm text-[#2e2b26]">
+                          {offer.discountLabel}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-3 line-clamp-2 text-base leading-relaxed text-[#6b655c]">
+                      {O.summary}
+                    </p>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>

@@ -14,7 +14,16 @@ type CampusHubPageProps = {
   searchParams: Promise<{ category?: string; q?: string }>;
 };
 
-const PRIORITY = ["fju-freedge", "fju-super-easycard"];
+const PRIORITY = [
+  "fju-freedge",
+  "fju-fitness-center",
+  "fju-swimming-pool",
+  "fju-office365",
+  "fju-campus-software",
+  "fju-clinic",
+  "fju-english-reward",
+  "fju-super-easycard",
+];
 
 function sortItems(items: CampusExploreItem[]) {
   return [...items].sort((a, b) => {
