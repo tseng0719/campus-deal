@@ -166,7 +166,7 @@ export async function fetchPublishedExploreItems(filters: {
 }): Promise<CampusExploreItem[]> {
   try {
     const supabase = await createClient();
-    let query = supabase
+    const query = supabase
       .from("campus_explore_items")
       .select(
         "*, campus_explore_categories(slug, name_zh), campus_explore_areas(slug, name_zh)",

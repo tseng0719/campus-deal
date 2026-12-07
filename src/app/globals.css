@@ -180,28 +180,14 @@ h3 {
 
 @media (min-width: 768px) {
   .magazine-masonry {
-    grid-template-columns: repeat(12, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem 1.25rem;
   }
+}
 
-  .magazine-span-7 {
-    grid-column: span 7;
-  }
-
-  .magazine-span-5 {
-    grid-column: span 5;
-  }
-
-  .magazine-span-4 {
-    grid-column: span 4;
-  }
-
-  .magazine-span-6 {
-    grid-column: span 6;
-  }
-
-  .magazine-span-8 {
-    grid-column: span 8;
+@media (min-width: 1024px) {
+  .magazine-masonry {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

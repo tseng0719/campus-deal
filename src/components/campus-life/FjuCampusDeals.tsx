@@ -54,6 +54,8 @@ const copy = {
     partner: "平台合作",
     detail: "詳細資訊",
     readMore: "閱讀詳細 →",
+    categoryLead: "精選這個分類中已查證的學生優惠與校園福利。",
+    noNational: "這個分類目前沒有全國學生優惠。",
   },
   en: {
     crumb: "Campus Deals",
@@ -74,6 +76,8 @@ const copy = {
     partner: "Partner",
     detail: "Details",
     readMore: "Read more →",
+    categoryLead: "Verified student deals and campus benefits in this category.",
+    noNational: "No nationwide deals in this category yet.",
   },
 } as const;
 
@@ -95,20 +99,6 @@ function latestVerified(items: CampusExploreItem[]) {
     .filter(Boolean)
     .sort();
   return dates.at(-1) || "2026-12-06";
-}
-
-function spanClass(index: number) {
-  const pattern = [
-    "magazine-span-4",
-    "magazine-span-4",
-    "magazine-span-4",
-    "magazine-span-6",
-    "magazine-span-6",
-    "magazine-span-4",
-    "magazine-span-4",
-    "magazine-span-4",
-  ];
-  return pattern[index % pattern.length];
 }
 
 function DiscountMark({ label }: { label: string }) {
@@ -140,19 +130,24 @@ export function FjuCampusDeals({
   const router = useRouter();
   const slug = university.slug || "fju";
   const hasFilter = Boolean(filters.category || filters.q);
+  const isCategoryPage = Boolean(filters.category);
 
   const activeCategories = categories.filter((category) =>
     allItems.some((item) => item.categorySlug === category.slug),
+  );
+  const activeCategory = activeCategories.find(
+    (category) => category.slug === filters.category,
   );
 
   const updatedAt = useMemo(() => latestVerified(allItems), [allItems]);
 
   const featured = useMemo(() => {
+    if (isCategoryPage) return null;
     if (hasFilter) {
       return items.find((item) => item.slug === FEATURED_SLUG) ?? null;
     }
     return allItems.find((item) => item.slug === FEATURED_SLUG) ?? null;
-  }, [allItems, hasFilter, items]);
+  }, [allItems, hasFilter, isCategoryPage, items]);
 
   const gridItems = useMemo(() => {
     if (!featured) return items;
@@ -173,12 +168,13 @@ export function FjuCampusDeals({
 
   return (
     <div className="journal-page">
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-[var(--journal-line-soft)] bg-[var(--journal-mint)]">
+      {/* Full brand hero on All; compact 180px header on category pages */}
+      {!isCategoryPage ? (
+        <section className="relative overflow-hidden border-b border-[var(--journal-line-soft)] bg-[var(--journal-mint)]">
         <div className="pointer-events-none absolute -left-16 top-8 h-48 w-48 rounded-[40%_60%_55%_45%] bg-[var(--journal-butter)]/55" />
         <div className="pointer-events-none absolute -right-10 bottom-0 h-40 w-56 rounded-[55%_45%_40%_60%] bg-[#fff8ef]/70" />
 
-        <div className="relative mx-auto grid max-w-[1040px] items-center gap-8 px-4 py-10 md:grid-cols-[1.05fr_0.95fr] md:px-8 md:py-14">
+        <div className="relative mx-auto grid max-w-[1040px] items-center gap-6 px-4 py-8 md:grid-cols-[1.05fr_0.95fr] md:px-8 md:py-9">
           <div className="relative z-10">
             <p className="text-sm tracking-[0.18em] text-[var(--journal-teal)]">
               <Link href="/campus-life" className="hover:underline">
@@ -205,7 +201,7 @@ export function FjuCampusDeals({
             </p>
           </div>
 
-          <div className="relative h-[300px] md:h-[360px]">
+          <div className="relative h-[260px] md:h-[290px]">
             <div className="magazine-hero-blob absolute inset-3 md:inset-4" />
             <div className="magazine-photo-frame absolute left-[8%] top-[12%] h-[58%] w-[62%] overflow-hidden md:left-[10%] md:top-[10%]">
               <ImageWithFallback
@@ -244,9 +240,41 @@ export function FjuCampusDeals({
             </div>
           </div>
         </div>
-      </section>
+        </section>
+      ) : (
+        <section className="relative h-[180px] overflow-hidden border-b border-[var(--journal-line-soft)] bg-[var(--journal-mint)]">
+          <div className="pointer-events-none absolute -right-10 -top-14 h-44 w-52 rounded-[46%_54%_58%_42%] bg-[var(--journal-butter)]/55" />
+          <div className="mx-auto flex h-full max-w-[1040px] items-center justify-between gap-6 px-4 md:px-8">
+            <div className="min-w-0">
+              <p className="text-sm tracking-[0.16em] text-[var(--journal-teal)]">
+                <Link href={`/campus-life/${slug}`} className="hover:underline">
+                  {t.heroTitle}
+                </Link>
+                <span className="mx-2 opacity-40">/</span>
+                {t.heroEn}
+              </p>
+              <h1 className="mt-2 font-wenkai text-4xl tracking-wide md:text-5xl">
+                {activeCategory
+                  ? localizeCampusCategory(activeCategory, locale)
+                  : t.listTitle}
+              </h1>
+              <p className="mt-2 line-clamp-1 text-sm text-[var(--journal-muted)] md:text-base">
+                {t.categoryLead}
+              </p>
+            </div>
+            <ImageWithFallback
+              src={categorySticker(filters.category || "")}
+              fallbackSrc="/campus/fju/stickers/coupon.png"
+              alt=""
+              width={128}
+              height={128}
+              className="h-24 w-24 shrink-0 object-contain md:h-28 md:w-28"
+            />
+          </div>
+        </section>
+      )}
 
-      <div className="mx-auto max-w-[1040px] px-4 py-10 md:px-8 md:py-12">
+      <div className="mx-auto max-w-[1040px] px-4 py-7 md:px-8 md:py-8">
         {/* Category illustration rail + search */}
         <div className="flex flex-col gap-6 border-b border-[var(--journal-line-soft)] pb-8 lg:flex-row lg:items-end lg:justify-between">
           <nav aria-label={locale === "en" ? "Categories" : "分類"} className="min-w-0 flex-1">
@@ -348,8 +376,8 @@ export function FjuCampusDeals({
         </div>
 
         {/* Featured */}
-        {featured ? (
-          <section className="mt-12">
+        {featured && !isCategoryPage ? (
+          <section className="mt-9">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="font-display text-sm tracking-[0.2em] text-[var(--journal-teal)]">
@@ -376,7 +404,7 @@ export function FjuCampusDeals({
                   href={dealHref(slug, featured.slug)}
                   className="mt-6 grid overflow-hidden border border-[var(--journal-line)] bg-[var(--journal-cream)] transition-colors hover:bg-white md:grid-cols-[1.15fr_0.85fr]"
                 >
-                  <div className="relative min-h-[240px] border-b border-[var(--journal-line)] md:min-h-[360px] md:border-b-0 md:border-r">
+                  <div className="relative min-h-[220px] border-b border-[var(--journal-line)] md:min-h-[300px] md:border-b-0 md:border-r">
                     <ImageWithFallback
                       src={cover}
                       fallbackSrc={categorySticker(featured.categorySlug || "food")}
@@ -418,36 +446,30 @@ export function FjuCampusDeals({
         ) : null}
 
         {/* Magazine grid */}
-        <section className="mt-14">
+        <section className="mt-10">
           <h2 className="font-wenkai text-3xl tracking-wide md:text-4xl">
             {t.listTitle}
           </h2>
 
           {gridItems.length ? (
-            <div className="magazine-masonry mt-8">
-              {gridItems.map((item, index) => {
+            <div className="magazine-masonry mt-6">
+              {gridItems.map((item) => {
                 const L = localizeCampusDeal(item, locale);
                 const cover = resolveDealCover({
                   slug: item.slug,
                   categorySlug: item.categorySlug,
                   coverImageUrl: item.coverImageUrl,
                 });
-                const tall = index % 3 === 1;
-
                 return (
                   <article
                     key={item.id}
-                    className={`${spanClass(index)} border border-[var(--journal-line-soft)] bg-[var(--journal-cream)]`}
+                    className="border border-[var(--journal-line-soft)] bg-[var(--journal-cream)]"
                   >
                     <Link
                       href={dealHref(slug, item.slug)}
                       className="group flex h-full flex-col"
                     >
-                      <div
-                        className={`relative border-b border-[var(--journal-line-soft)] bg-[#efe9dc] ${
-                          tall ? "aspect-[4/5]" : "aspect-[5/4]"
-                        }`}
-                      >
+                      <div className="relative aspect-[16/10] border-b border-[var(--journal-line-soft)] bg-[#efe9dc]">
                         <ImageWithFallback
                           src={cover}
                           fallbackSrc={categorySticker(
@@ -463,39 +485,17 @@ export function FjuCampusDeals({
                           sizes="(max-width: 768px) 100vw, 40vw"
                         />
                       </div>
-                      <div className="flex flex-1 flex-col p-5 md:p-6">
-                        <p className="text-xs tracking-[0.16em] text-[var(--journal-faint)]">
-                          {item.dealKind === "partner"
-                            ? t.partner
-                            : t.publicInfo}
-                          {item.categoryNameZh ? (
-                            <>
-                              <span className="mx-2 opacity-40">·</span>
-                              {locale === "en"
-                                ? localizeCampusCategory(
-                                    {
-                                      id: item.categoryId,
-                                      slug: item.categorySlug || "",
-                                      nameZh: item.categoryNameZh,
-                                      nameEn: "",
-                                      sortOrder: 0,
-                                    },
-                                    locale,
-                                  )
-                                : item.categoryNameZh}
-                            </>
-                          ) : null}
-                        </p>
-                        <h3 className="mt-2 font-wenkai text-2xl leading-snug tracking-wide md:text-[1.65rem]">
+                      <div className="flex flex-1 flex-col p-5">
+                        <h3 className="font-wenkai text-2xl leading-snug tracking-wide">
                           {L.brand || L.name}
                         </h3>
-                        <div className="mt-4">
+                        <div className="mt-3">
                           <DiscountMark label={L.discountLabel} />
                         </div>
-                        <p className="mt-4 line-clamp-3 flex-1 text-base leading-relaxed text-[var(--journal-muted)]">
+                        <p className="mt-3 line-clamp-2 flex-1 text-sm leading-relaxed text-[var(--journal-muted)] md:text-base">
                           {L.summary}
                         </p>
-                        <p className="mt-5 text-sm tracking-wide text-[var(--journal-teal)]">
+                        <p className="mt-4 text-sm tracking-wide text-[var(--journal-teal)]">
                           {t.detail} →
                         </p>
                       </div>
@@ -520,15 +520,18 @@ export function FjuCampusDeals({
               {t.nationalTitle}
             </h2>
             <Link
-              href="/offers?source=admin_curated"
+              href={`/offers?source=admin_curated${
+                filters.category ? `&category=${filters.category}` : ""
+              }`}
               className="text-base tracking-wide text-[var(--journal-teal)] hover:underline"
             >
               {t.viewAll} →
             </Link>
           </div>
 
-          <ul className="mt-8 grid gap-px border border-[var(--journal-line-soft)] bg-[var(--journal-line-soft)] sm:grid-cols-2 lg:grid-cols-3">
-            {offers.slice(0, 6).map((offer) => {
+          {offers.length ? (
+            <ul className="mt-6 grid gap-px border border-[var(--journal-line-soft)] bg-[var(--journal-line-soft)] sm:grid-cols-2 lg:grid-cols-3">
+              {offers.slice(0, 6).map((offer) => {
               const O = localizeOffer(offer, locale);
               return (
                 <li key={offer.id} className="bg-[var(--journal-cream)]">
@@ -552,8 +555,13 @@ export function FjuCampusDeals({
                   </Link>
                 </li>
               );
-            })}
-          </ul>
+              })}
+            </ul>
+          ) : (
+            <p className="mt-6 text-base text-[var(--journal-muted)]">
+              {t.noNational}
+            </p>
+          )}
         </div>
       </section>
     </div>

@@ -97,7 +97,11 @@ export default async function CampusHubPage({
   const [categories, allItems, offers] = await Promise.all([
     fetchExploreCategories(),
     fetchPublishedExploreItems({ universityId: university.id }),
-    fetchPublishedOffers({ university: university.id, source: "admin_curated" }),
+    fetchPublishedOffers({
+      university: university.id,
+      source: "admin_curated",
+      category: filters.category,
+    }),
   ]);
 
   const sorted = sortItems(allItems);
