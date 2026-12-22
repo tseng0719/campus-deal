@@ -40,6 +40,7 @@ type DbItem = {
   address: string;
   lat: number | null;
   lng: number | null;
+  show_map?: boolean | null;
   source_url: string;
   verified_at: string | null;
   open_hours: string;
@@ -121,6 +122,7 @@ function mapItem(row: DbItem): CampusExploreItem {
     address: row.address,
     lat: row.lat,
     lng: row.lng,
+    showMap: Boolean(row.show_map),
     sourceUrl: row.source_url,
     verifiedAt: row.verified_at,
     openHours: row.open_hours,
@@ -239,6 +241,61 @@ export async function fetchAdminExploreItems(): Promise<CampusExploreItem[]> {
       .order("updated_at", { ascending: false });
     if (error || !data) return [];
     return data.map((row) => mapItem(row as unknown as DbItem));
+  } catch {
+    return [];
+  }
+}
+
+export type CampusSearchHit = {
+  item: CampusExploreItem;
+  universitySlug: string;
+  universityNameZh: string;
+  universityNameEn: string;
+};
+
+/** Cross-school search over published campus info (dual-Taipei schools only). */
+export async function searchPublishedExploreItems(
+  query: string,
+  limit = 40,
+): Promise<CampusSearchHit[]> {
+  // Strip characters that break PostgREST or() filters / LIKE wildcards.
+  const q = query.replace(/[,()%*_\\]/g, " ").replace(/\s+/g, " ").trim();
+  if (q.length < 1) return [];
+  try {
+    const supabase = await createClient();
+    const pattern = `%${q}%`;
+    const { data, error } = await supabase
+      .from("campus_explore_items")
+      .select(
+        "*, campus_explore_categories(slug, name_zh), campus_explore_subcategories(slug, name_zh, name_en), campus_explore_areas(slug, name_zh), universities!inner(slug, name_zh, name_en, region, is_active, explore_open)",
+      )
+      .eq("status", "published")
+      .eq("universities.is_active", true)
+      .eq("universities.explore_open", true)
+      .in("universities.region", ["台北市", "新北市", "臺北市"])
+      .or(
+        [
+          `name_zh.ilike.${pattern}`,
+          `name_en.ilike.${pattern}`,
+          `brand_name_zh.ilike.${pattern}`,
+          `summary_zh.ilike.${pattern}`,
+          `search_text.ilike.${pattern}`,
+        ].join(","),
+      )
+      .order("updated_at", { ascending: false })
+      .limit(limit);
+    if (error || !data) return [];
+    return data.map((row) => {
+      const uni = (row as unknown as {
+        universities: { slug: string; name_zh: string; name_en: string };
+      }).universities;
+      return {
+        item: mapItem(row as unknown as DbItem),
+        universitySlug: uni.slug,
+        universityNameZh: uni.name_zh,
+        universityNameEn: uni.name_en || uni.name_zh,
+      };
+    });
   } catch {
     return [];
   }

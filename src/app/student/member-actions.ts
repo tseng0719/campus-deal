@@ -90,6 +90,24 @@ export async function signOutStudent() {
   redirect("/login");
 }
 
+export async function unlinkLineAccount() {
+  const { error, supabase, user } = await requireStudent();
+  if (error || !user) return { error: error ?? "請先登入" };
+  const { error: rpcError } = await supabase.rpc("unlink_line_account");
+  if (rpcError) {
+    const fallback = await supabase
+      .from("profiles")
+      .update({
+        line_user_id: null,
+        line_linked_at: null,
+      } as never)
+      .eq("id", user.id);
+    if (fallback.error) return { error: rpcError.message };
+  }
+  revalidatePath("/student/profile");
+  return { ok: true };
+}
+
 export async function toggleOfferFavorite(offerId: string) {
   const { error, supabase, user } = await requireStudent();
   if (error || !user) return { error: error ?? "請先登入" };

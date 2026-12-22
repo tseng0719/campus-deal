@@ -1,6 +1,16 @@
 import type { University } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 
+/** Product scope: only Taipei City + New Taipei City schools for now. */
+export const DUAL_TAIPEI_REGIONS = ["台北市", "新北市", "臺北市"] as const;
+
+export function isDualTaipeiRegion(regionOrCity: string | null | undefined) {
+  const value = (regionOrCity ?? "").trim();
+  if (!value) return false;
+  if ((DUAL_TAIPEI_REGIONS as readonly string[]).includes(value)) return true;
+  return value === "台北" || value === "臺北" || value === "新北";
+}
+
 type DbUniversity = {
   id: string;
   name_zh: string;
@@ -44,16 +54,20 @@ export async function fetchUniversities(filters?: {
         "id, name_zh, name_en, city, region, school_type, email_domain, slug, area_label_zh, area_label_en, is_active, explore_open",
       )
       .eq("is_active", true)
+      .in("region", [...DUAL_TAIPEI_REGIONS])
       .order("name_zh");
 
     if (filters?.region) {
+      if (!isDualTaipeiRegion(filters.region)) return [];
       query = query.eq("region", filters.region);
     }
 
     const { data, error } = await query;
     if (error || !data) return [];
 
-    let list = data.map((row) => mapUniversity(row as DbUniversity));
+    let list = data
+      .map((row) => mapUniversity(row as DbUniversity))
+      .filter((u) => isDualTaipeiRegion(u.region || u.city));
     if (filters?.q) {
       const q = filters.q.trim().toLowerCase();
       list = list.filter(
@@ -83,9 +97,12 @@ export async function fetchUniversityBySlug(
       )
       .eq("slug", slug)
       .eq("is_active", true)
+      .in("region", [...DUAL_TAIPEI_REGIONS])
       .maybeSingle();
     if (error || !data) return null;
-    return mapUniversity(data as DbUniversity);
+    const university = mapUniversity(data as DbUniversity);
+    if (!isDualTaipeiRegion(university.region || university.city)) return null;
+    return university;
   } catch {
     return null;
   }

@@ -11,25 +11,58 @@ export function AdminForm({
   action,
   children,
   submitLabel,
+  sticky = false,
+  actionsSlot,
 }: {
   action: (prev: AdminState, formData: FormData) => Promise<AdminState>;
   children: React.ReactNode;
   submitLabel: string;
+  /** Keep the save bar pinned to the bottom of the viewport (long editors). */
+  sticky?: boolean;
+  /** Extra controls shown beside the save button (e.g. publish status). */
+  actionsSlot?: React.ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, initial);
   const { locale } = useLocale();
-  return (
-    <form action={formAction} className="space-y-4">
-      {children}
+  const savingLabel = locale === "en" ? "Saving…" : "儲存中…";
+
+  const messages = (
+    <>
       {state.error ? (
-        <p className="bg-brand-peach/50 px-3 py-2 text-sm">{state.error}</p>
+        <p role="alert" className="bg-brand-peach/60 px-3 py-2 text-sm text-brand-ink">
+          {state.error}
+        </p>
       ) : null}
       {state.success ? (
-        <p className="bg-brand-mint/50 px-3 py-2 text-sm">{state.success}</p>
+        <p role="status" className="bg-brand-mint/60 px-3 py-2 text-sm text-brand-ink">
+          {state.success}
+        </p>
       ) : null}
-      <Button type="submit">
-        {pending ? (locale === "en" ? "Saving…" : "儲存中…") : submitLabel}
-      </Button>
+    </>
+  );
+
+  if (!sticky) {
+    return (
+      <form action={formAction} className="space-y-4">
+        {children}
+        {messages}
+        <Button type="submit">{pending ? savingLabel : submitLabel}</Button>
+      </form>
+    );
+  }
+
+  return (
+    <form action={formAction} className="space-y-5">
+      {children}
+      <div className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t-2 border-brand-deep/20 bg-brand-cream/95 px-1 py-3 backdrop-blur">
+        {messages}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          {actionsSlot}
+          <Button type="submit" className="ml-auto">
+            {pending ? savingLabel : submitLabel}
+          </Button>
+        </div>
+      </div>
     </form>
   );
 }

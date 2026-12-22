@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useMemo } from "react";
+import { CampusWeather } from "@/components/campus-life/CampusWeather";
 import { ImageWithFallback } from "@/components/ui/ImageWithFallback";
 import {
   categorySticker,
@@ -232,31 +233,7 @@ export function FjuCampusDeals({
                 {t.catalogHint(allItems.length, updatedAt)}
               </p>
             </div>
-            <div className="relative hidden h-[168px] md:block">
-              <div className="absolute right-16 top-2 h-[140px] w-[210px] overflow-hidden border border-[var(--journal-line)] bg-white">
-                <ImageWithFallback
-                  src="/campus/fju/hero-plaza.png"
-                  fallbackSrc="/campus/fju/campus-overview.jpg"
-                  alt={
-                    locale === "en"
-                      ? "Fu Jen Catholic University campus"
-                      : "輔仁大學校園"
-                  }
-                  fill
-                  priority
-                  className="object-cover object-[50%_72%]"
-                  sizes="210px"
-                />
-              </div>
-              <ImageWithFallback
-                src="/campus/fju/stickers/girl-tote.png"
-                fallbackSrc="/campus/fju/stickers/girl-binoculars.png"
-                alt=""
-                width={120}
-                height={150}
-                className="absolute bottom-0 right-0 h-auto w-24"
-              />
-            </div>
+            <CampusWeather universitySlug={slug} />
           </div>
         </section>
       ) : (

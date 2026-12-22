@@ -157,12 +157,37 @@ export const brands: Brand[] = [
   },
 ];
 
+/** Product scope: Taipei City + New Taipei City only. */
 export const universities: University[] = [
-  { id: "uni-ntu", nameZh: "國立臺灣大學", nameEn: "NTU", city: "台北" },
-  { id: "uni-nccu", nameZh: "國立政治大學", nameEn: "NCCU", city: "台北" },
-  { id: "uni-ncu", nameZh: "國立中央大學", nameEn: "NCU", city: "桃園" },
-  { id: "uni-ncku", nameZh: "國立成功大學", nameEn: "NCKU", city: "台南" },
-  { id: "uni-nthu", nameZh: "國立清華大學", nameEn: "NTHU", city: "新竹" },
+  { id: "d4cedf0b-f22c-4aeb-b922-0073fd94ff25", nameZh: "世新大學", nameEn: "Shih Hsin University", city: "台北市", region: "台北市", slug: "shu" },
+  { id: "9f17d9a7-9dc9-4991-aa80-99aab1ec1f9a", nameZh: "中國科技大學", nameEn: "China University of Technology", city: "台北市", region: "台北市", slug: "cute" },
+  { id: "fd57b490-a150-44d0-9665-506ebf340649", nameZh: "中華科技大學", nameEn: "China University of Science and Technology", city: "台北市", region: "台北市", slug: "cust" },
+  { id: "4bee8b3d-cb4c-4a18-b728-82c915faf09f", nameZh: "台北醫學大學", nameEn: "Taipei Medical University", city: "台北市", region: "台北市", slug: "tmu" },
+  { id: "11111111-1111-4111-8111-111111111103", nameZh: "國立政治大學", nameEn: "National Chengchi University", city: "台北市", region: "台北市", slug: "nccu" },
+  { id: "83e10ada-1887-4a85-a422-c2adcb252af6", nameZh: "國立臺北商業大學", nameEn: "National Taipei University of Business", city: "台北市", region: "台北市", slug: "ntub" },
+  { id: "6fe6f9a6-eb6b-4643-8598-0d85efd1d60a", nameZh: "國立臺北教育大學", nameEn: "National Taipei University of Education", city: "台北市", region: "台北市", slug: "ntue" },
+  { id: "fef9702c-5cbd-4bb1-8624-7ced6b6566ed", nameZh: "國立臺北科技大學", nameEn: "National Taipei University of Technology", city: "台北市", region: "台北市", slug: "ntut" },
+  { id: "cd9f69bb-5043-4f2b-8ce7-f77f9c39725a", nameZh: "國立臺北藝術大學", nameEn: "Taipei National University of the Arts", city: "台北市", region: "台北市", slug: "tnua" },
+  { id: "11111111-1111-4111-8111-111111111102", nameZh: "國立臺灣大學", nameEn: "National Taiwan University", city: "台北市", region: "台北市", slug: "ntu" },
+  { id: "505e091d-a7ff-4574-916d-2b9af186bb48", nameZh: "國立臺灣師範大學", nameEn: "National Taiwan Normal University", city: "台北市", region: "台北市", slug: "ntnu" },
+  { id: "1ddc44b3-bb30-4788-88d8-4674f7ec4b68", nameZh: "國立臺灣科技大學", nameEn: "National Taiwan University of Science and Technology", city: "台北市", region: "台北市", slug: "ntust" },
+  { id: "415595b3-0d13-422e-bb0a-45b054374518", nameZh: "大同大學", nameEn: "Tatung University", city: "台北市", region: "台北市", slug: "ttu" },
+  { id: "db1dcc54-9058-4d3f-99ce-5731e09df1fd", nameZh: "實踐大學", nameEn: "Shih Chien University", city: "台北市", region: "台北市", slug: "usc" },
+  { id: "c1937a5c-94f7-4fc7-9c56-8cf886aa8c0f", nameZh: "德明財經科技大學", nameEn: "Takming University of Science and Technology", city: "台北市", region: "台北市", slug: "takming" },
+  { id: "8822fe7e-7f7d-4ab5-b08d-210276546f16", nameZh: "文化大學", nameEn: "Chinese Culture University", city: "台北市", region: "台北市", slug: "pccu" },
+  { id: "356f7486-7718-4951-9549-4e0895ebb781", nameZh: "東吳大學", nameEn: "Soochow University", city: "台北市", region: "台北市", slug: "scu" },
+  { id: "32b1a4f4-4914-4947-bd40-5b22edd7d0d6", nameZh: "銘傳大學", nameEn: "Ming Chuan University", city: "台北市", region: "台北市", slug: "mcu" },
+  { id: "e50bd9cc-b8af-47c5-9745-d6f12fb34000", nameZh: "國立臺北大學", nameEn: "National Taipei University", city: "新北市", region: "新北市", slug: "ntpu" },
+  { id: "b143ebc1-0bec-4793-9e8e-c8a6cbbaf5ea", nameZh: "國立臺灣藝術大學", nameEn: "National Taiwan University of Arts", city: "新北市", region: "新北市", slug: "ntua" },
+  { id: "ec8332a8-2695-4068-8fcf-8278094fd21e", nameZh: "宏國德霖科技大學", nameEn: "Hungkuo Delin University of Technology", city: "新北市", region: "新北市", slug: "hdut" },
+  { id: "3618feeb-663f-46ed-929d-dc0740932930", nameZh: "景文科技大學", nameEn: "Jinwen University of Science and Technology", city: "新北市", region: "新北市", slug: "just" },
+  { id: "11111111-1111-4111-8111-111111111104", nameZh: "淡江大學", nameEn: "Tamkang University", city: "新北市", region: "新北市", slug: "tku" },
+  { id: "04eed283-a4a5-4bd6-a76a-511192d4ba45", nameZh: "聖約翰科技大學", nameEn: "St. John's University", city: "新北市", region: "新北市", slug: "sju" },
+  { id: "7728b646-98dc-40fd-9ed2-7d4c82265705", nameZh: "致理科技大學", nameEn: "Chihlee University of Technology", city: "新北市", region: "新北市", slug: "chihlee" },
+  { id: "e695a897-c0c1-4c14-aeb2-c74b39fe8659", nameZh: "華夏科技大學", nameEn: "Hwa Hsia University of Technology", city: "新北市", region: "新北市", slug: "hwh" },
+  { id: "a16f0451-1d2c-4e87-a058-e01b792fcfbd", nameZh: "華梵大學", nameEn: "Huafan University", city: "新北市", region: "新北市", slug: "hfu" },
+  { id: "11111111-1111-4111-8111-111111111101", nameZh: "輔仁大學", nameEn: "Fu Jen Catholic University", city: "新北市", region: "新北市", slug: "fju" },
+  { id: "67a78a7b-8364-41d1-901b-807834e0864c", nameZh: "馬偕醫學院", nameEn: "MacKay Medical College", city: "新北市", region: "新北市", slug: "mmc" },
 ];
 
 export const merchants: Merchant[] = [

@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { assignAdminSchool, upsertCampusExploreItem } from "@/app/admin/actions";
+import { AddressAutocomplete } from "@/components/admin/AddressAutocomplete";
 import { AdminForm } from "@/components/admin/AdminForm";
+import {
+  CampusDealList,
+  type CampusDealListItem,
+} from "@/components/admin/CampusDealList";
+import { Field, FormSection, inputClass } from "@/components/admin/FormParts";
 import {
   fetchAdminExploreItems,
   fetchExploreAreas,
@@ -8,6 +14,8 @@ import {
 } from "@/lib/data/campus-explore";
 import { fetchUniversities } from "@/lib/data/universities";
 import { getAdminScope } from "@/lib/admin-scope";
+import { hasGoogleMapsKey } from "@/lib/google-maps";
+import { mapTargetFor } from "@/lib/campus-explore-utils";
 
 export default async function AdminCampusExplorePage({
   searchParams,
@@ -25,340 +33,351 @@ export default async function AdminCampusExplorePage({
     ? items.filter((item) => item.universityId === scope.universityId)
     : items;
   const editing = edit ? visible.find((item) => item.id === edit) ?? null : null;
-  const schoolId = scope?.universityId || editing?.universityId || universities.find((u) => u.slug === "fju")?.id;
+  const schoolId =
+    scope?.universityId ||
+    editing?.universityId ||
+    universities.find((u) => u.slug === "fju")?.id;
   const areas = schoolId ? await fetchExploreAreas(schoolId) : [];
+  const placesEnabled = hasGoogleMapsKey();
+  const school = universities.find((u) => u.id === (editing?.universityId ?? schoolId));
+
+  const listItems: CampusDealListItem[] = visible.map((item) => ({
+    id: item.id,
+    nameZh: item.nameZh,
+    status: item.status,
+    categoryNameZh: item.categoryNameZh ?? "",
+    verifiedAt: item.verifiedAt?.slice(0, 10) ?? "",
+    hasMap: Boolean(mapTargetFor(item)),
+  }));
+
+  const publicHref =
+    editing && school ? `/campus-life/${school.slug}/${editing.slug}` : null;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <div>
         <h1 className="font-serif text-3xl text-brand-ink">
           {scope?.schoolName ? `${scope.schoolName}優惠` : "校園優惠管理"}
         </h1>
         <p className="mt-2 text-sm text-brand-muted">
           {scope?.schoolName
-            ? `你是${scope.schoolName}的管理員，可以修改這所學校已發布的文章。`
+            ? `你是${scope.schoolName}的管理員。左邊選擇要修改的優惠，或按「＋ 新增」。`
             : "請先選擇你負責的學校。選定後就不能改成其他學校。"}
         </p>
       </div>
 
       {!scope?.universityId ? (
         <AdminForm action={assignAdminSchool} submitLabel="成為這所學校的管理員">
-          <label className="block text-sm">
-            負責學校
-            <select name="university_id" required className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5">
+          <Field label="負責學校" required>
+            <select name="university_id" required className={inputClass}>
               <option value="">請選擇</option>
-              {universities.map((school) => (
-                <option key={school.id} value={school.id}>{school.nameZh}</option>
+              {universities.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.nameZh}
+                </option>
               ))}
             </select>
-          </label>
+          </Field>
         </AdminForm>
-      ) : null}
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+          <aside className="lg:sticky lg:top-4">
+            <CampusDealList items={listItems} activeId={editing?.id ?? null} />
+          </aside>
 
-      {scope?.universityId ? (<><div className="border-2 border-brand-deep/15 bg-brand-cream p-5 md:p-6">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="font-serif text-xl text-brand-ink">
-            {editing ? `編輯：${editing.nameZh}` : "新增學生優惠"}
-          </h2>
-          {editing ? (
-            <Link href="/admin/campus-explore" className="text-sm text-brand-teal">
-              改為新增
-            </Link>
-          ) : null}
-        </div>
-        <div className="mt-4">
-          <AdminForm key={editing?.id ?? "new"} action={upsertCampusExploreItem} submitLabel={editing ? "儲存修改" : "儲存校園優惠"}>
-            <input type="hidden" name="id" value={editing?.id ?? ""} />
-            <div className="grid gap-4 md:grid-cols-2">
-              <label className="block text-sm">
-                適用學校
-                <select
-                  name="university_id"
-                  required
-                  defaultValue={editing?.universityId || scope?.universityId || ""}
-                  disabled={Boolean(scope?.universityId)}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5 disabled:opacity-70"
-                >
-                  <option value="">請選擇</option>
-                  {universities.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.nameZh}
-                      {u.exploreOpen ? "" : "（尚未開放）"}
-                    </option>
-                  ))}
-                </select>
-                {scope?.universityId ? <input type="hidden" name="university_id" value={scope.universityId} /> : null}
-              </label>
-              <label className="block text-sm">
-                分類
-                <select
-                  name="category_id"
-                  required
-                  defaultValue={editing?.categoryId ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                >
-                  <option value="">請選擇</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nameZh}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm">
-                生活圈區域
-                <select
-                  name="area_id"
-                  defaultValue={editing?.areaId ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                >
-                  <option value="">未指定</option>
-                  {areas.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.nameZh}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm">
-                發布狀態
-                <select
-                  name="status"
-                  defaultValue={editing?.status ?? "draft"}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                >
-                  <option value="draft">草稿（不公開）</option>
-                  <option value="published">已發布</option>
-                  <option value="archived">封存</option>
-                </select>
-              </label>
-              <label className="block text-sm">
-                優惠標題
-                <input
-                  name="name_zh"
-                  required
-                  defaultValue={editing?.nameZh ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm">
-                slug
-                <input
-                  name="slug"
-                  required
-                  defaultValue={editing?.slug ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm">
-                店家／品牌名稱
-                <input
-                  name="brand_name_zh"
-                  defaultValue={editing?.brandNameZh ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm">
-                折扣／學生價標示（視覺重點）
-                <input
-                  name="discount_label"
-                  defaultValue={editing?.discountLabel ?? ""}
-                  placeholder="例如 免費、9折、學生價 NT$90"
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm">
-                優惠類型
-                <select
-                  name="deal_kind"
-                  defaultValue={editing?.dealKind ?? "public_info"}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                >
-                  <option value="public_info">公開優惠資訊</option>
-                  <option value="partner">平台合作優惠</option>
-                </select>
-              </label>
-              <label className="block text-sm">
-                搜尋關鍵字
-                <input
-                  name="search_text"
-                  defaultValue={editing?.searchText ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm md:col-span-2">
-                優惠內容摘要
-                <textarea
-                  name="summary_zh"
-                  rows={2}
-                  defaultValue={editing?.summaryZh ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm md:col-span-2">
-                詳細說明
-                <textarea
-                  name="description_zh"
-                  rows={4}
-                  defaultValue={editing?.descriptionZh ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm md:col-span-2">
-                適用條件
-                <textarea
-                  name="eligibility_zh"
-                  rows={2}
-                  defaultValue={editing?.eligibilityZh ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm md:col-span-2">
-                使用方式
-                <textarea
-                  name="how_to_use_zh"
-                  rows={2}
-                  defaultValue={editing?.howToUseZh ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm md:col-span-2">
-                優惠期限說明
-                <input
-                  name="period_note_zh"
-                  defaultValue={editing?.periodNoteZh ?? ""}
-                  placeholder="例如 即日起至 2026/12/31，或依官方公告"
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm">
-                地址
-                <input
-                  name="address"
-                  defaultValue={editing?.address ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm">
-                營業時間
-                <input
-                  name="open_hours"
-                  defaultValue={editing?.openHours ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm">
-                緯度
-                <input
-                  name="lat"
-                  defaultValue={editing?.lat ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm">
-                經度
-                <input
-                  name="lng"
-                  defaultValue={editing?.lng ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm">
-                官方來源網址
-                <input
-                  name="source_url"
-                  type="url"
-                  defaultValue={editing?.sourceUrl ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm">
-                資訊查證日期
-                <input
-                  name="verified_at"
-                  type="date"
-                  defaultValue={editing?.verifiedAt?.slice(0, 10) ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm">
-                價格補充說明
-                <input
-                  name="price_range"
-                  defaultValue={editing?.priceRange ?? ""}
-                  placeholder="可與折扣標示相同或補充細節"
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm">
-                英文名稱
-                <input
-                  name="name_en"
-                  defaultValue={editing?.nameEn ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm md:col-span-2">
-                封面圖片 URL
-                <input
-                  name="cover_image_url"
-                  defaultValue={editing?.coverImageUrl ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
-              <label className="block text-sm md:col-span-2">
-                圖片授權來源
-                <input
-                  name="image_credit"
-                  defaultValue={editing?.imageCredit ?? ""}
-                  className="mt-1.5 w-full border-2 border-brand-deep/20 bg-brand-cream px-3 py-2.5"
-                />
-              </label>
+          <div className="min-w-0 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-brand-deep/15 pb-3">
+              <h2 className="font-serif text-2xl text-brand-ink">
+                {editing ? `編輯：${editing.nameZh}` : "新增學生優惠"}
+              </h2>
+              <div className="flex items-center gap-4 text-sm">
+                {publicHref ? (
+                  <Link
+                    href={publicHref}
+                    target="_blank"
+                    className="text-brand-teal underline underline-offset-4"
+                  >
+                    查看學生端頁面 ↗
+                  </Link>
+                ) : null}
+                {editing ? (
+                  <Link href="/admin/campus-explore" className="text-brand-teal">
+                    改為新增
+                  </Link>
+                ) : null}
+              </div>
             </div>
-          </AdminForm>
-        </div>
-      </div>
 
-      <div>
-        <h2 className="font-serif text-xl text-brand-ink">現有校園優惠</h2>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left text-sm">
-            <thead className="border-b-2 border-brand-deep/20 text-brand-muted">
-              <tr>
-                <th className="py-2 pr-3">名稱</th>
-                <th className="py-2 pr-3">分類</th>
-                <th className="py-2 pr-3">區域</th>
-                <th className="py-2 pr-3">狀態</th>
-                <th className="py-2">查證</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((item) => (
-                <tr key={item.id} className="border-b border-brand-deep/10">
-                  <td className="py-3 pr-3 text-brand-ink">
-                    {item.nameZh}
-                    <Link href={`/admin/campus-explore?edit=${item.id}`} className="ml-3 text-brand-teal">
-                      編輯
-                    </Link>
-                  </td>
-                  <td className="py-3 pr-3">{item.categoryNameZh}</td>
-                  <td className="py-3 pr-3">{item.areaNameZh || "—"}</td>
-                  <td className="py-3 pr-3">{item.status}</td>
-                  <td className="py-3">{item.verifiedAt || "—"}</td>
-                </tr>
-              ))}
-              {!visible.length ? (
-                <tr>
-                  <td colSpan={5} className="py-8 text-brand-muted">
-                    尚無校園優惠。請先以草稿新增真實公開優惠，查證完成後再上架。
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
+            <AdminForm
+              key={editing?.id ?? "new"}
+              action={upsertCampusExploreItem}
+              submitLabel={editing ? "儲存修改" : "儲存校園優惠"}
+              sticky
+              actionsSlot={
+                <label className="flex items-center gap-2 text-sm">
+                  <span className="font-medium text-brand-ink">發布狀態</span>
+                  <select
+                    name="status"
+                    defaultValue={editing?.status ?? "draft"}
+                    className="border-2 border-brand-deep/20 bg-white px-3 py-2 text-sm outline-none focus:border-brand-deep"
+                  >
+                    <option value="draft">草稿（不公開）</option>
+                    <option value="published">已發布</option>
+                    <option value="archived">封存</option>
+                  </select>
+                </label>
+              }
+            >
+              <input type="hidden" name="id" value={editing?.id ?? ""} />
+
+              <FormSection
+                step={1}
+                title="基本資料"
+                description="這是哪一所學校的什麼優惠。"
+              >
+                <Field label="適用學校" required>
+                  <select
+                    name="university_id"
+                    required
+                    defaultValue={editing?.universityId || scope.universityId || ""}
+                    disabled
+                    className={`${inputClass} disabled:opacity-70`}
+                  >
+                    <option value="">請選擇</option>
+                    {universities.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.nameZh}
+                        {u.exploreOpen ? "" : "（尚未開放）"}
+                      </option>
+                    ))}
+                  </select>
+                  <input type="hidden" name="university_id" value={scope.universityId} />
+                </Field>
+                <Field label="分類" required>
+                  <select
+                    name="category_id"
+                    required
+                    defaultValue={editing?.categoryId ?? ""}
+                    className={inputClass}
+                  >
+                    <option value="">請選擇</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nameZh}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="優惠標題" required wide>
+                  <input
+                    name="name_zh"
+                    required
+                    defaultValue={editing?.nameZh ?? ""}
+                    placeholder="例如：圖書館自習座位預約"
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="店家／品牌名稱" hint="校內單位或合作店家名稱，可不填。">
+                  <input
+                    name="brand_name_zh"
+                    defaultValue={editing?.brandNameZh ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="生活圈區域" hint="用於學生端的區域篩選，可不填。">
+                  <select
+                    name="area_id"
+                    defaultValue={editing?.areaId ?? ""}
+                    className={inputClass}
+                  >
+                    <option value="">未指定</option>
+                    {areas.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.nameZh}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field
+                  label="網址代稱（slug）"
+                  required
+                  hint="英數與連字號，會成為頁面網址，例如 library-seat。建立後請勿任意更改。"
+                >
+                  <input
+                    name="slug"
+                    required
+                    defaultValue={editing?.slug ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="優惠類型">
+                  <select
+                    name="deal_kind"
+                    defaultValue={editing?.dealKind ?? "public_info"}
+                    className={inputClass}
+                  >
+                    <option value="public_info">公開優惠資訊</option>
+                    <option value="partner">平台合作優惠</option>
+                  </select>
+                </Field>
+              </FormSection>
+
+              <FormSection
+                step={2}
+                title="優惠內容"
+                description="學生在頁面上會看到的文字。"
+              >
+                <Field
+                  label="折扣／學生價標示"
+                  publishRequired
+                  hint="顯示在卡片上的重點，例如 免費、9 折、學生價 NT$90。"
+                >
+                  <input
+                    name="discount_label"
+                    defaultValue={editing?.discountLabel ?? ""}
+                    placeholder="免費"
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="優惠期限" hint="例如 即日起至 2026/12/31，或依官方公告。">
+                  <input
+                    name="period_note_zh"
+                    defaultValue={editing?.periodNoteZh ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="一句話摘要" wide>
+                  <textarea
+                    name="summary_zh"
+                    rows={2}
+                    defaultValue={editing?.summaryZh ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="詳細說明" wide>
+                  <textarea
+                    name="description_zh"
+                    rows={5}
+                    defaultValue={editing?.descriptionZh ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="適用條件" hint="誰可以使用，例如「在學學生」。">
+                  <textarea
+                    name="eligibility_zh"
+                    rows={3}
+                    defaultValue={editing?.eligibilityZh ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="使用方式" hint="怎麼取得或兌換。">
+                  <textarea
+                    name="how_to_use_zh"
+                    rows={3}
+                    defaultValue={editing?.howToUseZh ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="價格補充說明" wide>
+                  <input
+                    name="price_range"
+                    defaultValue={editing?.priceRange ?? ""}
+                    placeholder="可與折扣標示相同，或補充細節"
+                    className={inputClass}
+                  />
+                </Field>
+              </FormSection>
+
+              <FormSection
+                step={3}
+                title="地點與地圖"
+                description="有實體地點才需要。線上服務或全校性優惠可以整段留空。"
+              >
+                <AddressAutocomplete
+                  key={`addr-${editing?.id ?? "new"}`}
+                  provider={placesEnabled ? "google" : "osm"}
+                  defaultAddress={editing?.address ?? ""}
+                  defaultLat={editing?.lat ?? ""}
+                  defaultLng={editing?.lng ?? ""}
+                  defaultShowMap={editing?.showMap ?? false}
+                />
+                {!placesEnabled ? (
+                  <p className="text-xs text-brand-muted md:col-span-2">
+                    尚未設定 GOOGLE_MAPS_API_KEY，目前使用 OpenStreetMap 搜尋；設定金鑰後會自動改用 Google Places。
+                  </p>
+                ) : null}
+                <Field label="營業／開放時間" wide>
+                  <input
+                    name="open_hours"
+                    defaultValue={editing?.openHours ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+              </FormSection>
+
+              <FormSection
+                step={4}
+                title="來源與查證"
+                description="確保資訊可信。發布前需要填寫來源與查證日期。"
+              >
+                <Field label="官方來源網址" publishRequired>
+                  <input
+                    name="source_url"
+                    type="url"
+                    defaultValue={editing?.sourceUrl ?? ""}
+                    placeholder="https://"
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="資訊查證日期" publishRequired>
+                  <input
+                    name="verified_at"
+                    type="date"
+                    defaultValue={editing?.verifiedAt?.slice(0, 10) ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+              </FormSection>
+
+              <FormSection
+                step={5}
+                title="圖片與搜尋（選填）"
+                description="讓頁面更好看、更容易被搜到。"
+              >
+                <Field label="封面圖片網址" wide>
+                  <input
+                    name="cover_image_url"
+                    defaultValue={editing?.coverImageUrl ?? ""}
+                    placeholder="https://"
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="圖片授權來源" wide>
+                  <input
+                    name="image_credit"
+                    defaultValue={editing?.imageCredit ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="英文名稱">
+                  <input
+                    name="name_en"
+                    defaultValue={editing?.nameEn ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="搜尋關鍵字" hint="用空白分隔，學生搜尋時會比對。">
+                  <input
+                    name="search_text"
+                    defaultValue={editing?.searchText ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+              </FormSection>
+            </AdminForm>
+          </div>
         </div>
-      </div>
-      </>) : null}
+      )}
     </div>
   );
 }

@@ -1,11 +1,25 @@
 import { CampusLifeIndex } from "@/components/campus-life/CampusLifeIndex";
+import { searchPublishedExploreItems } from "@/lib/data/campus-explore";
 import { fetchUniversities } from "@/lib/data/universities";
 
 export const metadata = {
   title: "Campus Deals / 校園優惠",
 };
 
-export default async function CampusLifeIndexPage() {
-  const universities = await fetchUniversities();
-  return <CampusLifeIndex universities={universities} />;
+type CampusLifeIndexPageProps = {
+  searchParams: Promise<{ q?: string }>;
+};
+
+export default async function CampusLifeIndexPage({
+  searchParams,
+}: CampusLifeIndexPageProps) {
+  const { q } = await searchParams;
+  const query = (q ?? "").trim().slice(0, 60);
+  const [universities, hits] = await Promise.all([
+    fetchUniversities(),
+    query ? searchPublishedExploreItems(query) : Promise.resolve([]),
+  ]);
+  return (
+    <CampusLifeIndex universities={universities} query={query} hits={hits} />
+  );
 }

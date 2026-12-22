@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   signOutStudent,
+  unlinkLineAccount,
   updateStudentPassword,
   updateStudentProfile,
 } from "@/app/student/member-actions";
@@ -19,17 +20,40 @@ export function ProfileEditor({
   avatarUrl,
   universityId,
   schools,
+  lineLinked = false,
+  lineLoginEnabled = false,
+  lineFlash,
 }: {
   email: string;
   displayName: string;
   avatarUrl: string;
   universityId: string;
   schools: School[];
+  lineLinked?: boolean;
+  lineLoginEnabled?: boolean;
+  lineFlash?: string;
 }) {
   const { locale } = useLocale();
   const en = locale === "en";
   const [message, setMessage] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
+  const [lineMessage, setLineMessage] = useState(() => {
+    switch (lineFlash) {
+      case "linked":
+        return en ? "LINE linked." : "已綁定 LINE。";
+      case "not_configured":
+        return en
+          ? "LINE Login is not configured on the server."
+          : "伺服器尚未設定 LINE Login。";
+      case "state_error":
+      case "token_error":
+      case "verify_error":
+      case "link_error":
+        return en ? "LINE linking failed. Please try again." : "LINE 綁定失敗，請再試一次。";
+      default:
+        return "";
+    }
+  });
 
   return (
     <div className="max-w-lg">
@@ -78,6 +102,54 @@ export function ProfileEditor({
         </button>
         {message ? <p className="text-sm text-brand-deep/70">{message}</p> : null}
       </form>
+
+      <div className="mt-10 space-y-3 border-t border-brand-deep/10 pt-8">
+        <h2 className="font-serif text-2xl text-brand-deep">
+          {en ? "LINE notifications" : "LINE 通知"}
+        </h2>
+        <p className="text-sm text-brand-deep/60">
+          {en
+            ? "Link LINE to receive review results and coupon expiry reminders."
+            : "綁定 LINE 後可收到投稿審核結果與優惠券到期提醒。"}
+        </p>
+        <p className="text-sm text-brand-deep/80">
+          {lineLinked
+            ? en
+              ? "Status: linked"
+              : "狀態：已綁定"
+            : en
+              ? "Status: not linked"
+              : "狀態：尚未綁定"}
+        </p>
+        {lineLinked ? (
+          <form
+            action={async () => {
+              const result = await unlinkLineAccount();
+              setLineMessage(
+                result.error ?? (en ? "LINE unlinked." : "已解除 LINE 綁定。"),
+              );
+            }}
+          >
+            <button type="submit" className="border border-brand-deep/20 px-4 py-2 text-sm">
+              {en ? "Unlink LINE" : "解除綁定"}
+            </button>
+          </form>
+        ) : lineLoginEnabled ? (
+          <a
+            href="/api/line/login"
+            className="inline-block bg-[#06C755] px-4 py-2 text-sm text-white"
+          >
+            {en ? "Link LINE" : "綁定 LINE"}
+          </a>
+        ) : (
+          <p className="text-xs text-brand-deep/55">
+            {en
+              ? "Ask the operator to set LINE_LOGIN_CHANNEL_ID / SECRET."
+              : "請管理員設定 LINE_LOGIN_CHANNEL_ID 與 LINE_LOGIN_CHANNEL_SECRET。"}
+          </p>
+        )}
+        {lineMessage ? <p className="text-sm text-brand-deep/70">{lineMessage}</p> : null}
+      </div>
 
       <form
         className="mt-10 space-y-4 border-t border-brand-deep/10 pt-8"

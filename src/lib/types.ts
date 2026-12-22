@@ -112,6 +112,8 @@ export interface CampusExploreItem {
   address: string;
   lat?: number | null;
   lng?: number | null;
+  /** Admin opt-in: show an embedded map on the student deal page. */
+  showMap: boolean;
   sourceUrl: string;
   verifiedAt?: string | null;
   openHours: string;

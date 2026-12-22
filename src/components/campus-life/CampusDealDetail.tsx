@@ -14,6 +14,8 @@ import {
   ExpiryReportForm,
   FavoriteButton,
 } from "@/components/campus-life/LibraryStudentActions";
+import { CampusMap } from "@/components/ui/CampusMap";
+import { mapsUrl, mapTargetFor } from "@/lib/campus-explore-utils";
 import { localizeCampusDeal } from "@/lib/i18n/localize";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import type { CampusExploreItem, University } from "@/lib/types";
@@ -42,6 +44,9 @@ const copy = {
     verified: "最後查證日期",
     source: "查看官方來源",
     description: "詳細說明",
+    mapTitle: "地圖位置",
+    mapPinned: "標示位置為管理員定位座標。",
+    mapSearched: "依地點名稱／地址在 Google 地圖搜尋，實際位置以現場與官方公告為準。",
     note: "此為公開優惠情報整理，非一定代表 Campus Deal 與該單位有正式合作。",
   },
   en: {
@@ -60,6 +65,9 @@ const copy = {
     verified: "Last verified",
     source: "Official source",
     description: "Details",
+    mapTitle: "Map",
+    mapPinned: "Pin set by an administrator.",
+    mapSearched: "Searched on Google Maps by place name / address. Confirm on site or with official notices.",
     note: "This is curated public information and does not always mean Campus Deal has a formal partnership.",
   },
 } as const;
@@ -89,6 +97,7 @@ export function CampusDealDetail({
     coverImageUrl: item.coverImageUrl,
   });
   const uniSlug = university.slug || "fju";
+  const mapTarget = mapTargetFor(item);
 
   return (
     <div className="journal-page">
@@ -220,6 +229,40 @@ export function CampusDealDetail({
               </div>
             ))}
         </div>
+
+        {mapTarget ? (
+          <section className="mt-12" aria-label={t.mapTitle}>
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 className="font-wenkai text-2xl tracking-wide md:text-3xl">
+                {t.mapTitle}
+              </h2>
+              <a
+                href={mapsUrl(item)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-sm text-[var(--journal-ink)] underline underline-offset-4"
+              >
+                {locale === "en" ? "Open in Google Maps" : "在 Google 地圖開啟"}
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+              </a>
+            </div>
+            {L.address ? (
+              <p className="mt-2 text-base text-[var(--journal-muted)]">
+                {L.address}
+              </p>
+            ) : null}
+            <div className="mt-4">
+              <CampusMap
+                target={mapTarget}
+                title={`${t.mapTitle}：${title}`}
+                className="h-[280px] md:h-[380px]"
+              />
+            </div>
+            <p className="mt-2 text-xs text-[var(--journal-faint)]">
+              {mapTarget.kind === "coords" ? t.mapPinned : t.mapSearched}
+            </p>
+          </section>
+        ) : null}
 
         {L.description ? (
           <section className="mt-12">

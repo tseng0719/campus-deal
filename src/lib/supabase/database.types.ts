@@ -21,6 +21,8 @@ export type Database = {
             | "pending"
             | "verified"
             | "rejected";
+          line_user_id: string | null;
+          line_linked_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -35,6 +37,8 @@ export type Database = {
             | "pending"
             | "verified"
             | "rejected";
+          line_user_id?: string | null;
+          line_linked_at?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["profiles"]["Insert"]>;
       };
@@ -123,6 +127,18 @@ export type Database = {
       is_admin: {
         Args: Record<string, never>;
         Returns: boolean;
+      };
+      link_line_account: {
+        Args: { p_line_user_id: string };
+        Returns: undefined;
+      };
+      unlink_line_account: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
+      notify_expiring_coupons: {
+        Args: Record<string, never>;
+        Returns: number;
       };
     };
   };

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SubmissionEditor } from "@/components/student/SubmissionEditor";
 import { SubmissionActions } from "@/components/student/SubmissionActions";
+import { DUAL_TAIPEI_REGIONS } from "@/lib/data/universities";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function SubmissionDetailPage({
@@ -35,7 +36,12 @@ export default async function SubmissionDetailPage({
   }
 
   const [{ data: schools }, { data: offerCategories }, { data: campusCategories }] = await Promise.all([
-    supabase.from("universities").select("id, name_zh, name_en").eq("is_active", true).order("name_zh"),
+    supabase
+      .from("universities")
+      .select("id, name_zh, name_en")
+      .eq("is_active", true)
+      .in("region", [...DUAL_TAIPEI_REGIONS])
+      .order("name_zh"),
     supabase.from("categories").select("id, name_zh, name_en").order("sort_order"),
     supabase.from("campus_explore_categories").select("id, name_zh, name_en").order("sort_order"),
   ]);

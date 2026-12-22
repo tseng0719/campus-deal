@@ -121,6 +121,12 @@ export async function reviewCampusSubmission(formData: FormData) {
   if (decision !== "approved" && !note) return { error: "請填寫原因" };
   const mergeItem = String(formData.get("merge_item_id") ?? "").trim();
   const mergeOffer = String(formData.get("merge_offer_id") ?? "").trim();
+  const { data: before } = await supabase
+    .from("campus_resource_submissions")
+    .select("submitter_id, name_zh")
+    .eq("id", id)
+    .maybeSingle();
+
   const { error: reviewError } = await supabase.rpc("admin_review_submission", {
     p_id: id,
     p_decision: decision,
@@ -129,11 +135,33 @@ export async function reviewCampusSubmission(formData: FormData) {
     p_merge_offer_id: mergeOffer || null,
   });
   if (reviewError) return { error: reviewError.message };
+
+  if (before?.submitter_id) {
+    const { pushLineForUser } = await import("@/lib/notify");
+    const titles: Record<string, string> = {
+      approved: "投稿已通過",
+      revision_required: "投稿需要補充",
+      rejected: "投稿未通過",
+    };
+    const title = titles[decision] ?? "投稿審核結果";
+    const body =
+      decision === "approved"
+        ? `「${before.name_zh ?? "投稿"}」已公開。`
+        : note || `「${before.name_zh ?? "投稿"}」審核結果：${decision}`;
+    await pushLineForUser(
+      before.submitter_id,
+      title,
+      body,
+      `/student/submissions/${id}`,
+    );
+  }
+
   revalidatePath("/campus-life/fju");
   revalidatePath("/offers");
   revalidatePath("/admin/submissions");
   revalidatePath("/admin/library-submissions");
   revalidatePath("/student/submissions");
+  revalidatePath("/student/notifications");
   return { ok: true };
 }
 
@@ -153,7 +181,7 @@ export async function reviewCampusReport(formData: FormData) {
   const decision = String(formData.get("decision") ?? "");
   const { data: report } = await supabase
     .from("campus_resource_reports")
-    .select("item_id")
+    .select("item_id, reporter_id")
     .eq("id", id)
     .maybeSingle();
   if (!report) return { error: "找不到回報" };
@@ -172,7 +200,19 @@ export async function reviewCampusReport(formData: FormData) {
     })
     .eq("id", id);
   if (error) return { error: error.message };
+
+  if (report.reporter_id) {
+    const { pushLineForUser } = await import("@/lib/notify");
+    await pushLineForUser(
+      report.reporter_id,
+      "資訊回報已處理",
+      decision === "confirmed" ? "感謝回報，相關資訊已更新。" : "感謝回報，我們已檢視此則內容。",
+      "/student/reports",
+    );
+  }
+
   revalidatePath("/campus-life/fju");
   revalidatePath("/admin/library-submissions");
+  revalidatePath("/student/notifications");
   return { ok: true };
 }

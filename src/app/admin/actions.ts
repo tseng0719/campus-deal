@@ -184,6 +184,23 @@ export async function upsertCampusExploreItem(
     const verifiedRaw = String(formData.get("verified_at") ?? "").trim();
     const latRaw = String(formData.get("lat") ?? "").trim();
     const lngRaw = String(formData.get("lng") ?? "").trim();
+    let address = String(formData.get("address") ?? "").trim();
+    let lat = latRaw ? Number(latRaw) : null;
+    let lng = lngRaw ? Number(lngRaw) : null;
+
+    if (address && (lat == null || lng == null || Number.isNaN(lat) || Number.isNaN(lng))) {
+      const { geocodeAddress, hasGoogleMapsKey } = await import("@/lib/google-maps");
+      const geo = hasGoogleMapsKey()
+        ? await geocodeAddress(address).catch(() => null)
+        : await import("@/lib/osm-geocode")
+            .then((m) => m.geocodeOsm(address))
+            .catch(() => null);
+      if (geo) {
+        address = geo.address;
+        lat = geo.lat;
+        lng = geo.lng;
+      }
+    }
 
     const payload = {
       university_id: String(formData.get("university_id") ?? "").trim(),
@@ -194,9 +211,10 @@ export async function upsertCampusExploreItem(
       name_en: String(formData.get("name_en") ?? "").trim(),
       summary_zh: String(formData.get("summary_zh") ?? "").trim(),
       description_zh: String(formData.get("description_zh") ?? "").trim(),
-      address: String(formData.get("address") ?? "").trim(),
-      lat: latRaw ? Number(latRaw) : null,
-      lng: lngRaw ? Number(lngRaw) : null,
+      address,
+      lat: lat != null && !Number.isNaN(lat) ? lat : null,
+      lng: lng != null && !Number.isNaN(lng) ? lng : null,
+      show_map: formData.get("show_map") === "on",
       source_url: sourceUrl,
       verified_at: verifiedRaw || null,
       open_hours: String(formData.get("open_hours") ?? "").trim(),
@@ -216,6 +234,15 @@ export async function upsertCampusExploreItem(
       status,
       updated_at: new Date().toISOString(),
     };
+
+    // A map needs a place: no coordinates and no address means nothing to show.
+    if (payload.lat == null || payload.lng == null) {
+      payload.lat = null;
+      payload.lng = null;
+    }
+    if (payload.show_map && payload.lat == null && !payload.address) {
+      payload.show_map = false;
+    }
 
     if (universityId) {
       if (id) {

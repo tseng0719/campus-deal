@@ -1,5 +1,6 @@
 import { AdminReviewDashboard } from "@/components/admin/AdminReviewDashboard";
 import { getAdminScope } from "@/lib/admin-scope";
+import { DUAL_TAIPEI_REGIONS } from "@/lib/data/universities";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminSubmissionsPage({
@@ -58,7 +59,12 @@ export default async function AdminSubmissionsPage({
   if (filters.from) query = query.gte("created_at", filters.from);
   const [{ data: rows }, { data: schools }, { data: offerCategories }, { data: campusCategories }] = await Promise.all([
     query,
-    supabase.from("universities").select("id, name_zh").eq("is_active", true).order("name_zh"),
+    supabase
+      .from("universities")
+      .select("id, name_zh")
+      .eq("is_active", true)
+      .in("region", [...DUAL_TAIPEI_REGIONS])
+      .order("name_zh"),
     supabase.from("categories").select("id, name_zh").order("sort_order"),
     supabase.from("campus_explore_categories").select("id, name_zh").order("sort_order"),
   ]);

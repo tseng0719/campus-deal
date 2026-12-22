@@ -1,0 +1,133 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { StatusBadge } from "@/components/admin/FormParts";
+
+export type CampusDealListItem = {
+  id: string;
+  nameZh: string;
+  status: string;
+  categoryNameZh: string;
+  verifiedAt: string;
+  hasMap: boolean;
+};
+
+type Filter = "all" | "published" | "draft" | "archived";
+
+const tabs: { key: Filter; label: string }[] = [
+  { key: "all", label: "全部" },
+  { key: "published", label: "已發布" },
+  { key: "draft", label: "草稿" },
+  { key: "archived", label: "封存" },
+];
+
+export function CampusDealList({
+  items,
+  activeId,
+}: {
+  items: CampusDealListItem[];
+  activeId: string | null;
+}) {
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+
+  const counts = useMemo(() => {
+    const c: Record<Filter, number> = { all: items.length, published: 0, draft: 0, archived: 0 };
+    for (const item of items) {
+      if (item.status === "published" || item.status === "draft" || item.status === "archived") {
+        c[item.status] += 1;
+      }
+    }
+    return c;
+  }, [items]);
+
+  const visible = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return items.filter((item) => {
+      if (filter !== "all" && item.status !== filter) return false;
+      if (!needle) return true;
+      return `${item.nameZh} ${item.categoryNameZh}`.toLowerCase().includes(needle);
+    });
+  }, [items, q, filter]);
+
+  return (
+    <div className="border-2 border-brand-deep/15 bg-brand-cream">
+      <div className="space-y-3 border-b-2 border-brand-deep/10 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-serif text-lg text-brand-ink">
+            現有優惠 <span className="text-sm text-brand-muted">{items.length}</span>
+          </h2>
+          <Link
+            href="/admin/campus-explore"
+            className="bg-brand-deep px-3 py-1.5 text-sm text-brand-cream hover:bg-brand-teal"
+          >
+            ＋ 新增
+          </Link>
+        </div>
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="搜尋標題或分類"
+          aria-label="搜尋優惠"
+          className="w-full border-2 border-brand-deep/20 bg-white px-3 py-2 text-sm outline-none focus:border-brand-deep"
+        />
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="狀態篩選">
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={filter === tab.key}
+              onClick={() => setFilter(tab.key)}
+              className={`px-2.5 py-1 text-xs ${
+                filter === tab.key
+                  ? "bg-brand-deep text-brand-cream"
+                  : "bg-brand-deep/8 text-brand-deep hover:bg-brand-deep/15"
+              }`}
+            >
+              {tab.label} {counts[tab.key]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <ul className="max-h-[70vh] divide-y divide-brand-deep/10 overflow-y-auto">
+        {visible.map((item) => {
+          const active = item.id === activeId;
+          return (
+            <li key={item.id}>
+              <Link
+                href={`/admin/campus-explore?edit=${item.id}`}
+                aria-current={active ? "true" : undefined}
+                className={`block px-4 py-3 transition-colors ${
+                  active
+                    ? "border-l-4 border-brand-deep bg-brand-mint/50"
+                    : "border-l-4 border-transparent hover:bg-brand-mint/25"
+                }`}
+              >
+                <p className="text-sm font-medium leading-snug text-brand-ink">
+                  {item.nameZh}
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-brand-muted">
+                  <StatusBadge status={item.status} />
+                  <span>{item.categoryNameZh || "未分類"}</span>
+                  {item.hasMap ? <span aria-label="有地圖">· 地圖</span> : null}
+                  <span>· 查證 {item.verifiedAt || "—"}</span>
+                </div>
+              </Link>
+            </li>
+          );
+        })}
+        {!visible.length ? (
+          <li className="px-4 py-8 text-sm text-brand-muted">
+            {items.length
+              ? "沒有符合條件的優惠。"
+              : "尚無校園優惠。請從右側新增，先存成草稿，查證完成再發布。"}
+          </li>
+        ) : null}
+      </ul>
+    </div>
+  );
+}
