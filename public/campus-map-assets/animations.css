@@ -1,0 +1,91 @@
+/* Campus Deal map: optional UI/motion styles. Apply to actual DOM components.
+   Position and project markers with a GIS map; animate the child, not the geographic anchor.
+   The decorative PNGs must be placed on a separate non-interactive layer. */
+:root {
+  --campus-ink: #314D45;
+  --campus-selected: #C8785E;
+  --campus-paper: #F8F4EA;
+  --campus-sage: #9DAD91;
+}
+
+.campus-pin {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--campus-ink);
+}
+.campus-pin:focus-visible {
+  outline: 2px solid var(--campus-ink);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+.campus-pin img {
+  width: 44px;
+  height: auto;
+  display: block;
+  margin: auto;
+  transform-origin: center bottom;
+  transition: transform 180ms ease-out;
+}
+.campus-pin:hover img,
+.campus-pin:focus-visible img { transform: translateY(-4px) scale(1.07); }
+.campus-pin[aria-pressed="true"] img {
+  animation: campus-select 350ms ease-out;
+  transform: scale(1.12);
+}
+.campus-pin:disabled { cursor: default; opacity: .65; }
+.campus-pin:disabled img { transform: none; }
+.campus-pin-enter {
+  animation: campus-pin-enter 350ms ease-out both;
+  animation-delay: var(--pin-delay, 0ms);
+}
+.campus-school-panel {
+  border-radius: 26px 34px 30px 20px;
+  background: var(--campus-paper);
+  animation: campus-panel-enter 250ms ease-out both;
+}
+.campus-map-overview-to-detail {
+  animation: campus-panel-enter 520ms cubic-bezier(.2,.7,.3,1) both;
+}
+.campus-map-decor {
+  pointer-events: none;
+  user-select: none;
+}
+.campus-decor-sway {
+  transform-origin: center bottom;
+  animation: campus-sway 6s ease-in-out infinite;
+}
+.campus-decor-float {
+  animation: campus-float 7s ease-in-out infinite;
+}
+@keyframes campus-select {
+  0% { transform: scale(1); }
+  45% { transform: translateY(-4px) scale(1.16); }
+  100% { transform: scale(1.12); }
+}
+@keyframes campus-pin-enter {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes campus-panel-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes campus-sway {
+  0%,100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+@keyframes campus-float {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campus-pin img, .campus-pin-enter, .campus-school-panel,
+  .campus-map-overview-to-detail, .campus-decor-sway, .campus-decor-float {
+    animation: none !important;
+    transition: none !important;
+  }
+}

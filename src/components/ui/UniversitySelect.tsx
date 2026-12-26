@@ -53,14 +53,14 @@ export function UniversitySelect({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={placeholderText}
-        className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5 outline-none focus:border-brand-teal"
+        className="field-input"
       />
       <select
         name={name}
         required={required}
         value={selected}
         onChange={(e) => setSelected(e.target.value)}
-        className="mt-2 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5 outline-none focus:border-brand-teal"
+        className="field-input mt-2"
         size={Math.min(8, Math.max(4, filtered.length || 4))}
       >
         <option value="">

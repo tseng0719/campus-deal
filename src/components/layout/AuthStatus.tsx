@@ -1,34 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/auth/actions";
+import type { AuthProfile } from "@/lib/auth-profile";
 import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
-type ProfileInfo = {
-  role: string;
-  displayName: string;
-  schoolName: string;
-  schoolNameEn: string;
-};
-
-export function AuthStatus() {
+export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | null }) {
   const { locale, t } = useLocale();
-  const [profile, setProfile] = useState<ProfileInfo | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState<AuthProfile | null>(initialProfile);
+  const requestId = useRef(0);
+
+  useEffect(() => {
+    setProfile(initialProfile);
+  }, [initialProfile]);
 
   useEffect(() => {
     const supabase = createClient();
 
     async function load() {
+      const current = ++requestId.current;
       const {
         data: { user },
       } = await supabase.auth.getUser();
+      if (current !== requestId.current) return;
 
       if (!user) {
-        setProfile(null);
-        setLoading(false);
+        // Keep the server-rendered session if the browser client cannot
+        // read cookies yet. SIGNED_OUT is the only client event that logs out.
         return;
       }
 
@@ -37,54 +37,46 @@ export function AuthStatus() {
         .select("role, display_name, university_id")
         .eq("id", user.id)
         .maybeSingle();
+      if (current !== requestId.current) return;
 
-      if (data) {
-        const { data: school } = data.university_id
-          ? await supabase
-              .from("universities")
-              .select("name_zh, name_en")
-              .eq("id", data.university_id)
-              .maybeSingle()
-          : { data: null };
-        setProfile({
-          role: data.role,
-          displayName: data.display_name,
-          schoolName: school?.name_zh ?? "",
-          schoolNameEn: school?.name_en ?? "",
-        });
-      } else {
-        setProfile({
-          role: "student",
-          displayName: user.email ?? (locale === "en" ? "Member" : "會員"),
-          schoolName: "",
-          schoolNameEn: "",
-        });
-      }
-      setLoading(false);
+      const { data: school } = data?.university_id
+        ? await supabase
+            .from("universities")
+            .select("name_zh, name_en")
+            .eq("id", data.university_id)
+            .maybeSingle()
+        : { data: null };
+      if (current !== requestId.current) return;
+
+      setProfile({
+        role: data?.role ?? "student",
+        displayName: data?.display_name || user.email || (locale === "en" ? "Member" : "會員"),
+        schoolName: school?.name_zh ?? "",
+        schoolNameEn: school?.name_en ?? "",
+      });
     }
-
-    load();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      load();
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        requestId.current += 1;
+        setProfile(null);
+        return;
+      }
+      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+        void load();
+      }
     });
 
     return () => subscription.unsubscribe();
   }, [locale]);
 
-  if (loading) {
-    return (
-      <span className="hidden text-base text-brand-deep/40 sm:inline">…</span>
-    );
-  }
-
   if (!profile) {
     return (
       <Link
         href="/login"
-        className="hidden whitespace-nowrap border border-brand-deep/25 px-3 py-1.5 text-sm text-brand-deep transition-colors hover:border-brand-deep hover:bg-brand-deep hover:text-brand-cream sm:inline-flex"
+        className="inline-flex whitespace-nowrap rounded-full bg-brand-sage px-4 py-1.5 text-sm font-medium text-brand-deep transition-colors hover:bg-brand-sage/80"
       >
         {t.loginRegister}
       </Link>
@@ -106,14 +98,14 @@ export function AuthStatus() {
         : { href: "/student", label: t.memberCenter };
 
   return (
-    <div className="hidden items-center gap-3 sm:flex">
-      <Link href={portal.href} className="text-base text-brand-deep hover:text-brand-teal">
+    <div className="flex items-center gap-2 sm:gap-3">
+      <Link href={portal.href} className="max-w-[7.5rem] truncate text-sm font-medium text-brand-deep hover:text-brand-teal sm:max-w-none sm:text-base">
         {profile.displayName} · {portal.label}
       </Link>
       <form action={signOut}>
         <button
           type="submit"
-          className="border border-brand-deep/25 px-3 py-1.5 text-base text-brand-deep hover:border-brand-deep"
+          className="whitespace-nowrap rounded-full bg-brand-sage/20 px-3 py-1.5 text-sm text-brand-deep hover:bg-brand-sage/35 sm:text-base"
         >
           {t.logout}
         </button>

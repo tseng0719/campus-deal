@@ -17,6 +17,7 @@ export function MerchantRegisterForm({ categories }: { categories: CategoryOptio
 
   return (
     <div className="mx-auto max-w-lg px-4 py-16">
+      <div className="p-2 md:p-4">
       <p className="font-serif text-sm tracking-[0.18em] text-brand-teal">MERCHANT</p>
       <h1 className="mt-2 font-serif text-3xl text-brand-deep">
         {en ? "Apply as a merchant" : "商家合作申請"}
@@ -33,7 +34,7 @@ export function MerchantRegisterForm({ categories }: { categories: CategoryOptio
           <input
             name="merchant_name"
             required
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5 outline-none focus:border-brand-teal"
+            className="field-input"
           />
         </label>
         <label className="block text-sm">
@@ -42,7 +43,7 @@ export function MerchantRegisterForm({ categories }: { categories: CategoryOptio
             name="email"
             type="email"
             required
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5 outline-none focus:border-brand-teal"
+            className="field-input"
           />
         </label>
         <label className="block text-sm">
@@ -52,14 +53,14 @@ export function MerchantRegisterForm({ categories }: { categories: CategoryOptio
             type="password"
             required
             minLength={6}
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5 outline-none focus:border-brand-teal"
+            className="field-input"
           />
         </label>
         <label className="block text-sm">
           {en ? "Category" : "經營類別"}
           <select
             name="category_id"
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5 outline-none focus:border-brand-teal"
+            className="field-input"
           >
             <option value="">{en ? "Select" : "請選擇"}</option>
             {categories.map((c) => (
@@ -73,7 +74,7 @@ export function MerchantRegisterForm({ categories }: { categories: CategoryOptio
           {en ? "Address or service area" : "店址／服務範圍"}
           <input
             name="address"
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5 outline-none focus:border-brand-teal"
+            className="field-input"
           />
         </label>
         <label className="block text-sm">
@@ -81,7 +82,7 @@ export function MerchantRegisterForm({ categories }: { categories: CategoryOptio
           <textarea
             name="description"
             rows={4}
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5 outline-none focus:border-brand-teal"
+            className="field-input"
           />
         </label>
       </AuthForm>
@@ -92,6 +93,7 @@ export function MerchantRegisterForm({ categories }: { categories: CategoryOptio
           {en ? "Log in" : "前往登入"}
         </Link>
       </p>
+      </div>
     </div>
   );
 }

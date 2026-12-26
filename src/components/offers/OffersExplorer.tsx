@@ -25,6 +25,9 @@ type OffersExplorerProps = {
   };
 };
 
+const fieldClass =
+  "rounded-full bg-brand-surface px-4 py-2.5 text-base text-brand-ink outline-none";
+
 export function OffersExplorer({
   offers,
   universities,
@@ -41,24 +44,23 @@ export function OffersExplorer({
   const rest = offers.filter((o) => o.id !== featured?.id);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
+    <div className="mx-auto max-w-6xl px-4 py-10 md:px-6 md:py-14">
       <SectionHeading
-        eyebrow="EXPLORE"
         title={t.exploreTitle}
         description={t.exploreDesc}
       />
 
-      <form className="mb-8 grid gap-3 border border-brand-deep/10 bg-[#F3EFE3] p-4 md:grid-cols-2 lg:grid-cols-4 md:p-5">
+      <form className="mb-8 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
         <input
           name="q"
           defaultValue={params.q}
           placeholder={t.searchPlaceholder}
-          className="border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-base outline-none focus:border-brand-teal md:col-span-2"
+          className={`${fieldClass} md:col-span-2`}
         />
         <select
           name="source"
           defaultValue={params.source ?? ""}
-          className="border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-base outline-none focus:border-brand-teal"
+          className={fieldClass}
         >
           <option value="">{t.allSources}</option>
           <option value="admin_curated">{t.sourceOfficial}</option>
@@ -67,7 +69,7 @@ export function OffersExplorer({
         <select
           name="channel"
           defaultValue={params.channel ?? ""}
-          className="border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-base outline-none focus:border-brand-teal"
+          className={fieldClass}
         >
           <option value="">{locale === "en" ? "Online / offline" : "線上／實體"}</option>
           <option value="online">{locale === "en" ? "Online" : "線上使用"}</option>
@@ -76,7 +78,7 @@ export function OffersExplorer({
         <select
           name="redemption"
           defaultValue={params.redemption ?? ""}
-          className="border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-base outline-none focus:border-brand-teal"
+          className={fieldClass}
         >
           <option value="">{t.allRedemptions}</option>
           <option value="external_link">{t.goOfficialSite}</option>
@@ -90,7 +92,7 @@ export function OffersExplorer({
         <select
           name="university"
           defaultValue={params.university ?? ""}
-          className="border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-base outline-none focus:border-brand-teal"
+          className={fieldClass}
         >
           <option value="">{locale === "en" ? "All schools" : "全部學校"}</option>
           {universities.map((u) => (
@@ -102,7 +104,7 @@ export function OffersExplorer({
         <select
           name="region"
           defaultValue={params.region ?? ""}
-          className="border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-base outline-none focus:border-brand-teal"
+          className={fieldClass}
         >
           <option value="">{locale === "en" ? "All regions" : "全部地區"}</option>
           {regions.map((region) => (
@@ -113,7 +115,7 @@ export function OffersExplorer({
         </select>
         <button
           type="submit"
-          className="bg-brand-deep px-5 py-2.5 text-base text-brand-cream"
+          className="rounded-full bg-brand-deep px-5 py-2.5 text-base text-brand-cream hover:bg-brand-teal"
         >
           {t.filter}
         </button>
@@ -122,13 +124,13 @@ export function OffersExplorer({
         ) : null}
       </form>
 
-      <div className="mb-10 flex gap-3 overflow-x-auto pb-2">
+      <div className="mb-8 flex gap-4 overflow-x-auto pb-2">
         <Link
           href="/offers"
-          className={`shrink-0 whitespace-nowrap border px-3 py-1.5 text-base ${
+          className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm ${
             !params.category
-              ? "border-brand-deep bg-brand-deep text-brand-cream"
-              : "border-brand-deep/20 text-brand-deep"
+              ? "bg-brand-sage/40 text-brand-deep"
+              : "text-brand-deep hover:bg-brand-sage/20"
           }`}
         >
           {t.all}
@@ -137,19 +139,19 @@ export function OffersExplorer({
           <Link
             key={category.id}
             href={`/offers?category=${category.slug}`}
-            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap border px-3 py-1.5 text-base ${
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm ${
               params.category === category.slug
-                ? "border-brand-deep bg-brand-deep text-brand-cream"
-                : "border-brand-deep/20 text-brand-deep"
+                ? "bg-brand-sage/40 text-brand-deep"
+                : "text-brand-deep hover:bg-brand-sage/20"
             }`}
           >
-            <CategoryIcon name={category.icon} className="h-4 w-4" />
+            <CategoryIcon name={category.slug} className="h-7 w-7" />
             {localizeCategoryName(category, locale)}
           </Link>
         ))}
       </div>
 
-      <p className="mb-6 text-base text-brand-deep/55">
+      <p className="mb-8 text-sm text-brand-muted">
         {tReplace(t.offerCount, { n: offers.length })}
       </p>
 
@@ -158,26 +160,19 @@ export function OffersExplorer({
           <OfferCard offer={featured} layout="featured" />
         </div>
       ) : (
-        <p className="py-16 text-center text-brand-deep/60">
+        <p className="py-16 text-center text-brand-muted">
           {locale === "en" ? "No matching deals." : "目前沒有符合的優惠。"}
         </p>
       )}
 
-      <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
+      <div>
         {rest.map((offer, index) => (
-          <OfferCard
-            key={offer.id}
-            offer={offer}
-            layout={
-              offer.sourceType === "admin_curated"
-                ? index % 2 === 0
-                  ? "magazine"
-                  : "compact"
-                : index % 3 === 0
-                  ? "magazine"
-                  : "compact"
-            }
-          />
+          <div key={offer.id} className={index % 5 === 0 ? "py-6" : ""}>
+            <OfferCard
+              offer={offer}
+              layout={index % 5 === 0 ? "featured" : "horizontal"}
+            />
+          </div>
         ))}
       </div>
     </div>

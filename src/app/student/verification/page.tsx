@@ -1,48 +1,51 @@
-"use client";
+import { VerificationPanel } from "@/components/student/VerificationPanel";
+import { DUAL_TAIPEI_REGIONS } from "@/lib/data/universities";
+import { loadStudentIdentity } from "@/lib/student-identity";
+import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
 
-import { Button } from "@/components/ui/Button";
-import { universities } from "@/data/mock";
-import { useLocale } from "@/lib/i18n/LocaleProvider";
+export default async function StudentVerificationPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login?next=/student/verification");
 
-export default function StudentVerificationPage() {
-  const { locale } = useLocale();
-  const en = locale === "en";
+  const [identity, { data: schools }] = await Promise.all([
+    loadStudentIdentity(user.id),
+    supabase
+      .from("universities")
+      .select("id, name_zh, name_en")
+      .eq("is_active", true)
+      .in("region", [...DUAL_TAIPEI_REGIONS])
+      .order("name_zh"),
+  ]);
+
+  let proofUrl = "";
+  if (identity?.latest?.documentPath) {
+    const signed = await supabase.storage
+      .from("submission-proofs")
+      .createSignedUrl(identity.latest.documentPath, 3600);
+    proofUrl = signed.data?.signedUrl ?? "";
+  }
 
   return (
-    <div className="max-w-lg">
-      <h1 className="font-serif text-3xl text-brand-deep">
-        {en ? "Student verification" : "學生身分驗證"}
-      </h1>
-      <p className="mt-3 text-sm leading-7 text-brand-deep/65">
-        {en
-          ? "Upload a student ID or enrollment proof. Status can be unverified, pending, verified, or rejected. Only verified students can claim partner coupons."
-          : "請上傳學生證或在學證明。狀態包含：未驗證、待審核、已驗證、審核未通過。僅已驗證學生可領券。"}
-      </p>
-      <div className="mt-6 border border-brand-apricot/40 bg-brand-peach/40 px-4 py-3 text-sm text-brand-deep">
-        {en ? "Current status: pending (sample)" : "目前狀態：待審核（範例資料）"}
-      </div>
-      <form className="mt-8 space-y-4">
-        <label className="block text-sm">
-          {en ? "School" : "學校"}
-          <select className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5">
-            {universities.map((u) => (
-              <option key={u.id}>{en ? u.nameEn : u.nameZh}</option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm">
-          {en ? "Department / year" : "科系／年級"}
-          <input className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5" />
-        </label>
-        <label className="block text-sm">
-          {en ? "Document" : "證明文件"}
-          <input
-            type="file"
-            className="mt-1.5 block w-full text-sm text-brand-deep/70"
-          />
-        </label>
-        <Button type="submit">{en ? "Submit for review" : "提交審核"}</Button>
-      </form>
-    </div>
+    <VerificationPanel
+      status={identity?.status ?? "unverified"}
+      awaitingSync={Boolean(identity?.awaitingSync)}
+      canClaim={Boolean(identity?.canClaim)}
+      reviewNote={identity?.latest?.reviewNote ?? ""}
+      submittedAt={identity?.latest?.createdAt ?? ""}
+      proofUrl={proofUrl}
+      universityId={identity?.latest?.universityId || identity?.universityId || ""}
+      schools={(schools ?? []).map((school) => ({
+        id: school.id,
+        nameZh: school.name_zh,
+        nameEn: school.name_en,
+      }))}
+      studentIdNumber={identity?.latest?.studentIdNumber ?? ""}
+      note={identity?.latest?.note ?? ""}
+      hasDocument={Boolean(identity?.latest?.documentPath)}
+    />
   );
 }

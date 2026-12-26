@@ -25,31 +25,33 @@ export default async function MerchantDetailPage({ params }: MerchantPageProps) 
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
-      <p className="text-sm text-brand-deep/55">
-        <Link href="/merchants" className="hover:text-brand-teal">
+      <p className="text-sm text-brand-muted">
+        <Link href="/merchants" className="font-semibold text-brand-teal hover:underline">
           合作商家
         </Link>
         {" / "}
         {merchant.nameZh}
       </p>
-      <h1 className="mt-4 font-serif text-4xl text-brand-deep">{merchant.nameZh}</h1>
-      <p className="mt-2 text-brand-teal">{merchant.city}</p>
-      <p className="mt-4 max-w-2xl text-base leading-7 text-brand-deep/70">
-        {merchant.descriptionZh || merchant.shortDescriptionZh}
-      </p>
-      {merchant.address ? (
-        <p className="mt-3 text-sm text-brand-deep/55">{merchant.address}</p>
-      ) : null}
+      <div className="mt-6">
+        <p className="page-chip bg-brand-butter/60 text-brand-deep">{merchant.city}</p>
+        <h1 className="magazine-title mt-3 text-4xl">{merchant.nameZh}</h1>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-brand-muted">
+          {merchant.descriptionZh || merchant.shortDescriptionZh}
+        </p>
+        {merchant.address ? (
+          <p className="mt-3 text-sm font-semibold text-brand-teal">{merchant.address}</p>
+        ) : null}
+      </div>
 
       <h2 className="mt-12 font-serif text-2xl text-brand-deep">進行中優惠</h2>
       {offers.length ? (
-        <div className="mt-6 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <div className="magazine-masonry mt-6">
           {offers.map((offer) => (
             <OfferCard key={offer.id} offer={offer} layout="compact" />
           ))}
         </div>
       ) : (
-        <p className="mt-6 text-brand-deep/60">目前沒有進行中的合作優惠。</p>
+        <p className="mt-6 py-8 text-center text-brand-muted">目前沒有進行中的合作優惠。</p>
       )}
     </div>
   );

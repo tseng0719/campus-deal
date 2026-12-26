@@ -9,7 +9,6 @@ import { localizeCategoryName, localizeOffer } from "@/lib/i18n/localize";
 import { formatOfferPeriod } from "@/lib/offers/labels";
 import type { Offer } from "@/lib/types";
 import { daysUntil, formatDate } from "@/lib/utils";
-import { cn } from "@/lib/utils";
 import { tReplace } from "@/lib/i18n/dictionary";
 
 type OfferCardProps = {
@@ -39,32 +38,37 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
     return (
       <Link
         href={`/offers/${offer.slug}`}
-        className="group grid overflow-hidden border-y border-brand-deep/10 md:grid-cols-[1.15fr_0.85fr]"
+        className="group grid items-center gap-6 md:grid-cols-[1.05fr_0.95fr]"
       >
-        <OfferVisual offer={offer} large className="min-h-[18rem]" />
-        <div className="flex flex-col justify-between bg-brand-cream px-6 py-7 md:px-8">
-          <div>
-            <OfferBadges offer={offer} className="mb-3" />
-            <p className="text-sm text-brand-teal">
-              <span className="whitespace-nowrap">{categoryName}</span>
-              {" · "}
-              <span className="whitespace-nowrap">{brand}</span>
-            </p>
-            <h3 className="mt-3 font-serif text-2xl leading-snug text-brand-deep transition-colors group-hover:text-brand-teal md:text-3xl">
-              {localized.title}
-            </h3>
-            <p className="mt-4 text-base leading-7 text-brand-deep/70">
-              {localized.summary}
-            </p>
-          </div>
-          <div className="mt-8 flex items-end justify-between gap-4 border-t border-brand-deep/10 pt-4 text-base text-brand-deep/65">
-            <span>{period}</span>
+        <OfferVisual
+          offer={offer}
+          large
+          shape="organic-blob"
+          className="aspect-[5/4] min-h-[16rem] md:min-h-[20rem]"
+        />
+        <div className="flex flex-col justify-center">
+          <OfferBadges offer={offer} className="mb-3" />
+          <p className="text-sm text-brand-teal">
+            <span className="whitespace-nowrap">{categoryName}</span>
+            {" · "}
+            <span className="whitespace-nowrap">{brand}</span>
+          </p>
+          <h3 className="mt-2 font-wenkai text-3xl leading-snug text-brand-deep group-hover:text-brand-teal md:text-4xl">
+            {localized.title}
+          </h3>
+          <p className="mt-3 text-base leading-7 text-brand-muted">
+            {localized.summary}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <span className="rounded-full bg-brand-butter/80 px-4 py-1.5 text-sm text-brand-deep">
+              {localized.discountLabel}
+            </span>
             {remaining !== null ? (
-              <span className="text-brand-coral">
+              <span className="text-sm text-brand-muted">
                 {tReplace(t.remainingDays, { n: remaining })}
               </span>
             ) : (
-              <span>{t.accordingToOfficial}</span>
+              <span className="text-sm text-brand-muted">{period}</span>
             )}
           </div>
         </div>
@@ -76,42 +80,19 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
     return (
       <Link
         href={`/offers/${offer.slug}`}
-        className="group grid grid-cols-[7.5rem_1fr] gap-4 border-b border-brand-deep/10 py-5 md:grid-cols-[10rem_1fr] md:gap-6"
+        className="group grid grid-cols-[6.5rem_1fr] items-center gap-4 border-b border-brand-deep/8 py-4 md:grid-cols-[7.5rem_1fr]"
       >
-        <OfferVisual offer={offer} className="min-h-[7.5rem]" />
-        <div className="flex flex-col justify-center">
-          <OfferBadges offer={offer} className="mb-2" />
-          <p className="whitespace-nowrap text-sm text-brand-teal">{brand}</p>
-          <h3 className="mt-1 font-serif text-xl leading-snug text-brand-deep group-hover:text-brand-teal">
+        <OfferVisual offer={offer} shape="rounded-full" className="aspect-square" />
+        <div>
+          <p className="text-sm text-brand-teal">{brand}</p>
+          <h3 className="mt-1 font-wenkai text-xl leading-snug text-brand-deep group-hover:text-brand-teal">
             {localized.title}
           </h3>
-          <p className="mt-2 line-clamp-2 text-base leading-6 text-brand-deep/65">
+          <p className="mt-1 line-clamp-2 text-sm leading-6 text-brand-muted">
             {localized.summary}
           </p>
-          <p className="mt-3 text-sm text-brand-deep/50">
-            {localized.discountLabel} · {period}
-          </p>
-        </div>
-      </Link>
-    );
-  }
-
-  if (variant === "magazine") {
-    return (
-      <Link href={`/offers/${offer.slug}`} className="group flex h-full flex-col">
-        <OfferVisual offer={offer} className="aspect-[4/5] min-h-[16rem]" />
-        <div className="mt-4 space-y-2">
-          <OfferBadges offer={offer} />
-          <p className="text-sm text-brand-apricot">
-            <span className="whitespace-nowrap">{categoryName}</span>
-            {" · "}
-            <span className="whitespace-nowrap">{brand}</span>
-          </p>
-          <h3 className="font-serif text-xl leading-snug text-brand-deep group-hover:text-brand-teal md:text-2xl">
-            {localized.title}
-          </h3>
-          <p className="text-base leading-7 text-brand-deep/65">
-            {localized.summary}
+          <p className="mt-2 inline-flex rounded-full bg-brand-sage/25 px-3 py-1 text-sm text-brand-deep">
+            {localized.discountLabel}
           </p>
         </div>
       </Link>
@@ -119,32 +100,35 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
   }
 
   return (
-    <Link
-      href={`/offers/${offer.slug}`}
-      className={cn("group block border-t border-brand-deep/15 pt-4")}
-    >
-      <OfferBadges offer={offer} className="mb-2" />
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="whitespace-nowrap text-sm text-brand-teal">{brand}</p>
-          <h3 className="mt-1 font-serif text-lg leading-snug text-brand-deep group-hover:text-brand-teal">
-            {localized.title}
-          </h3>
-        </div>
-        <span className="max-w-[9rem] shrink-0 bg-brand-butter/70 px-2 py-1 text-center text-sm leading-snug text-brand-deep">
-          {localized.discountLabel}
-        </span>
-      </div>
-      <p className="mt-2 line-clamp-2 text-base leading-6 text-brand-deep/65">
-        {localized.summary}
-      </p>
-      {offer.endsAt ? (
-        <p className="mt-2 text-sm text-brand-deep/45">
-          {locale === "en" ? "Until" : "至"} {formatDate(offer.endsAt)}
+    <Link href={`/offers/${offer.slug}`} className="group flex h-full flex-col">
+      <OfferVisual
+        offer={offer}
+        className="aspect-[5/4] min-h-[10rem]"
+      />
+      <div className="flex flex-1 flex-col pt-4">
+        <OfferBadges offer={offer} />
+        <p className="mt-3 text-sm text-brand-coral">
+          <span className="whitespace-nowrap">{categoryName}</span>
+          {" · "}
+          <span className="whitespace-nowrap">{brand}</span>
         </p>
-      ) : (
-        <p className="mt-2 text-sm text-brand-deep/45">{t.periodByOfficial}</p>
-      )}
+        <h3 className="mt-1 font-wenkai text-xl leading-snug text-brand-deep group-hover:text-brand-teal">
+          {localized.title}
+        </h3>
+        <p className="mt-2 line-clamp-2 text-sm leading-6 text-brand-muted">
+          {localized.summary}
+        </p>
+        <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+          <span className="rounded-full bg-brand-butter/75 px-3 py-1 text-sm text-brand-deep">
+            {localized.discountLabel}
+          </span>
+          <span className="text-xs text-brand-muted">
+            {offer.endsAt
+              ? `${locale === "en" ? "Until" : "至"} ${formatDate(offer.endsAt)}`
+              : t.periodByOfficial}
+          </span>
+        </div>
+      </div>
     </Link>
   );
 }

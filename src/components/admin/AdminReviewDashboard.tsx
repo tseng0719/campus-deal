@@ -33,7 +33,12 @@ export function AdminReviewDashboard({
 
   return (
     <div>
-      <h1 className="font-serif text-3xl text-brand-deep">{en ? "Submission review" : "投稿審核"}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="font-serif text-3xl text-brand-deep">{en ? "Submission review" : "投稿審核"}</h1>
+        <Link href="/admin/export?kind=submissions" className="border border-brand-deep/25 px-3 py-2 text-sm text-brand-deep">
+          {en ? "Export CSV" : "匯出 CSV"}
+        </Link>
+      </div>
       <dl className="mt-6 grid grid-cols-2 gap-4 text-sm sm:grid-cols-5">
         <div><dt className="text-brand-deep/50">{en ? "Pending" : "待審核"}</dt><dd className="font-serif text-2xl">{counts.pending ?? 0}</dd></div>
         <div><dt className="text-brand-deep/50">{en ? "Approved" : "已通過"}</dt><dd className="font-serif text-2xl">{counts.approved ?? 0}</dd></div>
@@ -42,7 +47,7 @@ export function AdminReviewDashboard({
         <div><dt className="text-brand-deep/50">{en ? "Open reports" : "待處理回報"}</dt><dd className="font-serif text-2xl">{openReports}</dd></div>
       </dl>
       <form className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap" method="get">
-        <select name="status" defaultValue={filters.status ?? ""} className="border border-brand-deep/15 bg-brand-cream px-3 py-2 text-sm">
+        <select name="status" defaultValue={filters.status ?? ""} className="field-input field-inline text-sm">
           <option value="">{en ? "All statuses" : "所有狀態"}</option>
           {Object.keys(statusLabel).map((status) => (
             <option key={status} value={status}>{label(status)}</option>
@@ -50,12 +55,12 @@ export function AdminReviewDashboard({
         </select>
         {schoolLocked ? null : (
           <>
-            <select name="scope" defaultValue={filters.scope ?? ""} className="border border-brand-deep/15 bg-brand-cream px-3 py-2 text-sm">
+            <select name="scope" defaultValue={filters.scope ?? ""} className="field-input field-inline text-sm">
               <option value="">{en ? "All types" : "所有類型"}</option>
               <option value="nationwide">{en ? "Nationwide" : "全台優惠"}</option>
               <option value="campus">{en ? "Campus" : "校園資源"}</option>
             </select>
-            <select name="school" defaultValue={filters.school ?? ""} className="border border-brand-deep/15 bg-brand-cream px-3 py-2 text-sm">
+            <select name="school" defaultValue={filters.school ?? ""} className="field-input field-inline text-sm">
               <option value="">{en ? "All schools" : "所有學校"}</option>
               {schools.map((school) => (
                 <option key={school.id} value={school.id}>{school.name}</option>
@@ -63,14 +68,14 @@ export function AdminReviewDashboard({
             </select>
           </>
         )}
-        <select name="category" defaultValue={filters.category ?? ""} className="border border-brand-deep/15 bg-brand-cream px-3 py-2 text-sm">
+        <select name="category" defaultValue={filters.category ?? ""} className="field-input field-inline text-sm">
           <option value="">{en ? "All categories" : "所有分類"}</option>
           {categories.map((category) => (
             <option key={category.id} value={category.id}>{category.name}</option>
           ))}
         </select>
-        <input name="from" type="date" defaultValue={filters.from ?? ""} className="border border-brand-deep/15 bg-brand-cream px-3 py-2 text-sm" />
-        <button className="text-sm text-brand-teal">{en ? "Filter" : "篩選"}</button>
+        <input name="from" type="date" defaultValue={filters.from ?? ""} className="field-input field-inline text-sm" />
+        <button className="bg-brand-deep px-4 py-2 text-sm font-semibold text-brand-cream">{en ? "Filter" : "篩選"}</button>
       </form>
       <div className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-sm">

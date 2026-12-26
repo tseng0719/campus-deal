@@ -24,7 +24,7 @@ export default function EditOfferDemoPage() {
             defaultValue={
               en ? "Weekday pour-over latte, 2nd cup half off" : "平日手沖拿鐵第二杯半價"
             }
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
+            className="field-input"
           />
         </label>
         <label className="block text-sm">
@@ -32,7 +32,7 @@ export default function EditOfferDemoPage() {
           <input
             type="number"
             defaultValue={300}
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
+            className="field-input"
           />
         </label>
         <Button type="submit">{en ? "Update and resubmit" : "更新並送審"}</Button>

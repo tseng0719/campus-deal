@@ -42,6 +42,23 @@ function mapUniversity(row: DbUniversity): University {
   };
 }
 
+export async function fetchCampusMapUniversities(): Promise<University[]> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("universities")
+      .select(
+        "id, name_zh, name_en, city, region, school_type, email_domain, slug, area_label_zh, area_label_en, is_active, explore_open",
+      )
+      .eq("is_active", true)
+      .order("name_zh");
+    if (error || !data) return [];
+    return data.map((row) => mapUniversity(row as DbUniversity));
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchUniversities(filters?: {
   q?: string;
   region?: string;

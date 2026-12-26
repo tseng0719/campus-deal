@@ -25,14 +25,14 @@ export default async function AdminBrandsPage() {
             <input
               name="name_zh"
               required
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
+              className="field-input"
             />
           </label>
           <label className="block text-sm">
             品牌名稱（英）
             <input
               name="name_en"
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
+              className="field-input"
             />
           </label>
           <label className="block text-sm">
@@ -40,14 +40,14 @@ export default async function AdminBrandsPage() {
             <input
               name="slug"
               required
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
+              className="field-input"
             />
           </label>
           <label className="block text-sm">
             官方網站
             <input
               name="website_url"
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
+              className="field-input"
             />
           </label>
         </div>
@@ -57,7 +57,7 @@ export default async function AdminBrandsPage() {
           <textarea
             name="short_description"
             rows={3}
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
+            className="field-input"
           />
         </label>
         <label className="inline-flex items-center gap-2 text-sm">

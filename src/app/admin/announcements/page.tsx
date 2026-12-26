@@ -15,11 +15,11 @@ export default function AdminAnnouncementsPage() {
       <form className="mt-8 space-y-4">
         <label className="block text-sm">
           {en ? "Title" : "標題"}
-          <input className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5" />
+          <input className="field-input" />
         </label>
         <label className="block text-sm">
           {en ? "Body" : "內容"}
-          <textarea rows={5} className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5" />
+          <textarea rows={5} className="field-input" />
         </label>
         <Button type="submit">{en ? "Publish" : "發布公告"}</Button>
       </form>

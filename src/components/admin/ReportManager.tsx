@@ -45,8 +45,8 @@ export function ReportManager({ reports }: { reports: ManagedReport[] }) {
             >
               <input type="hidden" name="kind" value={report.kind} />
               <input type="hidden" name="id" value={report.id} />
-              <input name="source_url" type="url" placeholder={en ? "Updated official URL" : "更新後的官方網址"} className="border border-brand-deep/15 bg-brand-cream px-3 py-2" />
-              <textarea name="note" rows={2} placeholder={en ? "Resolution note" : "處理結果"} className="border border-brand-deep/15 bg-brand-cream px-3 py-2" />
+              <input name="source_url" type="url" placeholder={en ? "Updated official URL" : "更新後的官方網址"} className="field-input mt-0" />
+              <textarea name="note" rows={2} placeholder={en ? "Resolution note" : "處理結果"} className="field-input mt-0" />
               <label className="flex items-center gap-2">
                 <input name="unpublish" type="checkbox" />
                 {en ? "Unpublish this record" : "下架這則資料"}

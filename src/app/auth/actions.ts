@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { portalPathForRole, safeNextPath } from "@/lib/auth-profile";
+import { updateOwnProfile } from "@/lib/student-status-write";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
@@ -14,6 +16,7 @@ export async function signIn(
 ): Promise<AuthState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const nextPath = safeNextPath(String(formData.get("next") ?? ""));
 
   if (!email || !password) {
     return { error: "請輸入電子郵件與密碼" };
@@ -38,9 +41,15 @@ export async function signIn(
     .eq("id", user.id)
     .maybeSingle();
 
-  if (profile?.role === "admin") redirect("/admin");
-  if (profile?.role === "merchant") redirect("/merchant");
-  redirect("/student");
+  if (nextPath) {
+    if (nextPath.startsWith("/admin") && profile?.role !== "admin") redirect("/student");
+    if (nextPath.startsWith("/merchant") && profile?.role !== "merchant" && profile?.role !== "admin") {
+      redirect("/student");
+    }
+    redirect(nextPath);
+  }
+
+  redirect(portalPathForRole(profile?.role));
 }
 
 export async function signUpStudent(
@@ -72,10 +81,11 @@ export async function signUpStudent(
   if (error) return { error: error.message };
 
   if (data.user && universityId) {
-    await supabase
-      .from("profiles")
-      .update({ university_id: universityId })
-      .eq("id", data.user.id);
+    await updateOwnProfile(
+      data.user.id,
+      { university_id: universityId },
+      supabase.from("profiles").update({ university_id: universityId }).eq("id", data.user.id).select("id").maybeSingle(),
+    );
   }
 
   return {

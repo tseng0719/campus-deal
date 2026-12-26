@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Noto_Sans_TC, Noto_Serif_TC } from "next/font/google";
+import { AuthMenu } from "@/components/layout/AuthMenu";
 import { SiteShell } from "@/components/layout/SiteShell";
 import "./globals.css";
 
@@ -40,7 +41,7 @@ export default function RootLayout({
       <body
         className={`${notoSans.variable} ${notoSerif.variable} ${displaySerif.variable} flex min-h-full flex-col antialiased`}
       >
-        <SiteShell>{children}</SiteShell>
+        <SiteShell auth={<AuthMenu />}>{children}</SiteShell>
       </body>
     </html>
   );

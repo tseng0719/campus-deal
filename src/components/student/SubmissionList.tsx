@@ -26,20 +26,23 @@ export function SubmissionList({
       <p className="mt-2 text-sm text-brand-deep/60">
         {en ? "Only you can see submissions that are not approved." : "尚未通過的投稿只有你自己看得到。"}
       </p>
-      <ul className="mt-8">
+      <ul className="mt-8 space-y-3">
         {rows.map((row) => (
-          <li key={row.id} className="border-t border-brand-deep/15 py-4">
+          <li key={row.id} className="border-b border-brand-deep/8 py-4">
             <Link href={`/student/submissions/${row.id}`} className="font-serif text-lg hover:text-brand-teal">
               {row.name}
             </Link>
-            <p className="mt-1 text-sm text-brand-deep/55">
-              {row.createdAt} · {en ? labels[row.status]?.en : labels[row.status]?.zh || row.status}
+            <p className="mt-2 text-sm text-brand-muted">
+              {row.createdAt}
+              <span className="page-chip ml-2 bg-brand-mint text-brand-deep">
+                {en ? labels[row.status]?.en : labels[row.status]?.zh || row.status}
+              </span>
             </p>
-            {row.note ? <p className="mt-1 text-sm text-brand-deep/70">{row.note}</p> : null}
+            {row.note ? <p className="mt-1 text-sm text-brand-ink">{row.note}</p> : null}
           </li>
         ))}
         {!rows.length ? (
-          <li className="pt-6 text-sm text-brand-deep/60">{en ? "No submissions yet." : "還沒有投稿。"}</li>
+          <li className="py-8 text-center text-sm text-brand-muted">{en ? "No submissions yet." : "還沒有投稿。"}</li>
         ) : null}
       </ul>
     </div>

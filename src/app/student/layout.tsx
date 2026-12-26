@@ -19,6 +19,7 @@ export default function StudentLayout({
     { href: "/student/share", label: en ? "Share a benefit" : "分享福利" },
     { href: "/student/submissions", label: en ? "My submissions" : "我的投稿" },
     { href: "/student/reports", label: en ? "My reports" : "我的回報" },
+    { href: "/student/verification", label: en ? "Student ID" : "學生驗證" },
     { href: "/student/coupons", label: en ? "My coupons" : "我的優惠券" },
     { href: "/student/notifications", label: en ? "Notifications" : "通知" },
   ];

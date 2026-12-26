@@ -27,11 +27,11 @@ export function ReviewForm({
       <input type="hidden" name="id" value={id} />
       <label>
         {en ? "Review note" : "審核說明"}
-        <textarea name="note" rows={3} className="mt-1 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2" />
+        <textarea name="note" rows={3} className="field-input mt-1" />
       </label>
       <label>
         {en ? "Update an existing campus record" : "改為更新既有校園資料"}
-        <select name="merge_item_id" className="mt-1 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2">
+        <select name="merge_item_id" className="field-input mt-1">
           <option value="">{en ? "Create a new campus record" : "建立新的校園資料"}</option>
           {items.map((item) => (
             <option key={item.id} value={item.id}>{item.label}</option>
@@ -40,7 +40,7 @@ export function ReviewForm({
       </label>
       <label>
         {en ? "Update an existing nationwide offer" : "改為更新既有全台優惠"}
-        <select name="merge_offer_id" className="mt-1 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2">
+        <select name="merge_offer_id" className="field-input mt-1">
           <option value="">{en ? "Create a new nationwide offer" : "建立新的全台優惠"}</option>
           {offers.map((item) => (
             <option key={item.id} value={item.id}>{item.label}</option>

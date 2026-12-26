@@ -7,12 +7,13 @@ import {
   updateStudentPassword,
   updateStudentProfile,
 } from "@/app/student/member-actions";
+import Link from "next/link";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { studentFacingHint, studentFacingLabel, type StudentStatus } from "@/lib/student-status";
 
 type School = { id: string; nameZh: string; nameEn: string };
 
-const field =
-  "mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5 text-sm";
+const field = "field-input text-sm";
 
 export function ProfileEditor({
   email,
@@ -23,6 +24,8 @@ export function ProfileEditor({
   lineLinked = false,
   lineLoginEnabled = false,
   lineFlash,
+  studentStatus = "unverified",
+  awaitingSync = false,
 }: {
   email: string;
   displayName: string;
@@ -32,6 +35,8 @@ export function ProfileEditor({
   lineLinked?: boolean;
   lineLoginEnabled?: boolean;
   lineFlash?: string;
+  studentStatus?: StudentStatus;
+  awaitingSync?: boolean;
 }) {
   const { locale } = useLocale();
   const en = locale === "en";
@@ -63,6 +68,16 @@ export function ProfileEditor({
           ? "Your school is a personal preference. It does not verify student status."
           : "選擇的學校只用來個人化內容，不代表學生身分已經驗證。"}
       </p>
+      <div className={`${studentStatus === "verified" && !awaitingSync ? "status-banner-ok" : ""} status-banner mt-6 text-sm`}>
+        <p>
+          {en ? "Student status: " : "學生身分："}
+          {studentFacingLabel(studentStatus, locale, awaitingSync)}
+        </p>
+        <p className="mt-1 text-brand-deep/70">{studentFacingHint(studentStatus, locale, awaitingSync)}</p>
+        <Link href="/student/verification" className="mt-2 inline-block text-brand-teal">
+          {en ? "Student verification →" : "學生驗證 →"}
+        </Link>
+      </div>
       <form
         className="mt-8 space-y-4"
         action={async (formData) => {

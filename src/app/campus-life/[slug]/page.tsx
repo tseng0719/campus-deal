@@ -82,8 +82,9 @@ export default async function CampusHubPage({
 
   if (!university.exploreOpen) {
     return (
-      <div className="mx-auto max-w-[1080px] px-4 py-20 text-center md:px-6">
-        <p className="eyebrow text-brand-teal">COMING SOON</p>
+      <div className="mx-auto max-w-[1080px] px-4 py-20 md:px-6">
+        <div className="px-6 py-12 text-center">
+        <p className="page-chip bg-brand-butter text-brand-deep">COMING SOON</p>
         <h1 className="mt-3 font-serif text-4xl text-brand-ink">
           {university.nameZh}
         </h1>
@@ -92,10 +93,11 @@ export default async function CampusHubPage({
         </p>
         <Link
           href="/campus-life"
-          className="mt-8 inline-flex bg-brand-deep px-5 py-3 text-brand-cream"
+          className="mt-8 inline-flex rounded-full bg-brand-deep px-5 py-3 text-brand-cream"
         >
           回到校園優惠
         </Link>
+        </div>
       </div>
     );
   }

@@ -52,7 +52,7 @@ export function CampusDealList({
   }, [items, q, filter]);
 
   return (
-    <div className="border-2 border-brand-deep/15 bg-brand-cream">
+    <div className="border border-brand-deep/15 bg-brand-cream">
       <div className="space-y-3 border-b-2 border-brand-deep/10 p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-serif text-lg text-brand-ink">
@@ -71,7 +71,7 @@ export function CampusDealList({
           onChange={(e) => setQ(e.target.value)}
           placeholder="搜尋標題或分類"
           aria-label="搜尋優惠"
-          className="w-full border-2 border-brand-deep/20 bg-white px-3 py-2 text-sm outline-none focus:border-brand-deep"
+          className="w-full border border-brand-deep/20 bg-white px-3 py-2 text-sm outline-none focus:border-brand-deep"
         />
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="狀態篩選">
           {tabs.map((tab) => (

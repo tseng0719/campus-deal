@@ -52,6 +52,33 @@
 - 輔大 Hero 貼紙元素：`public/campus/fju/stickers/*` ← 使用者提供之文青日系插畫素材（雙角色、學生證、優惠券、拉麵、珍奶、冰淇淋、菠蘿麵包、書本等），僅用於輔大校園優惠頁面視覺，不另作素材再配布
 - 周邊店家條目若借用校園環境圖，文案已註明「非店家官方照片／非平台合作商家」
 
+## 雙北各校校園實景照片（Wikimedia Commons）
+
+- 路徑：`public/campus/schools/{slug}/`
+- 用途：非輔大校園優惠條目封面（圖書館／運動／宿舍優先用對應館舍照，其餘用校園照）
+- 來源：Wikimedia Commons 各檔案頁；授權以各檔案頁為準（多為 CC）
+- 尚無合適 Commons 校園照的學校（德明、宏國德霖、景文、聖約翰）維持分類插畫封面
+
+## 合作商家優惠實景照片（Wikimedia Commons）
+
+- 路徑：`public/offers/merchant/`
+- 用途：合作商家優惠封面。示範店家沒有實店照片，畫面依優惠內容使用真實餐飲／生活照片，不是該店官方照片。
+- 官方精選優惠仍使用分類插畫。
+- `pearl-milk-tea.jpg` ← [Classic bubble tea.jpg](https://commons.wikimedia.org/wiki/File:Classic_bubble_tea.jpg)，Oqmilteashop，CC BY-SA 3.0
+- `danbing-set.jpg` ← [20250220 185554 Danbing and Soy milk.jpg](https://commons.wikimedia.org/wiki/File:20250220_185554_Danbing_and_Soy_milk.jpg)，Saimmx，CC0；裁切畫面以蛋餅盤為主
+- `latte.jpg` ← [Caffe Latte at Pulse Cafe.jpg](https://commons.wikimedia.org/wiki/File:Caffe_Latte_at_Pulse_Cafe.jpg)，B adger1，CC0
+- `tote-bag.jpg` ← [Hakka-style floral print fabric tote bag.jpg](https://commons.wikimedia.org/wiki/File:Hakka-style_floral_print_fabric_tote_bag.jpg)，Mk2010，CC BY-SA 3.0
+- `cinema.jpg` ← [Cinema seats in blue.jpg](https://commons.wikimedia.org/wiki/File:Cinema_seats_in_blue.jpg)，Laura Billings，CC BY 2.0
+- `laptop.jpg` ← [Laptop on a desk.jpg](https://commons.wikimedia.org/wiki/File:Laptop_on_a_desk.jpg)，Radek Grzybowski / Unsplash，CC0
+- `youbike.jpg` ← [YouBike 2.0.jpg](https://commons.wikimedia.org/wiki/File:YouBike_2.0.jpg)，Andy Sou，CC BY-SA 4.0
+- `laundry.png` ← [Laundry room in apartment building.png](https://commons.wikimedia.org/wiki/File:Laundry_room_in_apartment_building.png)，Eden Aviv，CC0
+
+## 校園優惠地圖
+
+- 行政區圖資：內政部國土測繪中心「直轄市、縣市界線」（政府資料開放授權條款－第1版），經 https://geo.maderaojen.me/ 轉為 GeoJSON。資料集說明：https://data.gov.tw/dataset/7442
+- 執行用檔：`public/geo/tw-counties.geojson`（原始圖資）、`public/geo/tw-counties.json`（簡化後供地圖繪製）
+- 裝飾與地標：`public/campus-map-assets/`，來自使用者提供的 Campus Deal 校園地圖素材包；台灣手繪總覽僅作參考，不作地理底圖
+
 ## 輔大探索文字來源（查證日 2026-12-06）
 
 - 耶穌會使命特色發展室官網：https://jmomission.fju.edu.tw/

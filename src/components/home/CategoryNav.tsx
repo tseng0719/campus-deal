@@ -5,70 +5,36 @@ import Link from "next/link";
 import { categories } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeCategoryName } from "@/lib/i18n/localize";
-import { illustrationForCategorySlug } from "@/lib/illustrations";
-
-const categoryDescEn: Record<string, string> = {
-  food: "Coffee, bites, and nearby restaurants",
-  fashion: "Outfits, accessories, and daily picks",
-  leisure: "Movies, exhibitions, and weekends",
-  tech: "Software, devices, and study tools",
-  travel: "Transit, trips, and short getaways",
-  life: "Laundry, beauty, and daily services",
-  learning: "Dev tools, education software, and learning resources",
-};
+import { iconForCategorySlug } from "@/lib/illustrations";
 
 export function CategoryNav() {
   const { locale, t } = useLocale();
 
   return (
-    <section className="bg-brand-deep text-brand-cream">
-      <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
-        <div className="mb-8 flex items-end justify-between gap-4">
-          <div>
-            <p className="eyebrow text-brand-butter">CATEGORIES</p>
-            <h2 className="mt-2 font-serif text-3xl text-white md:text-4xl">
-              {t.categories}
-            </h2>
-          </div>
-          <Link
-            href="/offers"
-            className="shrink-0 whitespace-nowrap border border-brand-butter px-3 py-1.5 text-base text-brand-butter transition-colors hover:bg-brand-butter hover:text-brand-deep"
-          >
-            {t.allOffers}
-          </Link>
+    <section className="bg-brand-cream">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 pb-12 pt-10 md:flex-row md:items-center md:gap-10 md:px-6 md:pb-16 md:pt-12">
+        <div className="shrink-0">
+          <h2 className="magazine-title text-3xl">{t.exploreOffers}</h2>
+          <span className="magazine-underline" />
         </div>
-
-        <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
-          {categories.map((category, index) => (
+        <div className="flex min-w-0 flex-1 gap-5 overflow-x-auto pb-2 md:justify-between md:overflow-visible">
+          {categories.map((category) => (
             <Link
               key={category.id}
               href={`/offers?category=${category.slug}`}
-              className="group text-center"
+              className="group flex w-[5.4rem] shrink-0 flex-col items-center text-center md:w-auto"
             >
-              <div
-                className={`relative mx-auto mb-3 aspect-[4/3] w-full overflow-hidden ${
-                  index % 3 === 0
-                    ? "bg-brand-coral/30"
-                    : index % 3 === 1
-                      ? "bg-brand-butter/25"
-                      : "bg-brand-teal/40"
-                }`}
-              >
+              <span className="relative mb-2 block h-[4.6rem] w-[4.6rem] md:h-20 md:w-20">
                 <Image
-                  src={illustrationForCategorySlug(category.slug)}
-                  alt={localizeCategoryName(category, locale)}
+                  src={iconForCategorySlug(category.slug)}
+                  alt=""
                   fill
-                  className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                  sizes="160px"
+                  className="object-contain transition-transform duration-300 group-hover:-translate-y-0.5"
+                  sizes="80px"
                 />
-              </div>
-              <p className="text-base text-white">
+              </span>
+              <p className="text-sm leading-5 text-brand-deep">
                 {localizeCategoryName(category, locale)}
-              </p>
-              <p className="mt-1 hidden text-sm leading-5 text-white/80 sm:line-clamp-2 sm:block">
-                {locale === "en"
-                  ? categoryDescEn[category.slug] ?? category.descriptionZh
-                  : category.descriptionZh}
               </p>
             </Link>
           ))}

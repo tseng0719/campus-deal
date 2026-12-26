@@ -1,6 +1,7 @@
 import { ProfileEditor } from "@/components/student/ProfileEditor";
 import { DUAL_TAIPEI_REGIONS } from "@/lib/data/universities";
 import { hasLineLogin } from "@/lib/line";
+import { loadStudentIdentity } from "@/lib/student-identity";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function StudentProfilePage({
@@ -37,6 +38,8 @@ export default async function StudentProfilePage({
     profile = fallback.data;
   }
 
+  const identity = user ? await loadStudentIdentity(user.id) : null;
+
   const { data: schools } = await supabase
     .from("universities")
     .select("id, name_zh, name_en")
@@ -58,6 +61,8 @@ export default async function StudentProfilePage({
       lineLinked={Boolean(profile?.line_user_id)}
       lineLoginEnabled={hasLineLogin()}
       lineFlash={line}
+      studentStatus={identity?.status ?? "unverified"}
+      awaitingSync={Boolean(identity?.awaitingSync)}
     />
   );
 }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { updateOwnProfile } from "@/lib/student-status-write";
 import { createClient } from "@/lib/supabase/server";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -65,8 +66,12 @@ export async function updateStudentProfile(formData: FormData) {
     university_id: universityId || null,
   };
   if (avatarUrl) patch.avatar_url = avatarUrl;
-  const { error: updateError } = await supabase.from("profiles").update(patch).eq("id", user.id);
-  if (updateError) return { error: updateError.message };
+  const saved = await updateOwnProfile(
+    user.id,
+    patch,
+    supabase.from("profiles").update(patch).eq("id", user.id).select("id").maybeSingle(),
+  );
+  if (saved.error) return { error: saved.error };
   revalidatePath("/student/profile");
   revalidatePath("/student");
   return { ok: true };

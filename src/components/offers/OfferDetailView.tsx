@@ -12,7 +12,25 @@ import { formatOfferPeriod } from "@/lib/offers/labels";
 import type { Offer } from "@/lib/types";
 import { claimProgress, formatDate } from "@/lib/utils";
 
-export function OfferDetailView({ offer, saved = false }: { offer: Offer; saved?: boolean }) {
+export function OfferDetailView({
+  offer,
+  saved = false,
+  signedIn = false,
+  existingCode = "",
+  studentStatus = "unverified",
+  canClaim = false,
+  studentRole = "",
+  awaitingSync = false,
+}: {
+  offer: Offer;
+  saved?: boolean;
+  signedIn?: boolean;
+  existingCode?: string;
+  studentStatus?: "unverified" | "pending" | "verified" | "rejected";
+  canClaim?: boolean;
+  studentRole?: string;
+  awaitingSync?: boolean;
+}) {
   const { locale, t } = useLocale();
   const localized = localizeOffer(offer, locale);
   const merchant = offer.merchantId ? getMerchant(offer.merchantId) : null;
@@ -31,44 +49,45 @@ export function OfferDetailView({ offer, saved = false }: { offer: Offer; saved?
       : claimProgress(offer.claimedCount, offer.claimLimit);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
-      <div className="mb-6 text-base text-brand-deep/55">
-        <Link href="/offers" className="hover:text-brand-teal">
+    <div className="mx-auto max-w-6xl px-4 py-10 md:px-6 md:py-14">
+      <div className="mb-6 text-base text-brand-muted">
+        <Link href="/offers" className="font-semibold text-brand-teal hover:underline">
           {t.exploreOffers}
         </Link>
         <span className="mx-2">/</span>
         <span>{localized.title}</span>
       </div>
 
-      <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
         <div>
-          <OfferVisual offer={offer} large className="min-h-[22rem]" />
-          <div className="mt-8 space-y-6">
+          <OfferVisual offer={offer} large shape="organic-blob" className="aspect-[5/4] min-h-[18rem]" />
+          <div className="space-y-6 pt-6">
             <div>
               <OfferBadges offer={offer} className="mb-3" />
-              <p className="text-sm tracking-[0.16em] text-brand-teal">
+              <p className="text-sm font-semibold tracking-[0.12em] text-brand-teal">
                 {categoryName} · {brand}
               </p>
-              <h1 className="mt-3 font-serif text-3xl text-brand-deep md:text-4xl">
+              <h1 className="magazine-title mt-3 text-3xl md:text-4xl">
                 {localized.title}
               </h1>
-              <p className="mt-4 text-lg leading-8 text-brand-deep/75">
+              <span className="magazine-underline" />
+              <p className="mt-4 text-lg leading-8 text-brand-muted">
                 {localized.description}
               </p>
             </div>
 
-            <dl className="grid gap-4 border-y border-brand-deep/10 py-6 text-base md:grid-cols-2">
-              <div>
-                <dt className="text-brand-deep/50">{t.eligibility}</dt>
-                <dd className="mt-1 text-brand-deep/80">{localized.eligibility}</dd>
+            <dl className="divide-y divide-brand-deep/8">
+              <div className="py-4">
+                <dt className="text-sm font-semibold text-brand-teal">{t.eligibility}</dt>
+                <dd className="mt-1 text-brand-ink">{localized.eligibility}</dd>
               </div>
-              <div>
-                <dt className="text-brand-deep/50">{t.howToRedeem}</dt>
-                <dd className="mt-1 text-brand-deep/80">{localized.howToUse}</dd>
+              <div className="py-4">
+                <dt className="text-sm font-semibold text-brand-coral">{t.howToRedeem}</dt>
+                <dd className="mt-1 text-brand-ink">{localized.howToUse}</dd>
               </div>
-              <div>
-                <dt className="text-brand-deep/50">{t.regionSchools}</dt>
-                <dd className="mt-1 text-brand-deep/80">
+              <div className="py-4">
+                <dt className="text-sm font-semibold text-brand-teal">{t.regionSchools}</dt>
+                <dd className="mt-1 text-brand-ink">
                   {localized.region}
                   {schools.length
                     ? ` · ${schools
@@ -79,21 +98,21 @@ export function OfferDetailView({ offer, saved = false }: { offer: Offer; saved?
                       : ""}
                 </dd>
               </div>
-              <div>
-                <dt className="text-brand-deep/50">{t.offerPeriod}</dt>
-                <dd className="mt-1 text-brand-deep/80">
+              <div className="py-4">
+                <dt className="text-sm font-semibold text-brand-deep">{t.offerPeriod}</dt>
+                <dd className="mt-1 text-brand-ink">
                   {formatOfferPeriod(offer.startsAt, offer.endsAt, locale)}
                 </dd>
               </div>
-              <div>
-                <dt className="text-brand-deep/50">{t.offerSource}</dt>
-                <dd className="mt-1 text-brand-deep/80">
+              <div className="py-4">
+                <dt className="text-sm font-semibold text-brand-teal">{t.offerSource}</dt>
+                <dd className="mt-1 text-brand-ink">
                   {curated ? t.sourceOfficial : t.sourcePartner}
                 </dd>
               </div>
-              <div>
-                <dt className="text-brand-deep/50">{t.lastVerified}</dt>
-                <dd className="mt-1 text-brand-deep/80">
+              <div className="py-4">
+                <dt className="text-sm font-semibold text-brand-teal">{t.lastVerified}</dt>
+                <dd className="mt-1 text-brand-ink">
                   {offer.lastVerifiedAt
                     ? formatDate(offer.lastVerifiedAt)
                     : curated
@@ -104,9 +123,9 @@ export function OfferDetailView({ offer, saved = false }: { offer: Offer; saved?
             </dl>
 
             {localized.terms.length ? (
-              <div>
+              <div className="border-l-2 border-brand-coral bg-brand-peach/25 p-4">
                 <h2 className="font-serif text-xl text-brand-deep">{t.notes}</h2>
-                <ul className="mt-4 space-y-2 text-base leading-7 text-brand-deep/70">
+                <ul className="mt-3 space-y-2 text-base leading-7 text-brand-ink">
                   {localized.terms.map((term) => (
                     <li key={term}>— {term}</li>
                   ))}
@@ -121,27 +140,37 @@ export function OfferDetailView({ offer, saved = false }: { offer: Offer; saved?
           </div>
         </div>
 
-        <aside className="h-fit border border-brand-deep/10 bg-[#F3EFE3] p-6 md:sticky md:top-24 md:p-8">
-          <p className="text-base text-brand-deep/60">{brand}</p>
-          <p className="mt-1 font-serif text-3xl text-brand-deep">
-            {localized.discountLabel}
-          </p>
-
-          <div className="mt-6">
-            <OfferCta offer={offer} />
+        <aside className="h-fit md:sticky md:top-24">
+          <div className="rounded-[2rem] bg-brand-butter/35 px-6 py-5 text-brand-deep">
+            <p className="text-sm font-medium">{brand}</p>
+            <p className="mt-1 font-wenkai text-3xl">
+              {localized.discountLabel}
+            </p>
+          </div>
+          <div className="pt-6">
+          <div className="text-brand-ink">
+            <OfferCta
+              offer={offer}
+              signedIn={signedIn}
+              existingCode={existingCode}
+              studentStatus={studentStatus}
+              canClaim={canClaim}
+              studentRole={studentRole}
+              awaitingSync={awaitingSync}
+            />
           </div>
 
           {!curated && progress !== null ? (
             <div className="mt-6">
-              <div className="mb-2 flex justify-between text-sm text-brand-deep/60">
+              <div className="mb-2 flex justify-between text-sm text-brand-muted">
                 <span>
                   {offer.claimedCount} / {offer.claimLimit}
                 </span>
                 <span>{progress}%</span>
               </div>
-              <div className="h-1.5 bg-brand-deep/10">
+              <div className="h-2 bg-brand-mint/40">
                 <div
-                  className="h-full bg-brand-apricot"
+                  className="h-full bg-brand-sage"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -149,17 +178,18 @@ export function OfferDetailView({ offer, saved = false }: { offer: Offer; saved?
           ) : null}
 
           {curated ? (
-            <p className="mt-6 text-sm leading-5 text-brand-deep/55">
+            <p className="mt-6 text-sm leading-5 text-brand-muted">
               {t.curatedNoStock}
             </p>
           ) : merchant ? (
             <Link
               href={`/merchants/${merchant.slug}`}
-              className="mt-8 block border-t border-brand-deep/10 pt-5 text-base text-brand-deep hover:text-brand-teal"
+              className="mt-8 block border-t border-brand-deep/10 pt-5 text-base text-brand-teal hover:text-brand-deep"
             >
               {t.viewMerchant}: {localizeMerchant(merchant, locale).name} →
             </Link>
           ) : null}
+          </div>
         </aside>
       </div>
     </div>

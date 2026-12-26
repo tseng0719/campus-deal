@@ -1,67 +1,49 @@
-"use client";
-
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { createClient } from "@/lib/supabase/server";
 
-const rows = [
-  {
-    title: "平日手沖拿鐵第二杯半價",
-    titleEn: "Weekday pour-over latte, 2nd cup half off",
-    status: "已上架",
-    statusEn: "Published",
-    claimed: 186,
-  },
-  {
-    title: "季節甜點會員日 9 折",
-    titleEn: "Seasonal dessert member day, 10% off",
-    status: "審核中",
-    statusEn: "In review",
-    claimed: 88,
-  },
-  {
-    title: "讀書日套餐",
-    titleEn: "Study-day set",
-    status: "草稿",
-    statusEn: "Draft",
-    claimed: 0,
-  },
-];
-
-export default function MerchantOffersPage() {
-  const { locale } = useLocale();
-  const en = locale === "en";
+export default async function MerchantOffersPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { data: merchant } = await supabase
+    .from("merchants")
+    .select("id")
+    .eq("owner_id", user?.id ?? "")
+    .maybeSingle();
+  const { data: rows } = merchant
+    ? await supabase
+        .from("offers")
+        .select("id, title, status, claim_count, slug")
+        .eq("merchant_id", merchant.id)
+        .order("created_at", { ascending: false })
+    : { data: [] };
 
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-serif text-3xl text-brand-deep">
-          {en ? "Offers" : "優惠活動列表"}
-        </h1>
-        <Button href="/merchant/offers/new">{en ? "New offer" : "新增優惠"}</Button>
+        <h1 className="font-serif text-3xl text-brand-deep">優惠活動列表</h1>
+        <Button href="/merchant/offers/new">新增優惠</Button>
       </div>
       <div className="mt-8 space-y-4">
-        {rows.map((row) => (
-          <div
-            key={row.title}
-            className="flex flex-col justify-between gap-2 border-t border-brand-deep/15 py-4 sm:flex-row sm:items-center"
-          >
+        {(rows ?? []).map((row) => (
+          <div key={row.id} className="flex flex-col justify-between gap-2 border-t border-brand-deep/15 py-4 sm:flex-row sm:items-center">
             <div>
-              <p className="font-serif text-lg text-brand-deep">
-                {en ? row.titleEn : row.title}
-              </p>
-              <p className="text-sm text-brand-deep/60">
-                {en ? "Claimed" : "已領取"} {row.claimed}
-              </p>
+              <p className="font-serif text-lg text-brand-deep">{row.title}</p>
+              <p className="text-sm text-brand-deep/60">已領取 {row.claim_count}</p>
             </div>
             <div className="flex items-center gap-4 text-sm">
-              <span>{en ? row.statusEn : row.status}</span>
-              <Link href="/merchant/offers/edit-demo" className="text-brand-teal">
-                {en ? "Edit" : "編輯"}
-              </Link>
+              <span>{row.status}</span>
+              {row.status === "published" ? (
+                <Link href={`/offers/${row.slug}`} className="text-brand-teal">
+                  查看
+                </Link>
+              ) : null}
             </div>
           </div>
         ))}
+        {!rows?.length ? <p className="text-sm text-brand-deep/55">尚未建立優惠。送出後會進入管理員審核。</p> : null}
       </div>
     </div>
   );

@@ -122,33 +122,38 @@ export function CampusWeather({ universitySlug }: { universitySlug: string }) {
 
   useEffect(() => {
     void load(false);
+    const timer = window.setInterval(() => {
+      void load(true);
+    }, REFRESH_MS);
+    return () => window.clearInterval(timer);
   }, [load]);
 
   const place = locale === "en" ? coord.labelEn : coord.labelZh;
 
   return (
     <aside
-      className="mt-4 border border-[var(--journal-line)] bg-white/80 px-3 py-3 md:mt-0"
+      className="mt-4 overflow-hidden rounded-[1.75rem] bg-brand-surface md:mt-0"
       aria-live="polite"
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="text-xs tracking-[0.14em] text-[var(--journal-teal)] uppercase">
+      <div className="flex items-baseline justify-between gap-2 bg-brand-mint/30 px-3 py-2 text-brand-deep">
+        <p className="text-xs font-semibold tracking-[0.14em] uppercase">
           {t.title}
         </p>
-        <p className="text-[11px] text-[var(--journal-muted)]">{place}</p>
+        <p className="text-[11px] text-brand-muted">{place}</p>
       </div>
+      <div className="px-3 py-3">
 
       {loading ? (
-        <p className="mt-3 text-sm text-[var(--journal-muted)]">{t.loading}</p>
+        <p className="text-sm text-brand-muted">{t.loading}</p>
       ) : null}
 
       {!loading && error ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <p className="text-sm text-[var(--journal-ink)]">{error}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-brand-ink">{error}</p>
           <button
             type="button"
             onClick={() => void load(true)}
-            className="border border-[var(--journal-line)] bg-[var(--journal-butter)] px-3 py-1 text-sm text-[var(--journal-ink)]"
+            className="bg-brand-butter/60 px-3 py-1 text-sm text-brand-deep"
           >
             {t.retry}
           </button>
@@ -157,7 +162,7 @@ export function CampusWeather({ universitySlug }: { universitySlug: string }) {
 
       {!loading && !error && data ? (
         <>
-          <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-sm sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 text-sm">
             <Metric
               label={t.temp}
               value={`${data.current.temperature_2m.toFixed(1)}°C`}
@@ -175,22 +180,32 @@ export function CampusWeather({ universitySlug }: { universitySlug: string }) {
               value={`${data.current.wind_speed_10m.toFixed(1)} km/h`}
             />
           </div>
-          <p className="mt-2 text-[11px] leading-5 text-[var(--journal-muted)]">
-            {t.source} · {t.sourceTime}{" "}
-            {formatClock(data.current.time, locale)} · {t.fetched}{" "}
-            {formatClock(data.fetchedAt, locale)} · {t.refreshNote}
-          </p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] leading-5 text-brand-muted">
+              {t.source} · {t.sourceTime}{" "}
+              {formatClock(data.current.time, locale)} · {t.fetched}{" "}
+              {formatClock(data.fetchedAt, locale)} · {t.refreshNote}
+            </p>
+            <button
+              type="button"
+              onClick={() => void load(true)}
+              className="bg-brand-butter/60 px-2 py-0.5 text-[11px] text-brand-deep"
+            >
+              {locale === "en" ? "Refresh" : "重新整理"}
+            </button>
+          </div>
         </>
       ) : null}
+      </div>
     </aside>
   );
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <p className="text-[11px] text-[var(--journal-muted)]">{label}</p>
-      <p className="font-wenkai text-lg text-[var(--journal-ink)]">{value}</p>
+    <div className="bg-brand-mint/50 px-2 py-1.5">
+      <p className="text-[11px] text-brand-muted">{label}</p>
+      <p className="font-wenkai text-lg text-brand-deep">{value}</p>
     </div>
   );
 }

@@ -1,0 +1,86 @@
+[
+  {
+    "slug": "mcu",
+    "purpose": "campus",
+    "title": "Ming Chuan University Taipei Campus main lane 20081101.jpg",
+    "src": "/public/campus/schools/mcu/campus.jpg"
+  },
+  {
+    "slug": "usc",
+    "purpose": "campus",
+    "title": "Shih Chien University main gate 20090725b.jpg",
+    "src": "/public/campus/schools/usc/campus.jpg"
+  },
+  {
+    "slug": "usc",
+    "purpose": "sports",
+    "title": "Shih Chien University Gymnasium 2019.jpg",
+    "src": "/public/campus/schools/usc/sports.jpg"
+  },
+  {
+    "slug": "ttu",
+    "purpose": "campus",
+    "title": "Tatung University 20240531.jpg",
+    "src": "/public/campus/schools/ttu/campus.jpg"
+  },
+  {
+    "slug": "cute",
+    "purpose": "campus",
+    "title": "China University of Technology TPE.JPG",
+    "src": "/public/campus/schools/cute/campus.jpg"
+  },
+  {
+    "slug": "cust",
+    "purpose": "campus",
+    "title": "CUST Taipei Campus West Entrance 20120721.JPG",
+    "src": "/public/campus/schools/cust/campus.jpg"
+  },
+  {
+    "slug": "chihlee",
+    "purpose": "campus",
+    "title": "Chihlee University of Technology entrance 20170624.jpg",
+    "src": "/public/campus/schools/chihlee/campus.jpg"
+  },
+  {
+    "slug": "hwh",
+    "purpose": "campus",
+    "title": "Hwa Hsia University of Technology gate, as taken on 23rd September 2020.jpg",
+    "src": "/public/campus/schools/hwh/campus.jpg"
+  },
+  {
+    "slug": "mmc",
+    "purpose": "campus",
+    "title": "MKC Sanzhi.jpg",
+    "src": "/public/campus/schools/mmc/campus.jpg"
+  },
+  {
+    "slug": "hfu",
+    "purpose": "campus",
+    "title": "Remote view of Huafan University 20251007.jpg",
+    "src": "/public/campus/schools/hfu/campus.jpg"
+  },
+  {
+    "slug": "ntua",
+    "purpose": "campus",
+    "title": "台灣藝術大學國際事務處 20150528.jpg",
+    "src": "/public/campus/schools/ntua/campus.jpg"
+  },
+  {
+    "slug": "tku",
+    "purpose": "library",
+    "title": "Tamkang University Chueh-sheng Memorial Library 2019-01-23.jpg",
+    "src": "/public/campus/schools/tku/library.jpg"
+  },
+  {
+    "slug": "tku",
+    "purpose": "sports",
+    "title": "Shao-mo Memorial Natatorium Complex 20250804.jpg",
+    "src": "/public/campus/schools/tku/sports.jpg"
+  },
+  {
+    "slug": "tnua",
+    "purpose": "library",
+    "title": "Taipei National University of the Arts Library 20230624.jpg",
+    "src": "/public/campus/schools/tnua/library.jpg"
+  }
+]

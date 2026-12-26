@@ -1,6 +1,6 @@
 import { CampusLifeIndex } from "@/components/campus-life/CampusLifeIndex";
 import { searchPublishedExploreItems } from "@/lib/data/campus-explore";
-import { fetchUniversities } from "@/lib/data/universities";
+import { fetchCampusMapUniversities } from "@/lib/data/universities";
 
 export const metadata = {
   title: "Campus Deals / 校園優惠",
@@ -16,7 +16,7 @@ export default async function CampusLifeIndexPage({
   const { q } = await searchParams;
   const query = (q ?? "").trim().slice(0, 60);
   const [universities, hits] = await Promise.all([
-    fetchUniversities(),
+    fetchCampusMapUniversities(),
     query ? searchPublishedExploreItems(query) : Promise.resolve([]),
   ]);
   return (

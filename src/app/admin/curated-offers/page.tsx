@@ -1,7 +1,24 @@
 import Link from "next/link";
 import { upsertCuratedOffer } from "@/app/admin/actions";
 import { AdminForm } from "@/components/admin/AdminForm";
+import {
+  CuratedOfferList,
+  type CuratedOfferListItem,
+} from "@/components/admin/CuratedOfferList";
+import { Field, FormSection, inputClass } from "@/components/admin/FormParts";
+import { TitleSlugFields } from "@/components/admin/TitleSlugFields";
 import { createClient } from "@/lib/supabase/server";
+
+function relationName(
+  value: { name_zh?: string } | { name_zh?: string }[] | null | undefined,
+) {
+  if (Array.isArray(value)) return value[0]?.name_zh ?? "";
+  return value?.name_zh ?? "";
+}
+
+function todayTaipei() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
+}
 
 export default async function AdminCuratedOffersPage({
   searchParams,
@@ -16,270 +33,306 @@ export default async function AdminCuratedOffersPage({
       supabase.from("categories").select("id, name_zh").order("sort_order"),
       supabase
         .from("offers")
-        .select("id, title, status, source_url, last_verified_at, external_click_count, brands(name_zh)")
+        .select(
+          "id, title, slug, status, discount_label, last_verified_at, external_click_count, is_featured, brands(name_zh), categories(name_zh)",
+        )
         .eq("source_type", "admin_curated")
         .order("updated_at", { ascending: false }),
       edit
         ? supabase
             .from("offers")
-            .select("id, title, slug, subtitle, description, discount_label, brand_id, category_id, source_url, redemption_type, eligibility, how_to_use, region_note, official_promo_code, starts_at, ends_at, last_verified_at, status, is_featured, terms")
+            .select(
+              "id, title, slug, subtitle, description, discount_label, brand_id, category_id, source_url, redemption_type, eligibility, how_to_use, region_note, official_promo_code, starts_at, ends_at, last_verified_at, status, is_featured, terms",
+            )
             .eq("id", edit)
             .eq("source_type", "admin_curated")
             .maybeSingle()
         : Promise.resolve({ data: null }),
     ]);
   const editing = editingResult.data;
+  const today = todayTaipei();
+
+  const listItems: CuratedOfferListItem[] = (offers ?? []).map((offer) => ({
+    id: offer.id,
+    title: offer.title,
+    status: offer.status,
+    brandName: relationName(
+      offer.brands as { name_zh?: string } | { name_zh?: string }[] | null,
+    ),
+    categoryName: relationName(
+      offer.categories as { name_zh?: string } | { name_zh?: string }[] | null,
+    ),
+    discountLabel: offer.discount_label ?? "",
+    verifiedAt: offer.last_verified_at?.slice(0, 10) ?? "",
+    featured: Boolean(offer.is_featured),
+    clicks: offer.external_click_count ?? 0,
+  }));
+
+  const publicHref =
+    editing?.status === "published" && editing.slug ? `/offers/${editing.slug}` : null;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <div>
-        <div className="flex items-baseline justify-between gap-4">
-          <h1 className="font-serif text-3xl text-brand-deep">
-            {editing ? `編輯：${editing.title}` : "官方優惠管理"}
-          </h1>
-          {editing ? (
-            <Link href="/admin/curated-offers" className="text-sm text-brand-teal">
-              改為新增
-            </Link>
-          ) : null}
-        </div>
-        <p className="mt-2 text-sm text-brand-deep/65">
-          管理員可獨立建立品牌優惠資訊，不需該品牌註冊商家帳號。不可產生平台優惠券或核銷。
+        <h1 className="font-serif text-3xl text-brand-ink">官方優惠管理</h1>
+        <p className="mt-2 text-sm text-brand-muted">
+          左邊選擇要修改的官方優惠，或按「＋ 新增」。這些是公開資訊整理，不會產生平台優惠券或核銷。
         </p>
       </div>
 
-      <AdminForm key={editing?.id ?? "new"} action={upsertCuratedOffer} submitLabel={editing ? "儲存修改" : "新增官方優惠"}>
-        <input type="hidden" name="id" value={editing?.id ?? ""} />
-        <div className="grid gap-4 md:grid-cols-2">
-          <label className="block text-sm md:col-span-2">
-            標題
-            <input
-              name="title"
-              required
-              defaultValue={editing?.title ?? ""}
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-            />
-          </label>
-          <label className="block text-sm">
-            slug
-            <input
-              name="slug"
-              required
-              defaultValue={editing?.slug ?? ""}
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-            />
-          </label>
-          <label className="block text-sm">
-            折扣標示
-            <input
-              name="discount_label"
-              required
-              defaultValue={editing?.discount_label ?? ""}
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-            />
-          </label>
-          <label className="block text-sm">
-            品牌
-            <select
-              name="brand_id"
-              required
-              defaultValue={editing?.brand_id ?? ""}
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-            >
-              <option value="">請選擇</option>
-              {(brands ?? []).map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name_zh}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm">
-            分類
-            <select
-              name="category_id"
-              defaultValue={editing?.category_id ?? ""}
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-            >
-              <option value="">請選擇</option>
-              {(categories ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name_zh}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm md:col-span-2">
-            來源網址
-            <input
-              name="source_url"
-              required
-              defaultValue={editing?.source_url ?? ""}
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-            />
-          </label>
-          <label className="block text-sm">
-            使用方式
-            <select
-              name="redemption_type"
-              defaultValue={editing?.redemption_type ?? "external_link"}
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-            >
-              <option value="external_link">前往官方網站</option>
-              <option value="howto">查看使用方式</option>
-              <option value="show_student_id">出示學生證</option>
-              <option value="official_code">官方優惠碼</option>
-            </select>
-          </label>
-          <label className="block text-sm">
-            狀態
-            <select
-              name="status"
-              defaultValue={editing?.status ?? "draft"}
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-            >
-              <option value="draft">草稿</option>
-              <option value="published">上架</option>
-              <option value="archived">下架／失效</option>
-            </select>
-          </label>
-          <label className="block text-sm">
-            開始日
-            <input
-              type="date"
-              name="starts_at"
-              defaultValue={editing?.starts_at?.slice(0, 10) ?? ""}
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-            />
-          </label>
-          <label className="block text-sm">
-            截止日（可空白＝依官方公告）
-            <input
-              type="date"
-              name="ends_at"
-              defaultValue={editing?.ends_at?.slice(0, 10) ?? ""}
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-            />
-          </label>
-          <label className="block text-sm">
-            最後查證日
-            <input
-              type="date"
-              name="last_verified_at"
-              defaultValue={editing?.last_verified_at?.slice(0, 10) ?? "2026-12-06"}
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-            />
-          </label>
-          <label className="block text-sm">
-            官方優惠碼（選填）
-            <input
-              name="official_promo_code"
-              defaultValue={editing?.official_promo_code ?? ""}
-              className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-            />
-          </label>
-        </div>
-        <label className="block text-sm">
-          摘要
-          <input
-            name="subtitle"
-            defaultValue={editing?.subtitle ?? ""}
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-          />
-        </label>
-        <label className="block text-sm">
-          內容說明
-          <textarea
-            name="description"
-            rows={4}
-            defaultValue={editing?.description ?? ""}
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-          />
-        </label>
-        <label className="block text-sm">
-          適用資格
-          <textarea
-            name="eligibility"
-            rows={2}
-            defaultValue={editing?.eligibility ?? ""}
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-          />
-        </label>
-        <label className="block text-sm">
-          使用方式說明
-          <textarea
-            name="how_to_use"
-            rows={2}
-            defaultValue={editing?.how_to_use ?? ""}
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-          />
-        </label>
-        <label className="block text-sm">
-          適用地區
-          <input
-            name="region_note"
-            defaultValue={editing?.region_note ?? "台灣"}
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-          />
-        </label>
-        <label className="block text-sm">
-          注意事項（一行一則）
-          <textarea
-            name="terms"
-            rows={3}
-            defaultValue={Array.isArray(editing?.terms) ? editing.terms.join("\n") : ""}
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-          />
-        </label>
-        <label className="block text-sm">
-          查證備註
-          <input
-            name="verify_note"
-            defaultValue="後台新增／更新查證"
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5"
-          />
-        </label>
-        <label className="inline-flex items-center gap-2 text-sm">
-          <input name="is_featured" type="checkbox" defaultChecked={Boolean(editing?.is_featured)} /> 置頂／精選編排
-        </label>
-      </AdminForm>
+      {!brands?.length ? (
+        <p className="border border-brand-deep/15 bg-brand-butter/40 px-4 py-3 text-sm text-brand-ink">
+          還沒有公開資訊品牌。請先到{" "}
+          <Link href="/admin/brands" className="text-brand-teal underline underline-offset-4">
+            品牌管理
+          </Link>{" "}
+          新增品牌，才能建立官方優惠。
+        </p>
+      ) : null}
 
-      <div>
-        <h2 className="font-serif text-xl text-brand-deep">官方優惠列表</h2>
-        <ul className="mt-4 space-y-4">
-          {(offers ?? []).map((offer) => {
-            const brandRelation = offer.brands as
-              | { name_zh?: string }
-              | { name_zh?: string }[]
-              | null;
-            const brandName = Array.isArray(brandRelation)
-              ? brandRelation[0]?.name_zh
-              : brandRelation?.name_zh;
-            return (
-              <li key={offer.id} className="border-t border-brand-deep/15 pt-3 text-sm">
-                <p className="font-serif text-lg text-brand-deep">
-                  {offer.title}
-                  <Link href={`/admin/curated-offers?edit=${offer.id}`} className="ml-3 font-sans text-sm text-brand-teal">
-                    編輯
-                  </Link>
-                </p>
-                <p className="text-brand-deep/60">
-                  {brandName ?? "—"} · {offer.status} · 點擊{" "}
-                  {offer.external_click_count ?? 0} · 查證{" "}
-                  {offer.last_verified_at?.slice(0, 10) ?? "—"}
-                </p>
-                <a
-                  href={offer.source_url}
+      <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <aside className="lg:sticky lg:top-4">
+          <CuratedOfferList items={listItems} activeId={editing?.id ?? null} />
+        </aside>
+
+        <div className="min-w-0 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-brand-deep/15 pb-3">
+            <h2 className="font-serif text-2xl text-brand-ink">
+              {editing ? `編輯：${editing.title}` : "新增官方優惠"}
+            </h2>
+            <div className="flex items-center gap-4 text-sm">
+              {publicHref ? (
+                <Link
+                  href={publicHref}
                   target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand-teal"
+                  className="text-brand-teal underline underline-offset-4"
                 >
-                  來源網址
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+                  查看學生端頁面 ↗
+                </Link>
+              ) : editing?.slug ? (
+                <span className="text-brand-muted">草稿尚未公開</span>
+              ) : null}
+              {editing ? (
+                <Link href="/admin/curated-offers" className="text-brand-teal">
+                  改為新增
+                </Link>
+              ) : null}
+            </div>
+          </div>
+
+          <AdminForm
+            key={editing?.id ?? "new"}
+            action={upsertCuratedOffer}
+            submitLabel={editing ? "儲存修改" : "儲存官方優惠"}
+            sticky
+            actionsSlot={
+              <label className="flex items-center gap-2 text-sm">
+                <span className="font-medium text-brand-ink">發布狀態</span>
+                <select
+                  name="status"
+                  defaultValue={editing?.status ?? "draft"}
+                  className="border border-brand-deep/20 bg-white px-3 py-2 text-sm outline-none focus:border-brand-deep"
+                >
+                  <option value="draft">草稿（不公開）</option>
+                  <option value="published">已發布</option>
+                  <option value="archived">封存</option>
+                </select>
+              </label>
+            }
+          >
+            <input type="hidden" name="id" value={editing?.id ?? ""} />
+
+            <FormSection
+              step={1}
+              title="基本資料"
+              description="這是哪一個品牌的什麼優惠。"
+            >
+              <TitleSlugFields
+                titleDefault={editing?.title ?? ""}
+                slugDefault={editing?.slug ?? ""}
+                autoSlug={!editing}
+              />
+              <Field label="品牌" required>
+                <select
+                  name="brand_id"
+                  required
+                  defaultValue={editing?.brand_id ?? ""}
+                  className={inputClass}
+                >
+                  <option value="">請選擇</option>
+                  {(brands ?? []).map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name_zh}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="分類" hint="用於學生端篩選，可不填。">
+                <select
+                  name="category_id"
+                  defaultValue={editing?.category_id ?? ""}
+                  className={inputClass}
+                >
+                  <option value="">未指定</option>
+                  {(categories ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name_zh}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field
+                label="折扣／學生價標示"
+                publishRequired
+                hint="顯示在卡片上的重點，例如 學生價 NT$90、教育優惠。"
+              >
+                <input
+                  name="discount_label"
+                  defaultValue={editing?.discount_label ?? ""}
+                  placeholder="學生價 NT$90"
+                  className={inputClass}
+                />
+              </Field>
+              <label className="flex items-center gap-2 self-end pb-2 text-sm text-brand-ink">
+                <input
+                  name="is_featured"
+                  type="checkbox"
+                  defaultChecked={Boolean(editing?.is_featured)}
+                />
+                置頂／精選編排
+              </label>
+            </FormSection>
+
+            <FormSection
+              step={2}
+              title="優惠內容"
+              description="學生在頁面上會看到的文字。"
+            >
+              <Field label="一句話摘要" wide>
+                <input
+                  name="subtitle"
+                  defaultValue={editing?.subtitle ?? ""}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="詳細說明" wide>
+                <textarea
+                  name="description"
+                  rows={5}
+                  defaultValue={editing?.description ?? ""}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="適用資格" hint="誰可以使用，例如「大專院校在學學生」。">
+                <textarea
+                  name="eligibility"
+                  rows={3}
+                  defaultValue={editing?.eligibility ?? ""}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="使用方式說明" hint="怎麼申請或取得優惠。">
+                <textarea
+                  name="how_to_use"
+                  rows={3}
+                  defaultValue={editing?.how_to_use ?? ""}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="適用地區">
+                <input
+                  name="region_note"
+                  defaultValue={editing?.region_note ?? "台灣"}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="注意事項" hint="一行一則。">
+                <textarea
+                  name="terms"
+                  rows={3}
+                  defaultValue={Array.isArray(editing?.terms) ? editing.terms.join("\n") : ""}
+                  className={inputClass}
+                />
+              </Field>
+            </FormSection>
+
+            <FormSection
+              step={3}
+              title="使用方式與期限"
+              description="學生要怎麼使用，以及優惠從哪天開始、何時結束。"
+            >
+              <Field label="使用方式">
+                <select
+                  name="redemption_type"
+                  defaultValue={editing?.redemption_type ?? "external_link"}
+                  className={inputClass}
+                >
+                  <option value="external_link">前往官方網站</option>
+                  <option value="howto">查看使用方式</option>
+                  <option value="show_student_id">出示學生證</option>
+                  <option value="official_code">官方優惠碼</option>
+                </select>
+              </Field>
+              <Field
+                label="官方優惠碼"
+                hint="選擇「官方優惠碼」時再填。這不是平台核銷碼。"
+              >
+                <input
+                  name="official_promo_code"
+                  defaultValue={editing?.official_promo_code ?? ""}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="開始日" hint="空白則以儲存當天為開始日。">
+                <input
+                  type="date"
+                  name="starts_at"
+                  defaultValue={editing?.starts_at?.slice(0, 10) ?? ""}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="截止日" hint="空白代表期限依官方公告。">
+                <input
+                  type="date"
+                  name="ends_at"
+                  defaultValue={editing?.ends_at?.slice(0, 10) ?? ""}
+                  className={inputClass}
+                />
+              </Field>
+            </FormSection>
+
+            <FormSection
+              step={4}
+              title="來源與查證"
+              description="確保資訊可信。發布前需要填寫來源與查證日期。"
+            >
+              <Field label="官方來源網址" publishRequired>
+                <input
+                  name="source_url"
+                  type="url"
+                  defaultValue={editing?.source_url ?? ""}
+                  placeholder="https://"
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="最後查證日" publishRequired>
+                <input
+                  type="date"
+                  name="last_verified_at"
+                  defaultValue={editing?.last_verified_at?.slice(0, 10) ?? today}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="查證備註" wide hint="會寫入查證紀錄，學生端不會顯示。">
+                <input
+                  name="verify_note"
+                  defaultValue="後台新增／更新查證"
+                  className={inputClass}
+                />
+              </Field>
+            </FormSection>
+          </AdminForm>
+        </div>
       </div>
     </div>
   );

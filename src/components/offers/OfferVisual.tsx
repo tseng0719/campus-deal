@@ -8,30 +8,46 @@ import type { Offer } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const tones: Record<Offer["coverTone"], string> = {
-  cream: "bg-[#F3EFE2]",
-  mint: "bg-[#D9E8E4]",
-  peach: "bg-[#F4DED2]",
-  butter: "bg-[#F7E9B8]",
-  teal: "bg-[#C9DED9]",
-  coral: "bg-[#F6D7CE]",
+  cream: "bg-[#f3eee3]",
+  mint: "bg-[#d7e6e8]",
+  peach: "bg-[#ead8d0]",
+  butter: "bg-[#efe4c4]",
+  teal: "bg-[#d5ddd4]",
+  coral: "bg-[#e4cfc7]",
 };
+
+const shapes = ["organic-blob", "rounded-full", "organic-arch", "organic-pebble"] as const;
 
 type OfferVisualProps = {
   offer: Offer;
   className?: string;
   large?: boolean;
+  shape?: (typeof shapes)[number];
+  plain?: boolean;
 };
 
-export function OfferVisual({ offer, className, large }: OfferVisualProps) {
+export function OfferVisual({
+  offer,
+  className,
+  large,
+  shape,
+  plain,
+}: OfferVisualProps) {
   const { locale } = useLocale();
   const localized = localizeOffer(offer, locale);
   const imageSrc = illustrationForOffer(offer);
+  const contained = imageSrc.includes("/decor/");
+  const crop = shape ?? shapes[Math.abs(offer.id.length + offer.slug.length) % shapes.length];
+  const objectPosition = imageSrc.includes("pearl-milk-tea")
+    ? "object-[center_82%]"
+    : "object-center";
 
   return (
     <div
       className={cn(
         "relative overflow-hidden",
         tones[offer.coverTone] ?? tones.cream,
+        crop,
         className,
       )}
     >
@@ -39,34 +55,19 @@ export function OfferVisual({ offer, className, large }: OfferVisualProps) {
         src={imageSrc}
         alt={localized.title}
         fill
-        className="object-cover object-center"
+        preload={Boolean(large)}
+        className={
+          contained
+            ? "object-contain p-5 object-center"
+            : `object-cover ${objectPosition}`
+        }
         sizes="(max-width: 768px) 100vw, 50vw"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-brand-cream/95 via-brand-cream/35 to-transparent" />
-
-      <div
-        className={cn(
-          "relative flex h-full min-h-[10rem] flex-col justify-between p-5",
-          large && "min-h-[16rem] p-7 md:min-h-[20rem]",
-        )}
-      >
-        <p className="font-serif text-sm tracking-[0.16em] text-brand-deep/70">
-          {offer.sourceType === "admin_curated" ? "OFFICIAL INFO" : "PARTNER DEAL"}
-        </p>
-        <div>
-          <p
-            className={cn(
-              "font-serif text-brand-deep drop-shadow-[0_1px_0_rgba(250,248,239,0.8)]",
-              large ? "text-3xl md:text-4xl" : "text-2xl",
-            )}
-          >
-            {localized.discountLabel}
-          </p>
-          <p className="mt-2 max-w-[16rem] text-base leading-relaxed text-brand-deep/80">
-            {localized.brand || localized.title}
-          </p>
-        </div>
-      </div>
+      {plain ? null : (
+        <span className="sr-only">
+          {localized.discountLabel} {localized.brand || localized.title}
+        </span>
+      )}
     </div>
   );
 }

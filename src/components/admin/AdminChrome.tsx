@@ -102,8 +102,8 @@ export function AdminChrome({
                 href={item.href}
                 className={
                   active
-                    ? "shrink-0 bg-brand-deep px-3 py-1.5 text-sm text-white hover:text-white"
-                    : "shrink-0 px-3 py-1.5 text-sm text-brand-deep/70 hover:text-brand-deep"
+                    ? "shrink-0 bg-brand-sage/40 px-3 py-1.5 text-sm text-brand-deep"
+                    : "shrink-0 bg-brand-mint/30 px-3 py-1.5 text-sm text-brand-deep hover:bg-brand-mint/50"
                 }
               >
                 {en ? item.en : item.zh}

@@ -7,6 +7,7 @@
 - Next.js (App Router) + TypeScript + Tailwind CSS
 - Supabase（PostgreSQL、Auth、Storage、RLS）
 - 部署目標：Vercel
+- 正式站：https://campus-deal-one.vercel.app/
 
 ## 快速開始
 
@@ -60,3 +61,6 @@ npm run dev
 - 管理員帳號不可公開註冊，需於 Supabase 後台設定 `profiles.role = admin`
 - 學生須通過身分驗證後才能呼叫 `claim_coupon`
 - 商家須審核通過後才能建立並送審優惠
+- 管理儀表板：`/admin` 可用開始日／結束日篩選 KPI 與圖表，並匯出 CSV
+- 外部 API live demo：校園頁 Open-Meteo 天氣（可手動重新整理）、後台校園優惠 Google Places／地圖
+- 合作優惠流程：學生領券 → 商家 `/merchant/redeem` 核銷

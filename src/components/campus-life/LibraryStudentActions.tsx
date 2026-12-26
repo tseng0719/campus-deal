@@ -79,12 +79,15 @@ export function FavoriteButton({
   initialFavorited: boolean;
 }) {
   const [favorited, setFavorited] = useState(initialFavorited);
+  const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const { locale } = useLocale();
   const t = copy[locale];
 
   async function onClick() {
+    setPending(true);
     const result = await toggleCampusFavorite(itemId);
+    setPending(false);
     if (result.error) {
       setMessage(showMessage(result.error, locale));
       return;
@@ -97,8 +100,14 @@ export function FavoriteButton({
     <div>
       <button
         type="button"
+        aria-pressed={favorited}
+        disabled={pending}
         onClick={onClick}
-        className="border border-[var(--journal-ink)] px-4 py-2 text-sm tracking-wide"
+        className={
+          favorited
+            ? "rounded-full bg-brand-teal px-4 py-2 text-sm tracking-wide text-white transition-colors hover:brightness-95 disabled:opacity-70"
+            : "rounded-full bg-brand-sage/20 px-4 py-2 text-sm tracking-wide text-brand-deep transition-colors hover:bg-brand-mint/50 hover:text-brand-teal disabled:opacity-70"
+        }
       >
         {favorited ? t.savedLabel : t.save}
       </button>
@@ -122,7 +131,7 @@ export function ExpiryReportForm({ itemId }: { itemId: string }) {
       <input type="hidden" name="item_id" value={itemId} />
       <label className="text-sm">
         {t.reportReason}
-        <select name="reason_code" className="mt-1 w-full border border-[var(--journal-line-soft)] bg-transparent px-3 py-2">
+        <select name="reason_code" className="field-input mt-1">
           {["expired", "incorrect", "link", "conditions", "duplicate", "other"].map((value, index) => (
             <option key={value} value={value}>{t.reasons[index]}</option>
           ))}
@@ -133,11 +142,11 @@ export function ExpiryReportForm({ itemId }: { itemId: string }) {
         <textarea
           name="detail"
           rows={3}
-          className="mt-1 w-full border border-[var(--journal-line-soft)] bg-transparent px-3 py-2"
+          className="field-input mt-1"
         />
       </label>
       <input name="proof" type="file" accept="image/jpeg,image/png,image/webp" />
-      <button type="submit" className="w-fit text-sm text-[var(--journal-teal)]">
+      <button type="submit" className="w-fit rounded-full bg-brand-coral px-4 py-2 text-sm font-semibold text-white">
         {t.reportSubmit}
       </button>
       {message ? <p className="text-sm text-[var(--journal-muted)]">{message}</p> : null}
@@ -155,7 +164,7 @@ export function ResourceSubmissionForm({ universityId }: { universityId: string;
       <p className="mt-2 text-sm text-[var(--journal-muted)]">{t.submitLead}</p>
       <Link
         href={`/student/share?scope=campus&university=${universityId}`}
-        className="mt-4 inline-block bg-[var(--journal-butter)] px-4 py-2 text-sm"
+        className="mt-4 inline-flex rounded-full bg-brand-butter/80 px-4 py-2 text-sm text-brand-deep"
       >
         {t.submit}
       </Link>

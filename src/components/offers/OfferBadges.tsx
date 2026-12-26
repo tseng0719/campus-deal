@@ -18,15 +18,15 @@ export function OfferBadges({
     <div className={cn("flex flex-wrap gap-1.5", className)}>
       <span
         className={cn(
-          "whitespace-nowrap px-2 py-0.5 text-xs sm:text-sm",
+          "page-chip",
           curated
-            ? "bg-brand-mint/70 text-brand-deep"
-            : "bg-brand-butter/70 text-brand-deep",
+            ? "bg-brand-mint/40 text-brand-deep"
+            : "bg-brand-butter/50 text-brand-deep",
         )}
       >
         {sourceLabel(offer.sourceType, locale)}
       </span>
-      <span className="whitespace-nowrap border border-brand-deep/15 px-2 py-0.5 text-xs text-brand-deep/70 sm:text-sm">
+      <span className="page-chip bg-brand-sage/20 text-brand-deep">
         {redemptionLabel(offer.redemptionType, locale)}
       </span>
     </div>

@@ -30,9 +30,9 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
-  const needsAdmin = pathname.startsWith("/admin");
-  const needsMerchant = pathname.startsWith("/merchant");
-  const needsStudent = pathname.startsWith("/student");
+  const needsAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
+  const needsMerchant = pathname === "/merchant" || pathname.startsWith("/merchant/");
+  const needsStudent = pathname === "/student" || pathname.startsWith("/student/");
 
   if ((needsAdmin || needsMerchant || needsStudent) && !user) {
     const url = request.nextUrl.clone();

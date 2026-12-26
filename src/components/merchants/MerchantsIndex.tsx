@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeMerchant, localizePlace } from "@/lib/i18n/localize";
-import { illustrationForCategorySlug } from "@/lib/illustrations";
 import type { Merchant } from "@/lib/types";
 
 export function MerchantsIndex({ merchants }: { merchants: Merchant[] }) {
@@ -22,20 +21,17 @@ export function MerchantsIndex({ merchants }: { merchants: Merchant[] }) {
 
       {merchants.length ? (
         <div className="grid gap-8 md:grid-cols-2">
-          {merchants.map((merchant, index) => {
+          {merchants.map((merchant) => {
             const m = localizeMerchant(merchant, locale);
             return (
               <Link
                 key={merchant.id}
                 href={`/merchants/${merchant.slug}`}
-                className={`group border border-brand-deep/10 p-6 transition-colors hover:border-brand-deep/30 md:p-8 ${
-                  index % 3 === 0 ? "bg-[#F3EFE3]" : "bg-brand-cream"
-                }`}
+                className="group border-b border-brand-deep/8 py-6"
               >
                 <div className="flex items-start gap-4">
                   <div
-                    className="flex h-14 w-14 shrink-0 items-center justify-center font-serif text-xl text-brand-cream"
-                    style={{ backgroundColor: merchant.accent }}
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-sage/40 font-serif text-xl text-brand-deep"
                   >
                     {merchant.logoInitials}
                   </div>
@@ -43,7 +39,7 @@ export function MerchantsIndex({ merchants }: { merchants: Merchant[] }) {
                     <p className="text-sm text-brand-teal">
                       {localizePlace(merchant.city, locale)}
                     </p>
-                    <h2 className="mt-1 font-serif text-2xl text-brand-deep group-hover:text-brand-teal">
+                    <h2 className="mt-1 font-wenkai text-2xl text-brand-deep group-hover:text-brand-teal">
                       {m.name}
                     </h2>
                     <p className="mt-3 text-base leading-7 text-brand-deep/70">
@@ -59,11 +55,11 @@ export function MerchantsIndex({ merchants }: { merchants: Merchant[] }) {
           })}
         </div>
       ) : (
-        <div className="grid gap-8 border border-brand-deep/10 bg-[#F7F3E8] p-8 md:grid-cols-[1.05fr_0.95fr] md:p-10">
+        <div className="grid gap-8 md:grid-cols-[1.05fr_0.95fr]">
           <div>
-            <div className="relative mb-6 aspect-[16/10] w-full overflow-hidden bg-brand-mint/35">
+            <div className="relative mb-6 aspect-[16/10] w-full overflow-hidden organic-arch bg-brand-mint/35">
               <Image
-                src={illustrationForCategorySlug("food")}
+                src="/campus-deal-assets/cards/breakfast.png"
                 alt=""
                 fill
                 className="object-cover"

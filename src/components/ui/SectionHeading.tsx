@@ -9,6 +9,7 @@ type SectionHeadingProps = {
   linkLabel?: string;
   align?: "left" | "center";
   className?: string;
+  tone?: "default" | "inverse";
 };
 
 export function SectionHeading({
@@ -19,11 +20,13 @@ export function SectionHeading({
   linkLabel,
   align = "left",
   className,
+  tone = "default",
 }: SectionHeadingProps) {
+  const inverse = tone === "inverse";
   return (
     <div
       className={cn(
-        "mb-8 flex flex-col gap-3 md:mb-10",
+        "mb-8 flex flex-col gap-3 md:mb-12",
         align === "center" && "items-center text-center",
         href && "md:flex-row md:items-end md:justify-between",
         className,
@@ -31,15 +34,16 @@ export function SectionHeading({
     >
       <div className={cn(align === "center" && "max-w-2xl")}>
         {eyebrow ? (
-          <p className="eyebrow mb-2 text-brand-teal">
+          <p className="mb-1 text-sm tracking-[0.08em] text-brand-teal">
             {eyebrow}
           </p>
         ) : null}
-        <h2 className="font-serif text-3xl leading-tight text-brand-ink md:text-[2.5rem]">
+        <h2 className={`magazine-title text-3xl leading-tight md:text-[2.35rem] ${inverse ? "text-brand-cream" : ""}`}>
           {title}
         </h2>
+        <span className={cn("magazine-underline", align === "center" && "mx-auto")} />
         {description ? (
-          <p className="mt-3 max-w-xl text-base leading-relaxed text-brand-muted md:text-lg">
+          <p className={`mt-3 max-w-xl text-base leading-relaxed md:text-lg ${inverse ? "text-brand-cream/80" : "text-brand-muted"}`}>
             {description}
           </p>
         ) : null}
@@ -47,9 +51,13 @@ export function SectionHeading({
       {href && linkLabel ? (
         <Link
           href={href}
-          className="shrink-0 text-sm text-brand-deep underline decoration-brand-apricot decoration-2 underline-offset-6 hover:text-brand-teal"
+          className={`inline-flex shrink-0 items-center rounded-full px-4 py-2 text-sm ${
+            inverse
+              ? "bg-brand-butter text-brand-deep hover:bg-white"
+              : "text-brand-deep hover:text-brand-teal"
+          }`}
         >
-          {linkLabel}
+          {linkLabel} →
         </Link>
       ) : null}
     </div>

@@ -26,7 +26,7 @@ export type SubmissionDraft = {
   proofPath: string;
 };
 
-const field = "mt-1 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2 text-sm";
+const field = "field-input mt-1 text-sm";
 
 export function ShareIntro() {
   const { locale } = useLocale();
@@ -80,7 +80,7 @@ export function SubmissionEditor({
   }
 
   return (
-    <form action={onSubmit} className="mt-8 grid max-w-2xl gap-4">
+    <form action={onSubmit} className="page-card mt-8 grid max-w-2xl gap-4 p-5">
       {draft?.id ? <input type="hidden" name="id" value={draft.id} /> : null}
       <label className="text-sm">
         {en ? "Type" : "資訊類型"}
@@ -189,7 +189,7 @@ export function SubmissionEditor({
           type="submit"
           name="intent"
           value="draft"
-          className="border border-brand-deep/20 px-4 py-2 text-sm"
+          className="border border-brand-deep px-4 py-2 text-sm font-semibold"
         >
           {en ? "Save draft" : "儲存草稿"}
         </button>

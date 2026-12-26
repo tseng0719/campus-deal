@@ -1,33 +1,76 @@
-"use client";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { parseDateRange } from "@/lib/admin-range";
+import { getAdminScope } from "@/lib/admin-scope";
+import { createClient } from "@/lib/supabase/server";
 
-import { useLocale } from "@/lib/i18n/LocaleProvider";
+export default async function AdminAuditLogsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string; to?: string }>;
+}) {
+  const scope = await getAdminScope();
+  if (!scope) redirect("/login?next=/admin/audit-logs");
+  const params = await searchParams;
+  const range = parseDateRange(params.from, params.to);
+  const supabase = await createClient();
+  const { data: rows } = await supabase
+    .from("audit_logs")
+    .select("id, actor_id, action, entity_type, entity_id, meta, created_at")
+    .gte("created_at", range.fromIso)
+    .lte("created_at", range.toIso)
+    .order("created_at", { ascending: false })
+    .limit(120);
 
-export default function AdminAuditLogsPage() {
-  const { locale } = useLocale();
-  const en = locale === "en";
-  const rows = en
-    ? [
-        "2026-03-15 10:22 · Approved merchant “Hinata Select”",
-        "2026-03-15 09:48 · Approved student verification for Yu",
-        "2026-03-14 21:05 · Published “Spring pieces, 20% off for students”",
-      ]
-    : [
-        "2026-03-15 10:22 · 核准商家「日向選物店」",
-        "2026-03-15 09:48 · 通過學生驗證「小榆」",
-        "2026-03-14 21:05 · 上架優惠「春季單品學生 8 折」",
-      ];
+  const actorIds = [...new Set((rows ?? []).map((row) => row.actor_id).filter(Boolean))];
+  const { data: actors } = actorIds.length
+    ? await supabase.from("profiles").select("id, display_name").in("id", actorIds)
+    : { data: [] };
+  const names = new Map((actors ?? []).map((row) => [row.id, row.display_name]));
 
   return (
     <div>
-      <h1 className="font-serif text-3xl text-brand-deep">
-        {en ? "Audit log" : "系統管理紀錄"}
-      </h1>
-      <ul className="mt-8 space-y-3 text-sm text-brand-deep/75">
-        {rows.map((row) => (
-          <li key={row} className="border-t border-brand-deep/15 pt-3">
-            {row}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-3xl text-brand-deep">系統管理紀錄</h1>
+          <p className="mt-2 text-sm text-brand-deep/65">
+            {range.from} 至 {range.to} 的後台操作
+          </p>
+        </div>
+        <Link
+          href={`/admin/export?kind=audit&from=${range.from}&to=${range.to}`}
+          className="border border-brand-deep/25 px-3 py-2 text-sm text-brand-deep"
+        >
+          匯出 CSV
+        </Link>
+      </div>
+
+      <form className="mt-6 flex flex-wrap items-end gap-3" method="get">
+        <label className="text-sm">
+          開始日
+          <input type="date" name="from" defaultValue={range.from} className="mt-1 block border border-brand-deep/20 bg-white px-3 py-2" />
+        </label>
+        <label className="text-sm">
+          結束日
+          <input type="date" name="to" defaultValue={range.to} className="mt-1 block border border-brand-deep/20 bg-white px-3 py-2" />
+        </label>
+        <button type="submit" className="bg-brand-deep px-4 py-2 text-sm text-brand-cream">
+          套用區間
+        </button>
+      </form>
+
+      <ul className="mt-8 space-y-3 text-sm text-brand-deep/80">
+        {(rows ?? []).map((row) => (
+          <li key={row.id} className="border-t border-brand-deep/15 pt-3">
+            <p>
+              {row.created_at?.slice(0, 19).replace("T", " ")} · {names.get(row.actor_id) || "管理員"} · {row.action}
+            </p>
+            <p className="mt-1 text-brand-deep/55">
+              {row.entity_type} {row.entity_id}
+            </p>
           </li>
         ))}
+        {!rows?.length ? <li className="pt-4 text-brand-deep/55">這個區間還沒有操作紀錄。</li> : null}
       </ul>
     </div>
   );

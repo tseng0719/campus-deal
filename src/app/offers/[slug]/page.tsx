@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { OfferDetailView } from "@/components/offers/OfferDetailView";
 import { fetchOfferBySlug } from "@/lib/data/offers";
+import { loadStudentIdentity } from "@/lib/student-identity";
 import { createClient } from "@/lib/supabase/server";
 
 type OfferDetailProps = {
@@ -26,5 +27,26 @@ export default async function OfferDetailPage({ params }: OfferDetailProps) {
   const { data: saved } = user
     ? await supabase.from("favorites").select("offer_id").eq("user_id", user.id).eq("offer_id", offer.id).maybeSingle()
     : { data: null };
-  return <OfferDetailView offer={offer} saved={Boolean(saved)} />;
+  const { data: coupon } = user
+    ? await supabase
+        .from("coupons")
+        .select("code, status")
+        .eq("user_id", user.id)
+        .eq("offer_id", offer.id)
+        .in("status", ["claimed", "used"])
+        .maybeSingle()
+    : { data: null };
+  const identity = user ? await loadStudentIdentity(user.id) : null;
+  return (
+    <OfferDetailView
+      offer={offer}
+      saved={Boolean(saved)}
+      signedIn={Boolean(user)}
+      existingCode={coupon?.code ?? ""}
+      studentStatus={identity?.status ?? "unverified"}
+      canClaim={Boolean(identity?.canClaim)}
+      studentRole={identity?.role ?? ""}
+      awaitingSync={Boolean(identity?.awaitingSync)}
+    />
+  );
 }

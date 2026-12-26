@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { writeAuditLog } from "@/lib/audit";
 import { createClient } from "@/lib/supabase/server";
 
 async function requireAdmin() {
@@ -74,7 +75,15 @@ export async function resolveBenefitReport(formData: FormData) {
     if (updateError) return { error: updateError.message };
   }
 
+  await writeAuditLog({
+    action: `resolve_report_${decision}`,
+    entityType: kind === "campus" ? "campus_resource_report" : "report",
+    entityId: id,
+    meta: { note },
+  });
   revalidatePath("/admin/reports");
+  revalidatePath("/admin/audit-logs");
+  revalidatePath("/admin");
   revalidatePath("/student/reports");
   revalidatePath("/campus-life/fju");
   revalidatePath("/offers");

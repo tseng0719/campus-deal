@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { TaiwanCampusMap } from "@/components/campus-life/TaiwanCampusMap";
 import type { CampusSearchHit } from "@/lib/data/campus-explore";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeCampusDeal, localizePlace } from "@/lib/i18n/localize";
+import { isOpenRegion } from "@/lib/taiwan-counties";
 import type { University } from "@/lib/types";
 
 const copy = {
@@ -82,23 +84,28 @@ export function CampusLifeIndex({
   const t = copy[locale];
   const searching = query.length > 0;
   const open = universities.filter(
-    (u) => u.exploreOpen && matchesSchool(u, query),
+    (u) =>
+      u.exploreOpen &&
+      isOpenRegion(u.region || u.city) &&
+      matchesSchool(u, query),
   );
   const noResults = searching && open.length === 0 && hits.length === 0;
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-12 md:px-6 md:py-16">
-      <p className="eyebrow text-brand-teal">CAMPUS DEALS</p>
-      <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight text-brand-ink md:text-5xl">
+    <div className="mx-auto max-w-[1200px] px-4 py-10 md:px-6 md:py-14">
+      <div className="px-1 py-2">
+      <p className="font-serif text-xs tracking-[0.16em] text-brand-teal">CAMPUS DEALS</p>
+      <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight text-brand-deep md:text-5xl">
         {t.title}
       </h1>
       <p className="mt-4 max-w-2xl text-base leading-8 text-brand-muted md:text-lg">
         {t.lead}
       </p>
+      </div>
 
       <div
         role="note"
-        className="mt-6 flex max-w-3xl items-start gap-3 border-2 border-brand-butter bg-brand-butter/20 px-4 py-3"
+        className="status-banner mt-6 flex max-w-3xl items-start gap-3"
       >
         <span aria-hidden className="mt-0.5 text-lg leading-none">
           ⓘ
@@ -126,25 +133,27 @@ export function CampusLifeIndex({
           key={query}
           maxLength={60}
           placeholder={t.searchPlaceholder}
-          className="min-w-0 flex-1 border-2 border-brand-deep/25 bg-white px-4 py-3 text-base text-brand-ink outline-none focus:border-brand-deep"
+          className="field-input mt-0 min-w-0 flex-1"
         />
         <div className="flex gap-3">
           <button
             type="submit"
-            className="bg-brand-deep px-6 py-3 text-brand-cream transition-colors hover:bg-brand-teal"
+            className="rounded-full bg-brand-deep px-6 py-3 text-brand-cream transition-colors hover:bg-brand-teal"
           >
             {t.searchButton}
           </button>
           {searching ? (
             <Link
               href="/campus-life"
-              className="inline-flex items-center border-2 border-brand-deep/25 px-5 py-3 text-brand-ink hover:border-brand-deep"
+              className="inline-flex items-center rounded-full px-5 py-3 text-brand-ink hover:bg-brand-sage/20"
             >
               {t.clear}
             </Link>
           ) : null}
         </div>
       </form>
+
+      {!searching ? <TaiwanCampusMap universities={universities} /> : null}
 
       {searching ? (
         <p className="mt-6 font-serif text-xl text-brand-ink" aria-live="polite">
@@ -153,7 +162,7 @@ export function CampusLifeIndex({
       ) : null}
 
       {noResults ? (
-        <div className="mt-8 border border-brand-deep/15 bg-brand-peach/30 px-5 py-6">
+        <div className="status-banner mt-8">
           <p className="text-brand-ink">{t.noInfo}</p>
           <p className="mt-1 text-sm text-brand-muted">{t.noResultsHint}</p>
         </div>
@@ -167,7 +176,7 @@ export function CampusLifeIndex({
             </h2>
             <p className="text-sm text-brand-muted">{t.infoCount(hits.length)}</p>
           </div>
-          <ul className="mt-4 divide-y divide-brand-deep/10 border border-brand-deep/15 bg-white">
+          <ul className="mt-4 divide-y divide-brand-deep/8">
             {hits.map((hit) => {
               const L = localizeCampusDeal(hit.item, locale);
               const school =
@@ -212,9 +221,9 @@ export function CampusLifeIndex({
               <Link
                 key={university.id}
                 href={`/campus-life/${university.slug}`}
-                className="col-span-12 border border-brand-deep/15 bg-brand-peach/40 px-5 py-6 transition-colors hover:border-brand-deep sm:col-span-6 lg:col-span-4"
+                className="col-span-12 border-b border-brand-deep/8 px-1 py-5 hover:text-brand-teal sm:col-span-6 lg:col-span-4"
               >
-                <p className="text-xs tracking-[0.14em] text-brand-teal uppercase">
+                <p className="page-chip bg-brand-mint/40 text-brand-deep uppercase">
                   {t.status}
                 </p>
                 <h3 className="mt-2 font-serif text-2xl text-brand-ink">

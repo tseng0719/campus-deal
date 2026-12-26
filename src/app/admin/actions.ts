@@ -1,7 +1,35 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { writeAuditLog } from "@/lib/audit";
 import { createClient } from "@/lib/supabase/server";
+
+function toSlug(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/['"]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
+async function uniqueOfferSlug(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  slug: string,
+  excludeId?: string,
+) {
+  let candidate = slug;
+  for (let i = 2; i < 40; i += 1) {
+    let query = supabase.from("offers").select("id").eq("slug", candidate);
+    if (excludeId) query = query.neq("id", excludeId);
+    const { data } = await query.maybeSingle();
+    if (!data) return candidate;
+    candidate = `${slug}-${i}`;
+  }
+  return `${slug}-${Date.now().toString(36)}`;
+}
 
 async function requireAdmin() {
   const supabase = await createClient();
@@ -86,14 +114,20 @@ export async function upsertCuratedOffer(
   _prev: AdminState,
   formData: FormData,
 ): Promise<AdminState> {
+  let createdId: string | null = null;
   try {
     const { supabase, user } = await requireAdmin();
     const id = String(formData.get("id") ?? "").trim();
     const endsRaw = String(formData.get("ends_at") ?? "").trim();
     const verifiedRaw = String(formData.get("last_verified_at") ?? "").trim();
+    const title = String(formData.get("title") ?? "").trim();
+    const rawSlug = String(formData.get("slug") ?? "").trim();
+    const generatedSlug =
+      toSlug(rawSlug) ||
+      (id ? "" : toSlug(title) || `offer-${Date.now().toString(36)}`);
     const payload = {
-      title: String(formData.get("title") ?? "").trim(),
-      slug: String(formData.get("slug") ?? "").trim(),
+      title,
+      slug: generatedSlug,
       subtitle: String(formData.get("subtitle") ?? "").trim(),
       description: String(formData.get("description") ?? "").trim(),
       discount_label: String(formData.get("discount_label") ?? "").trim(),
@@ -122,11 +156,39 @@ export async function upsertCuratedOffer(
         .filter(Boolean),
     };
 
-    if (!payload.title || !payload.slug || !payload.brand_id) {
-      return { error: "請填寫標題、slug 與品牌" };
+    if (!payload.title || !payload.brand_id) {
+      return { error: "請填寫標題與品牌" };
+    }
+    if (!payload.slug) {
+      return { error: "請填寫網址代稱（slug）" };
     }
     if (payload.redemption_type === "platform_coupon") {
       return { error: "官方優惠不可使用平台核銷券" };
+    }
+    if (payload.status === "published" && !payload.discount_label) {
+      return { error: "公開上架前必須填寫折扣／學生價標示" };
+    }
+    if (payload.status === "published" && (!payload.source_url || !verifiedRaw)) {
+      return { error: "公開上架前必須填寫官方來源網址與查證日期" };
+    }
+    if (
+      payload.status === "published" &&
+      payload.redemption_type === "official_code" &&
+      !payload.official_promo_code
+    ) {
+      return { error: "使用官方優惠碼時，公開上架前必須填寫優惠碼" };
+    }
+
+    if (id) {
+      const { data: taken } = await supabase
+        .from("offers")
+        .select("id")
+        .eq("slug", payload.slug)
+        .neq("id", id)
+        .maybeSingle();
+      if (taken) return { error: "這個網址代稱已被使用，請改一個 slug" };
+    } else {
+      payload.slug = await uniqueOfferSlug(supabase, payload.slug);
     }
 
     const { cover_tone, ...editable } = payload;
@@ -148,28 +210,38 @@ export async function upsertCuratedOffer(
           .maybeSingle();
 
     if (error) return { error: error.message };
+    if (!data?.id) return { error: "找不到這筆官方優惠，或沒有權限修改" };
 
-    if (data?.id) {
-      await supabase.from("offer_verification_logs").insert({
-        offer_id: data.id,
-        verified_by: user.id,
-        verified_at: payload.last_verified_at,
+    await writeAuditLog({
+      action: id ? "update_curated_offer" : "create_curated_offer",
+      entityType: "offer",
+      entityId: data.id,
+      meta: { title: payload.title, status: payload.status },
+    });
+
+    await supabase.from("offer_verification_logs").insert({
+      offer_id: data.id,
+      verified_by: user.id,
+      verified_at: payload.last_verified_at,
+      source_url: payload.source_url,
+      note: String(formData.get("verify_note") ?? "後台更新查證"),
+      snapshot: {
+        title: payload.title,
+        discount_label: payload.discount_label,
         source_url: payload.source_url,
-        note: String(formData.get("verify_note") ?? "後台更新查證"),
-        snapshot: {
-          title: payload.title,
-          discount_label: payload.discount_label,
-          source_url: payload.source_url,
-        },
-      });
-    }
+      },
+    });
 
     revalidatePath("/admin/curated-offers");
     revalidatePath("/offers");
-    return { success: "官方優惠已儲存" };
+    revalidatePath(`/offers/${payload.slug}`);
+    if (!id) createdId = data.id;
+    else return { success: "官方優惠已儲存" };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "儲存失敗" };
   }
+  if (createdId) redirect(`/admin/curated-offers?edit=${createdId}`);
+  return { success: "官方優惠已儲存" };
 }
 
 export async function upsertCampusExploreItem(

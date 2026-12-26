@@ -102,75 +102,75 @@ export function CampusDealDetail({
   return (
     <div className="journal-page">
       <div className="mx-auto max-w-[1080px] px-4 py-10 md:px-8 md:py-14">
-        <p className="text-sm tracking-wide text-[var(--journal-muted)]">
-          <Link href="/campus-life" className="hover:text-[var(--journal-ink)]">
+        <p className="text-sm tracking-wide text-brand-muted">
+          <Link href="/campus-life" className="font-semibold text-brand-teal hover:underline">
             {t.crumbCampus}
           </Link>
-          <span className="mx-2 opacity-40">/</span>
+          <span className="mx-2">/</span>
           <Link
             href={`/campus-life/${uniSlug}`}
-            className="hover:text-[var(--journal-ink)]"
+            className="font-semibold text-brand-teal hover:underline"
           >
             {locale === "en" ? university.nameEn : university.nameZh}
           </Link>
-          <span className="mx-2 opacity-40">/</span>
-          <span className="text-[var(--journal-ink)]">{title}</span>
+          <span className="mx-2">/</span>
+          <span className="text-brand-ink">{title}</span>
         </p>
 
-        <div className="mt-8 grid gap-8 md:grid-cols-[1.05fr_0.95fr] md:gap-10">
-          <div className="relative aspect-[5/4] border border-[var(--journal-line)] bg-[#efe9dc] md:aspect-auto md:min-h-[420px]">
+        <div className="mt-8 grid gap-6 md:grid-cols-[1.05fr_0.95fr] md:gap-8">
+          <div className="relative aspect-[5/4] overflow-hidden organic-arch bg-brand-surface md:aspect-auto md:min-h-[420px]">
             <ImageWithFallback
               src={cover}
               fallbackSrc={categorySticker(item.categorySlug || "life")}
               alt={title}
               fill
-              priority
+              preload
               className={
                 isContainedCover(cover)
-                  ? "object-contain p-10 saturate-[0.95]"
-                  : `object-cover ${coverObjectPosition(cover)} saturate-[0.9]`
+                  ? "object-contain p-10"
+                  : `object-cover ${coverObjectPosition(cover)}`
               }
               sizes="(max-width: 768px) 100vw, 50vw"
             />
           </div>
 
-          <div>
-            {topic ? (
-              <p className="text-sm tracking-[0.16em] text-[var(--journal-faint)]">
-                {topic}
+          <div className="md:pl-2">
+            <div className="flex flex-wrap gap-2">
+              {topic ? (
+                <p className="page-chip bg-brand-mint text-brand-deep">{topic}</p>
+              ) : null}
+              <p className="page-chip bg-brand-butter text-brand-deep">
+                {item.dealKind === "partner" ? t.partner : t.publicInfo}
               </p>
-            ) : null}
-            <p className="mt-3 text-sm tracking-[0.16em] text-[var(--journal-faint)]">
-              {item.dealKind === "partner" ? t.partner : t.publicInfo}
-            </p>
-            <h1 className="mt-3 font-wenkai text-4xl tracking-wide md:text-5xl">
+            </div>
+            <h1 className="mt-4 font-wenkai text-4xl tracking-wide md:text-5xl">
               {title}
             </h1>
             {libraryRecord && otherName && otherName !== title ? (
-              <p className="mt-2 text-base tracking-wide text-[var(--journal-muted)]">
+              <p className="mt-2 text-base tracking-wide text-brand-muted">
                 {otherName}
               </p>
             ) : null}
-            <div className="mt-6 bg-[var(--journal-butter)] px-4 py-4">
-              <p className="magazine-discount text-5xl text-[var(--journal-teal)] md:text-6xl">
+            <div className="mt-6 rounded-[1.75rem] bg-brand-butter/70 px-5 py-4 text-brand-deep">
+              <p className="magazine-discount text-5xl md:text-6xl">
                 {lead || L.discountLabel}
               </p>
               {rest ? (
-                <p className="mt-2 text-base text-[var(--journal-muted)]">
+                <p className="mt-2 text-base text-brand-deep/80">
                   {rest}
                 </p>
               ) : null}
             </div>
-            <p className="mt-6 text-lg leading-relaxed text-[var(--journal-muted)]">
+            <p className="mt-6 text-lg leading-relaxed text-brand-muted">
               {L.summary}
             </p>
-            <p className="mt-4 text-sm leading-relaxed text-[var(--journal-faint)]">
+            <p className="status-banner mt-4 text-sm leading-relaxed">
               {t.note}
             </p>
           </div>
         </div>
 
-        <div className="mt-12 grid gap-px border border-[var(--journal-line-soft)] bg-[var(--journal-line-soft)] md:grid-cols-2">
+        <div className="mt-10 divide-y divide-brand-deep/8">
           {[
             { label: t.eligibility, value: L.eligibility },
             { label: t.conditions, value: L.conditions },
@@ -219,11 +219,11 @@ export function CampusDealDetail({
           ]
             .filter((row) => row.value)
             .map((row) => (
-              <div key={row.label} className="bg-[var(--journal-cream)] p-5 md:p-6">
-                <p className="text-sm tracking-[0.14em] text-[var(--journal-faint)]">
+              <div key={row.label} className="py-5">
+                <p className="text-sm font-semibold tracking-[0.14em] text-brand-teal">
                   {row.label}
                 </p>
-                <p className="mt-2 text-base leading-relaxed text-[var(--journal-ink)] md:text-lg">
+                <p className="mt-2 text-base leading-relaxed text-brand-ink md:text-lg">
                   {row.value}
                 </p>
               </div>
@@ -231,7 +231,7 @@ export function CampusDealDetail({
         </div>
 
         {mapTarget ? (
-          <section className="mt-12" aria-label={t.mapTitle}>
+          <section className="mt-10" aria-label={t.mapTitle}>
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 className="font-wenkai text-2xl tracking-wide md:text-3xl">
                 {t.mapTitle}
@@ -240,58 +240,58 @@ export function CampusDealDetail({
                 href={mapsUrl(item)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-sm text-[var(--journal-ink)] underline underline-offset-4"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-brand-teal underline underline-offset-4"
               >
                 {locale === "en" ? "Open in Google Maps" : "在 Google 地圖開啟"}
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden />
               </a>
             </div>
             {L.address ? (
-              <p className="mt-2 text-base text-[var(--journal-muted)]">
+              <p className="mt-2 text-base text-brand-muted">
                 {L.address}
               </p>
             ) : null}
-            <div className="mt-4">
+            <div className="mt-4 overflow-hidden organic-arch">
               <CampusMap
                 target={mapTarget}
                 title={`${t.mapTitle}：${title}`}
                 className="h-[280px] md:h-[380px]"
               />
             </div>
-            <p className="mt-2 text-xs text-[var(--journal-faint)]">
+            <p className="mt-2 text-xs text-brand-muted">
               {mapTarget.kind === "coords" ? t.mapPinned : t.mapSearched}
             </p>
           </section>
         ) : null}
 
         {L.description ? (
-          <section className="mt-12">
+          <section className="mt-10">
             <h2 className="font-wenkai text-2xl tracking-wide md:text-3xl">
               {t.description}
             </h2>
-            <div className="mt-4 whitespace-pre-line text-base leading-relaxed text-[var(--journal-muted)] md:text-lg">
+            <div className="mt-4 whitespace-pre-line text-base leading-relaxed text-brand-muted md:text-lg">
               {L.description}
             </div>
           </section>
         ) : null}
 
         {canParticipate ? (
-          <section className="mt-10 border-t border-[var(--journal-line-soft)] pt-6">
+          <section className="mt-10 border-t border-brand-deep/8 pt-6">
             <FavoriteButton itemId={item.id} initialFavorited={favorited} />
             <ExpiryReportForm itemId={item.id} />
           </section>
         ) : (
-          <p className="mt-8 text-sm text-[var(--journal-faint)]">
+          <p className="mt-8 text-sm text-brand-muted">
             {locale === "en"
               ? "Anyone can read this page. Students can save it or report an expired license after signing in. The library system, not Campus Deal, checks access."
               : "所有人可直接閱讀。學生登入後可收藏或回報過期。實際使用授權時，由圖書館系統認證，不需在此驗證學生身分。"}
           </p>
         )}
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--journal-line-soft)] pt-6">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
           <Link
             href={`/campus-life/${uniSlug}`}
-            className="text-base tracking-wide text-[var(--journal-teal)] hover:underline"
+            className="rounded-full bg-brand-deep px-5 py-2.5 text-base font-semibold tracking-wide text-brand-cream hover:bg-brand-teal"
           >
             ← {t.back}
           </Link>
@@ -300,7 +300,7 @@ export function CampusDealDetail({
               href={item.sourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 border border-[var(--journal-ink)] bg-[var(--journal-mint)] px-4 py-2.5 text-base tracking-wide text-[var(--journal-ink)] transition-colors hover:bg-[var(--journal-butter)]"
+              className="inline-flex items-center gap-2 rounded-full bg-brand-coral px-5 py-2.5 text-base font-semibold tracking-wide text-white hover:brightness-95"
             >
               {t.source}
               <ExternalLink className="h-4 w-4" />

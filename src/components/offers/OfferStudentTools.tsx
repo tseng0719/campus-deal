@@ -25,6 +25,7 @@ export function OfferStudentTools({
   const { locale } = useLocale();
   const en = locale === "en";
   const [saved, setSaved] = useState(initialSaved);
+  const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
 
   return (
@@ -34,9 +35,17 @@ export function OfferStudentTools({
       ) : null}
       <button
         type="button"
-        className="border border-brand-deep/20 px-4 py-2"
+        aria-pressed={saved}
+        disabled={pending}
+        className={
+          saved
+            ? "rounded-full bg-brand-teal px-4 py-2 text-brand-cream transition-colors hover:bg-brand-deep disabled:opacity-70"
+            : "rounded-full bg-brand-sage/20 px-4 py-2 text-brand-deep transition-colors hover:bg-brand-mint/50 hover:text-brand-teal disabled:opacity-70"
+        }
         onClick={async () => {
+          setPending(true);
           const result = await toggleOfferFavorite(offerId);
+          setPending(false);
           if (result.error) {
             setMessage(result.error);
             return;
@@ -57,15 +66,15 @@ export function OfferStudentTools({
         <input type="hidden" name="offer_id" value={offerId} />
         <label>
           {en ? "Report this offer" : "回報這則優惠"}
-          <select name="reason_code" className="mt-1 w-full border border-brand-deep/15 bg-transparent px-3 py-2">
+          <select name="reason_code" className="field-input mt-1">
             {reasons.map(([value, zh, english]) => (
               <option key={value} value={value}>{en ? english : zh}</option>
             ))}
           </select>
         </label>
-        <textarea name="detail" rows={2} className="border border-brand-deep/15 bg-transparent px-3 py-2" placeholder={en ? "Details" : "補充說明"} />
+        <textarea name="detail" rows={2} className="field-input mt-0" placeholder={en ? "Details" : "補充說明"} />
         <input name="proof" type="file" accept="image/jpeg,image/png,image/webp" />
-        <button type="submit" className="w-fit text-brand-teal">{en ? "Send report" : "送出回報"}</button>
+        <button type="submit" className="w-fit rounded-full bg-brand-coral px-4 py-2 font-semibold text-white">{en ? "Send report" : "送出回報"}</button>
       </form>
       {message ? <p className="text-brand-deep/70">{message}</p> : null}
     </div>

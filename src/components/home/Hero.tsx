@@ -1,83 +1,73 @@
 "use client";
 
 import Image from "next/image";
-import { Button } from "@/components/ui/Button";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 export function Hero() {
   const { t } = useLocale();
 
   return (
-    <section className="relative isolate min-h-[58svh] overflow-hidden bg-brand-cream md:min-h-[62svh]">
-      <div className="absolute inset-0">
-        <Image
-          src="/brand/hero-bg.png"
-          alt="Campus Deal"
-          fill
-          priority
-          className="object-cover object-center"
-          sizes="100vw"
-        />
-        <div className="absolute inset-0 bg-brand-cream/25 md:bg-brand-cream/10" />
+    <section className="relative bg-brand-cream">
+      <div className="relative overflow-hidden bg-[#d7e6ea]">
+        <div className="relative min-h-[22rem] md:min-h-[30rem]">
+          <Image
+            src="/campus-deal-assets/hero/campus-hero.png"
+            alt=""
+            fill
+            preload
+            className="object-cover object-[72%_center] md:object-center"
+            sizes="100vw"
+          />
+          <div className="relative z-10 mx-auto flex min-h-[22rem] max-w-6xl items-center px-5 pb-24 pt-10 md:min-h-[30rem] md:px-8 md:pb-28">
+            <div className="max-w-md">
+              <h1 className="sr-only">Campus Deal</h1>
+              <div className="w-[14.5rem] sm:w-[18rem] md:w-[22rem]">
+                <BrandLogo preload />
+              </div>
+              <p className="mt-3 font-wenkai text-lg text-brand-deep md:text-xl">
+                {t.brandTagline}
+              </p>
+              <span className="magazine-underline" />
+            </div>
+          </div>
+          <svg
+            className="absolute inset-x-0 bottom-0 z-10 h-16 w-full text-brand-cream md:h-24"
+            viewBox="0 0 1440 120"
+            preserveAspectRatio="none"
+            aria-hidden
+          >
+            <path
+              fill="currentColor"
+              d="M0 62C180 118 340 18 540 52C760 90 920 16 1120 48C1260 70 1360 92 1440 58V120H0Z"
+            />
+          </svg>
+        </div>
       </div>
 
-      <div className="relative mx-auto flex min-h-[58svh] max-w-6xl flex-col items-center justify-center px-4 py-14 text-center md:min-h-[62svh] md:px-6 md:py-16">
-        <div className="animate-fade-up w-full max-w-[14rem] sm:max-w-xs md:max-w-[42%] lg:max-w-[46%]">
-          <div className="relative mx-auto aspect-[3/1] w-full">
-            <Image
-              src="/brand/logo.png"
-              alt="Campus Deal"
-              fill
-              priority
-              className="object-contain"
-              sizes="(max-width: 768px) 70vw, 42vw"
-            />
-          </div>
-        </div>
-
-        <div className="animate-fade-up-delay mt-5 max-w-2xl space-y-3 md:mt-6">
-          <p className="font-serif text-3xl leading-tight text-brand-ink md:text-5xl">
-            {t.brandTagline}
-          </p>
-          <p className="text-base font-medium text-brand-teal md:text-lg">
-            {t.brandTaglineAlt}
-          </p>
-          <p className="mx-auto max-w-xl pt-1 text-base leading-7 text-brand-muted md:text-lg md:leading-8">
-            {t.heroIntro}
-          </p>
-        </div>
-
+      <div className="relative z-20 mx-auto -mt-10 max-w-xl px-4 md:-mt-14">
         <form
           action="/offers"
           method="get"
-          className="animate-fade-up-delay-2 mt-7 flex w-full max-w-xl flex-col gap-3 sm:flex-row"
+          className="flex items-center gap-2 rounded-full bg-brand-surface px-3 py-2"
         >
+          <span aria-hidden className="pl-2 text-brand-muted">
+            ⌕
+          </span>
           <input
             name="q"
             type="search"
             placeholder={t.searchPlaceholder}
-            className="min-w-0 flex-1 border-2 border-brand-deep/25 bg-brand-cream px-4 py-3 text-base text-brand-ink outline-none placeholder:text-brand-muted/70 focus:border-brand-deep"
+            className="min-w-0 flex-1 bg-transparent py-2 text-base text-brand-ink outline-none placeholder:text-brand-muted/70"
           />
           <button
             type="submit"
-            className="whitespace-nowrap bg-brand-deep px-6 py-3 text-base font-medium text-brand-cream transition-colors hover:bg-brand-teal"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-sage text-brand-deep"
+            aria-label={t.exploreOffers}
           >
-            {t.exploreOffers}
+            →
           </button>
         </form>
-
-        <div className="animate-fade-up-delay-2 mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center">
-          <Button href="/campus-life" variant="secondary" className="px-6 text-base">
-            {t.campusLife}
-          </Button>
-          <Button
-            href="/register/student"
-            variant="ghost"
-            className="px-6 text-base"
-          >
-            {t.becomeStudent}
-          </Button>
-        </div>
       </div>
     </section>
   );

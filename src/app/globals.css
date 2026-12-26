@@ -2,18 +2,19 @@
 @import "tailwindcss";
 
 :root {
-  /* Design tokens — Campus Deal Phase 2 */
-  --brand-deep: #194b48;
-  --brand-teal: #347d73;
-  --brand-coral: #e68b69;
-  --brand-butter: #e6b94e;
-  --brand-cream: #faf7ed;
-  --brand-ink: #263632;
-  --brand-muted: #56625e;
-  --brand-apricot: #e68b69;
-  --brand-mint: #d5e6e1;
-  --brand-peach: #f3ddd2;
-  --background: var(--brand-cream);
+  --brand-deep: #314d45;
+  --brand-teal: #6d8474;
+  --brand-coral: #c98c7c;
+  --brand-butter: #e2c17c;
+  --brand-cream: #f8f4ea;
+  --brand-ink: #314d45;
+  --brand-muted: #5d6d66;
+  --brand-apricot: #c98c7c;
+  --brand-mint: #a8c8cf;
+  --brand-peach: #e7d2c8;
+  --brand-sage: #9dad91;
+  --brand-surface: #fffdf8;
+  --background: #f8f4ea;
   --foreground: var(--brand-ink);
 }
 
@@ -28,8 +29,10 @@
   --color-brand-cream: var(--brand-cream);
   --color-brand-mint: var(--brand-mint);
   --color-brand-peach: var(--brand-peach);
+  --color-brand-sage: var(--brand-sage);
   --color-brand-ink: var(--brand-ink);
   --color-brand-muted: var(--brand-muted);
+  --color-brand-surface: var(--brand-surface);
   --font-sans: var(--font-noto-sans);
   --font-serif: var(--font-noto-serif);
 }
@@ -48,7 +51,7 @@ body {
   color: var(--foreground);
   font-family: var(--font-noto-sans), "Noto Sans TC", sans-serif;
   font-size: 1rem;
-  line-height: 1.7;
+  line-height: 1.75;
   text-wrap: pretty;
 }
 
@@ -66,14 +69,14 @@ h3 {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--brand-butter) 65%, white);
+  background: color-mix(in srgb, var(--brand-butter) 55%, white);
   color: var(--brand-deep);
 }
 
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -82,15 +85,15 @@ h3 {
 }
 
 .animate-fade-up {
-  animation: fade-up 0.8s ease-out both;
+  animation: fade-up 0.7s ease-out both;
 }
 
 .animate-fade-up-delay {
-  animation: fade-up 0.9s ease-out 0.12s both;
+  animation: fade-up 0.8s ease-out 0.1s both;
 }
 
 .animate-fade-up-delay-2 {
-  animation: fade-up 0.9s ease-out 0.24s both;
+  animation: fade-up 0.8s ease-out 0.2s both;
 }
 
 .font-serif {
@@ -105,26 +108,22 @@ h3 {
   font-family: "LXGW WenKai TC", "霞鶩文楷 TC", var(--font-noto-serif), serif;
 }
 
-/* Japanese editorial / washi tokens (campus deals page) */
 .journal-page {
-  --journal-bg: #f7f3ea;
-  --journal-surface: #fff8ef;
+  --journal-bg: #f8f4ea;
+  --journal-surface: #fffdf8;
   --journal-cream: #fffdf8;
-  --journal-mint: #cfe8df;
-  --journal-mint-deep: #9fc9bb;
-  --journal-butter: #f3d56a;
-  --journal-line: #2e2b26;
-  --journal-line-soft: rgba(46, 43, 38, 0.18);
-  --journal-ink: #2a2925;
-  --journal-muted: #6b655c;
-  --journal-faint: #9a9286;
-  --journal-matcha: #5f7d6c;
-  --journal-teal: #2f6f66;
-  --journal-coral: #e08a6a;
-  background:
-    radial-gradient(circle at 12% 8%, rgba(207, 232, 223, 0.55), transparent 42%),
-    radial-gradient(circle at 88% 0%, rgba(243, 213, 106, 0.18), transparent 36%),
-    var(--journal-bg);
+  --journal-mint: #a8c8cf;
+  --journal-mint-deep: #6d8474;
+  --journal-butter: #e2c17c;
+  --journal-line: #314d45;
+  --journal-line-soft: rgba(49, 77, 69, 0.12);
+  --journal-ink: #314d45;
+  --journal-muted: #5d6d66;
+  --journal-faint: #6d7b75;
+  --journal-matcha: #6d8474;
+  --journal-teal: #314d45;
+  --journal-coral: #c98c7c;
+  background: var(--journal-bg);
   color: var(--journal-ink);
 }
 
@@ -139,20 +138,102 @@ h3 {
 }
 
 .magazine-panel {
-  background: var(--journal-cream);
-  border: 1px solid var(--journal-line-soft);
+  background: transparent;
+}
+
+.page-card {
+  background: transparent;
+  border: 0;
+}
+
+.soft-panel {
+  background: color-mix(in srgb, var(--brand-surface) 88%, white);
+}
+
+.page-chip {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0.7rem 1.25rem;
+}
+
+.field-input {
+  margin-top: 0.375rem;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-deep) 16%, transparent);
+  background: transparent;
+  border-radius: 0;
+  padding: 0.7rem 0.15rem;
+  color: var(--brand-ink);
+  outline: none;
+}
+
+.field-input:focus {
+  border-bottom-color: var(--brand-sage);
+}
+
+.field-inline {
+  width: auto;
+  margin-top: 0;
+}
+
+.status-banner {
+  border-left: 3px solid var(--brand-coral);
+  background: color-mix(in srgb, var(--brand-peach) 40%, transparent);
+  padding: 1rem 1.1rem;
+  color: var(--brand-ink);
+}
+
+.status-banner-ok {
+  border-left-color: var(--brand-sage);
+  background: color-mix(in srgb, var(--brand-sage) 18%, transparent);
+}
+
+.magazine-title {
+  font-family: "LXGW WenKai TC", "霞鶩文楷 TC", var(--font-noto-serif), serif;
+  color: var(--brand-deep);
+}
+
+.magazine-underline {
+  display: block;
+  width: 3.4rem;
+  height: 0.38rem;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-sage) 80%, white);
+  transform: rotate(-2deg);
+}
+
+.organic-blob {
+  clip-path: polygon(12% 8%, 38% 2%, 68% 8%, 90% 24%, 98% 52%, 88% 80%, 62% 96%, 30% 92%, 8% 70%, 2% 40%);
+}
+
+.organic-arch {
+  border-radius: 48% 48% 18% 18% / 38% 38% 12% 12%;
+}
+
+.organic-pebble {
+  border-radius: 42% 58% 48% 52% / 48% 42% 58% 52%;
 }
 
 .magazine-hero-blob {
   background: var(--journal-cream);
-  clip-path: polygon(4% 6%, 96% 0%, 100% 88%, 92% 100%, 2% 94%, 0% 18%);
 }
 
 .magazine-photo-frame {
-  border: 1px solid var(--journal-line);
-  background: #fff;
-  box-shadow: 6px 6px 0 rgba(47, 111, 102, 0.12);
-  transform: rotate(-1.2deg);
+  background: transparent;
 }
 
 .magazine-discount {
@@ -173,20 +254,20 @@ h3 {
 
 .magazine-masonry {
   display: grid;
-  gap: 1.25rem 1rem;
+  gap: 1.75rem 1.25rem;
   grid-template-columns: 1fr;
 }
 
 @media (min-width: 768px) {
   .magazine-masonry {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem 1.25rem;
+    gap: 2rem 1.5rem;
   }
 }
 
 @media (min-width: 1024px) {
   .magazine-masonry {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: 1.15fr 0.85fr 0.95fr;
   }
 }
 
@@ -207,7 +288,104 @@ h3 {
 
 .eyebrow {
   font-family: var(--font-noto-serif), "Noto Serif TC", serif;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
+}
+
+.campus-pin {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  color: #e4543e;
+}
+
+.campus-pin:focus-visible {
+  outline: 2px solid #e4543e;
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+.campus-pin img {
+  width: 44px;
+  height: auto;
+  display: block;
+  margin: auto;
+  transform-origin: center bottom;
+  transition: transform 180ms ease-out;
+}
+
+.campus-pin:hover img,
+.campus-pin:focus-visible img {
+  transform: translateY(-4px) scale(1.07);
+}
+
+.campus-pin[aria-pressed="true"] img {
+  animation: campus-select 350ms ease-out;
+  transform: scale(1.12);
+}
+
+.campus-pin-enter {
+  animation: campus-pin-enter 350ms ease-out both;
+  animation-delay: var(--pin-delay, 0ms);
+}
+
+.campus-school-panel {
+  border-radius: 26px 34px 30px 20px;
+  background: color-mix(in srgb, var(--brand-cream) 92%, white);
+  animation: campus-panel-enter 250ms ease-out both;
+}
+
+.campus-map-decor {
+  pointer-events: none;
+  user-select: none;
+}
+
+.campus-decor-sway {
+  transform-origin: center bottom;
+  animation: campus-sway 6s ease-in-out infinite;
+}
+
+.campus-decor-float {
+  animation: campus-float 7s ease-in-out infinite;
+}
+
+@keyframes campus-select {
+  0% { transform: scale(1); }
+  45% { transform: translateY(-4px) scale(1.16); }
+  100% { transform: scale(1.12); }
+}
+
+@keyframes campus-pin-enter {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes campus-panel-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes campus-sway {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+
+@keyframes campus-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campus-pin img,
+  .campus-pin-enter,
+  .campus-school-panel,
+  .campus-decor-sway,
+  .campus-decor-float {
+    animation: none !important;
+    transition: none !important;
+  }
 }

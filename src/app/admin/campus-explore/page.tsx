@@ -119,7 +119,7 @@ export default async function AdminCampusExplorePage({
                   <select
                     name="status"
                     defaultValue={editing?.status ?? "draft"}
-                    className="border-2 border-brand-deep/20 bg-white px-3 py-2 text-sm outline-none focus:border-brand-deep"
+                    className="border border-brand-deep/20 bg-white px-3 py-2 text-sm outline-none focus:border-brand-deep"
                   >
                     <option value="draft">草稿（不公開）</option>
                     <option value="published">已發布</option>

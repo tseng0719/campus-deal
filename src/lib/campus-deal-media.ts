@@ -49,6 +49,65 @@ export const dealCoverFallback: Record<string, string> = {
 
 const DEFAULT_FALLBACK = "/campus/fju/stickers/coupon.png";
 
+type SchoolPhotoKind = "campus" | "library" | "sports" | "dorm";
+
+/** Local Wikimedia campus photos under /campus/schools/{slug}/ */
+const schoolPhotos: Record<string, SchoolPhotoKind[]> = {
+  ntu: ["campus", "library", "dorm"],
+  nccu: ["campus", "library"],
+  ntnu: ["campus"],
+  ntust: ["campus", "library", "sports"],
+  ntut: ["campus", "library"],
+  ntue: ["campus", "sports"],
+  ntub: ["campus"],
+  tnua: ["campus", "library"],
+  tmu: ["campus", "sports"],
+  scu: ["campus"],
+  mcu: ["campus"],
+  pccu: ["campus"],
+  usc: ["campus", "sports"],
+  shu: ["campus", "library"],
+  ttu: ["campus"],
+  cute: ["campus"],
+  cust: ["campus"],
+  ntpu: ["campus"],
+  ntua: ["campus", "library"],
+  tku: ["campus", "library", "sports"],
+  chihlee: ["campus"],
+  hwh: ["campus"],
+  hfu: ["campus"],
+  mmc: ["campus"],
+};
+
+function dealPurpose(slug: string): SchoolPhotoKind | null {
+  const key = slug.split("-").slice(1).join("-");
+  if (key === "library") return "library";
+  if (key === "sports") return "sports";
+  if (key === "dorm") return "dorm";
+  if (key) return "campus";
+  return null;
+}
+
+export function schoolCoverForDeal(slug: string) {
+  const school = slug.split("-")[0];
+  const kinds = schoolPhotos[school];
+  if (!kinds?.length) return "";
+  const purpose = dealPurpose(slug);
+  if (purpose && kinds.includes(purpose)) {
+    return `/campus/schools/${school}/${purpose}.jpg`;
+  }
+  if (kinds.includes("campus")) return `/campus/schools/${school}/campus.jpg`;
+  if (kinds.includes("library")) return `/campus/schools/${school}/library.jpg`;
+  return `/campus/schools/${school}/${kinds[0]}.jpg`;
+}
+
+function isGenericCover(src: string) {
+  return (
+    src.startsWith("/illustrations/") ||
+    src.includes("/campus/fju/stickers/")
+  );
+}
+
 /** Skip search-page / non-image URLs that break cover rendering. */
 function isUsableCover(src: string) {
   if (!src) return false;
@@ -63,9 +122,14 @@ export function resolveDealCover(opts: {
   coverImageUrl?: string;
 }) {
   const cover = opts.coverImageUrl?.trim();
+  const schoolCover = schoolCoverForDeal(opts.slug);
+  if (schoolCover && (!cover || !isUsableCover(cover) || isGenericCover(cover))) {
+    return schoolCover;
+  }
   if (cover && isUsableCover(cover)) return cover;
   return (
     dealCoverFallback[opts.slug] ||
+    schoolCover ||
     categoryStickers[opts.categorySlug || ""] ||
     DEFAULT_FALLBACK
   );

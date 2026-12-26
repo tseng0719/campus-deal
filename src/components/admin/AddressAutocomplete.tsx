@@ -150,19 +150,24 @@ export function AddressAutocomplete({
           type="search"
           value={query}
           onChange={(e) => {
-            setQuery(e.target.value);
-            setAddress(e.target.value);
+            const next = e.target.value;
+            setQuery(next);
+            if (next !== address) {
+              setLat("");
+              setLng("");
+              setShowMap(false);
+            }
           }}
           autoComplete="off"
           placeholder="輸入地點或地址，例如：輔仁大學 樹德樓"
           className={inputClass}
           aria-controls={listId}
         />
-        <input type="hidden" name="address" value={address} />
+        <input type="hidden" name="address" value={address || query} />
         {suggestions.length ? (
           <ul
             id={listId}
-            className="absolute z-20 mt-1 max-h-56 w-full overflow-auto border-2 border-brand-deep/20 bg-white text-sm shadow-lg"
+            className="absolute z-20 mt-1 max-h-56 w-full overflow-auto border border-brand-deep/20 bg-white text-sm "
           >
             {suggestions.map((item) => (
               <li key={item.placeId}>
@@ -209,7 +214,7 @@ export function AddressAutocomplete({
         </label>
       </div>
 
-      <div className="border-2 border-brand-deep/15 bg-white p-4">
+      <div className="border border-brand-deep/15 bg-white p-4">
         <label className="flex cursor-pointer items-start gap-3">
           <input
             type="checkbox"

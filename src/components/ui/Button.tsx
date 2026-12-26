@@ -7,10 +7,10 @@ const variants: Record<Variant, string> = {
   primary:
     "bg-brand-deep text-brand-cream hover:bg-brand-teal transition-colors",
   secondary:
-    "border-2 border-brand-deep/40 text-brand-ink hover:border-brand-deep hover:bg-brand-deep/5 transition-colors",
-  ghost: "text-brand-ink hover:text-brand-teal transition-colors",
+    "bg-brand-sage/25 text-brand-deep hover:bg-brand-sage/40 transition-colors",
+  ghost: "text-brand-deep underline decoration-brand-sage decoration-1 underline-offset-4 hover:text-brand-teal transition-colors",
   accent:
-    "bg-brand-coral text-brand-ink hover:brightness-95 transition-colors",
+    "bg-brand-butter/80 text-brand-deep hover:bg-brand-butter transition-colors",
 };
 
 type ButtonProps = {
@@ -20,6 +20,7 @@ type ButtonProps = {
   className?: string;
   type?: "button" | "submit";
   onClick?: () => void;
+  disabled?: boolean;
 };
 
 export function Button({
@@ -29,10 +30,12 @@ export function Button({
   className,
   type = "button",
   onClick,
+  disabled,
 }: ButtonProps) {
   const classes = cn(
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-3 text-base font-medium",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-3 text-base font-medium",
     variants[variant],
+    disabled && "cursor-not-allowed opacity-60",
     className,
   );
 
@@ -45,7 +48,7 @@ export function Button({
   }
 
   return (
-    <button type={type} onClick={onClick} className={classes}>
+    <button type={type} onClick={onClick} disabled={disabled} className={classes}>
       {children}
     </button>
   );

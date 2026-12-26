@@ -19,6 +19,7 @@ export function StudentRegisterForm({ universities }: { universities: School[] }
 
   return (
     <div className="mx-auto max-w-lg px-4 py-16">
+      <div className="p-2 md:p-4">
       <p className="font-serif text-sm tracking-[0.14em] text-brand-teal">STUDENT</p>
       <h1 className="mt-2 font-serif text-3xl text-brand-deep">
         {en ? "Create a student account" : "註冊學生會員"}
@@ -38,7 +39,7 @@ export function StudentRegisterForm({ universities }: { universities: School[] }
           <input
             name="display_name"
             required
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5 outline-none focus:border-brand-teal"
+            className="field-input"
           />
         </label>
         <label className="block text-sm">
@@ -47,7 +48,7 @@ export function StudentRegisterForm({ universities }: { universities: School[] }
             name="email"
             type="email"
             required
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5 outline-none focus:border-brand-teal"
+            className="field-input"
           />
         </label>
         <UniversitySelect universities={universities} required />
@@ -58,7 +59,7 @@ export function StudentRegisterForm({ universities }: { universities: School[] }
             type="password"
             required
             minLength={6}
-            className="mt-1.5 w-full border border-brand-deep/15 bg-brand-cream px-3 py-2.5 outline-none focus:border-brand-teal"
+            className="field-input"
           />
         </label>
       </AuthForm>
@@ -69,6 +70,7 @@ export function StudentRegisterForm({ universities }: { universities: School[] }
           {en ? "Log in" : "前往登入"}
         </Link>
       </p>
+      </div>
     </div>
   );
 }

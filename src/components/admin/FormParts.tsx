@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export const inputClass =
-  "mt-1.5 w-full border-2 border-brand-deep/20 bg-white px-3 py-2.5 text-base text-brand-ink outline-none transition-colors placeholder:text-brand-deep/35 focus:border-brand-deep";
+  "mt-1.5 w-full border border-brand-deep/20 bg-white px-3 py-2.5 text-base text-brand-ink outline-none transition-colors placeholder:text-brand-deep/35 focus:border-brand-deep";
 
 /** A titled block of the admin editor: number, title, one-line purpose, then fields. */
 export function FormSection({
@@ -16,7 +16,7 @@ export function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className="border-2 border-brand-deep/15 bg-brand-cream">
+    <section className="border border-brand-deep/15 bg-brand-cream">
       <header className="flex items-start gap-3 border-b-2 border-brand-deep/10 bg-brand-mint/30 px-5 py-4">
         <span
           aria-hidden
