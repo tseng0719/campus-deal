@@ -1,4 +1,4 @@
-export type UserRole = "guest" | "student" | "merchant" | "admin";
+export type UserRole = "guest" | "student" | "merchant" | "university_admin" | "super_admin";
 
 export type StudentVerificationStatus =
   | "unverified"
@@ -157,6 +157,7 @@ export interface Brand {
   websiteUrl: string;
   shortDescriptionZh: string;
   coverTone: string;
+  photoUrl?: string;
 }
 
 export interface Merchant {
@@ -189,11 +190,17 @@ export interface Offer {
   titleZh: string;
   titleEn: string;
   summaryZh: string;
+  summaryEn?: string;
   descriptionZh: string;
+  descriptionEn?: string;
   discountLabel: string;
+  discountLabelEn?: string;
   originalPrice?: number;
   dealPrice?: number;
   coverTone: "cream" | "mint" | "peach" | "butter" | "teal" | "coral";
+  photoUrl?: string;
+  brandPhotoUrl?: string;
+  categoryPhotoUrl?: string;
   featuredLayout?: "featured" | "horizontal" | "magazine" | "compact";
   startsAt: string;
   endsAt?: string | null;
@@ -214,7 +221,9 @@ export interface Offer {
   sourceUrl?: string;
   redemptionType: RedemptionType;
   eligibilityZh: string;
+  eligibilityEn?: string;
   howToUseZh: string;
+  howToUseEn?: string;
   regionNoteZh: string;
   officialPromoCode?: string | null;
   lastVerifiedAt?: string | null;

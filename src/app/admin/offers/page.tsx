@@ -1,19 +1,26 @@
 import Link from "next/link";
+import { MerchantDealEditor } from "@/components/admin/MerchantDealEditor";
 import { ReviewActions } from "@/components/admin/ReviewActions";
 import { WorkflowNotice } from "@/components/layout/WorkflowNotice";
 import { WorkflowOfferDetails, WorkflowOfferSummary } from "@/components/offers/WorkflowOfferSummary";
 import { reviewMerchantDeal } from "@/app/admin/ops-actions";
 import { requireSuperAdminPage } from "@/lib/admin-scope";
 import { loadWorkflowOffers } from "@/lib/data/deal-workflow";
+import { createClient } from "@/lib/supabase/server";
 import { hasWorkflowSchema } from "@/lib/workflow-schema";
 
 export default async function AdminOffersPage() {
   await requireSuperAdminPage("/admin/offers");
   if (!(await hasWorkflowSchema())) return <WorkflowNotice title="一般商家優惠審核" />;
-  const offers = await loadWorkflowOffers({
-    dealType: "merchant_deal",
-    statuses: ["pending_review", "published", "rejected", "expired", "archived"],
-  });
+  const supabase = await createClient();
+  const [offers, { data: categoryRows }] = await Promise.all([
+    loadWorkflowOffers({
+      dealType: "merchant_deal",
+      statuses: ["pending_review", "published", "rejected", "expired", "archived"],
+    }),
+    supabase.from("categories").select("id, name_zh").order("sort_order"),
+  ]);
+  const categories = categoryRows ?? [];
   const pending = offers.filter((offer) => offer.status === "pending_review");
   const others = offers.filter((offer) => offer.status !== "pending_review");
 
@@ -21,7 +28,7 @@ export default async function AdminOffersPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="font-serif text-3xl text-brand-deep">一般商家優惠審核</h1>
-        <Link href="/admin/export?kind=offers" className="border border-brand-deep/25 px-3 py-2 text-sm">
+        <Link href="/super-admin/export?kind=offers" className="border border-brand-deep/25 px-3 py-2 text-sm">
           匯出 CSV
         </Link>
       </div>
@@ -36,6 +43,7 @@ export default async function AdminOffersPage() {
             <div className="min-w-0">
               <WorkflowOfferSummary offer={offer} showMerchant />
               <WorkflowOfferDetails offer={offer} />
+              <MerchantDealEditor offer={offer} categories={categories} />
             </div>
             <div className="w-full shrink-0 lg:w-72">
               <ReviewActions
@@ -62,6 +70,7 @@ export default async function AdminOffersPage() {
               {offer.reviews[0]?.note ? (
                 <p className="mt-2 text-sm text-brand-deep/55">最近審核意見：{offer.reviews[0].note}</p>
               ) : null}
+              <MerchantDealEditor offer={offer} categories={categories} />
             </div>
             {offer.status === "published" ? (
               <div className="w-full shrink-0 lg:w-72">

@@ -1,4 +1,5 @@
 import { MerchantApplicationForm, MerchantProfileForm } from "@/components/merchant/MerchantForms";
+import { loadPhoto } from "@/lib/content-photos";
 import { loadOwnMerchant } from "@/lib/data/deal-workflow";
 import { hasGoogleMapsKey } from "@/lib/google-maps";
 import { merchantStatusLabel } from "@/lib/offers/deal-type";
@@ -27,6 +28,7 @@ export default async function MerchantProfilePage() {
         description={merchant?.description ?? ""}
         city={merchant?.city ?? ""}
         googleSearch={hasGoogleMapsKey()}
+        photoUrl={await loadPhoto("merchant", merchant?.id)}
       />
       {editable ? (
         <section className="mt-10 border-t border-brand-deep/15 pt-6">

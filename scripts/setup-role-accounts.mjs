@@ -1,4 +1,4 @@
-// Creates private accounts for each role after the roles migration is applied.
+// Creates private test accounts after the super admin migration is applied.
 // Credentials are written to .env.role-accounts (gitignored) and never printed.
 // Existing accounts are left untouched.
 import { createClient } from "@supabase/supabase-js";
@@ -24,8 +24,7 @@ const file = ".env.role-accounts";
 const saved = existsSync(file) ? readFileSync(file, "utf8") : "";
 
 const accounts = [
-  { name: "SUPER_ADMIN", email: "superadmin@campusdeal.test", label: "最高管理員", role: "admin", school: null },
-  { name: "NTU_ADMIN", email: "ntu-admin@campusdeal.test", label: "臺大管理員", role: "admin", school: ntu },
+  { name: "NTU_ADMIN", email: "ntu-admin@campusdeal.test", label: "臺大管理員", role: "university_admin", school: ntu },
   { name: "NTU_STUDENT", email: "ntu-student@campusdeal.test", label: "臺大學生", role: "student", school: ntu },
   { name: "FJU_NEW_STUDENT", email: "fju-new@campusdeal.test", label: "輔大未驗證學生", role: "student", school: fju },
   { name: "MERCHANT_A", email: "merchant-a@campusdeal.test", label: "測試商家 A", role: "merchant" },
@@ -62,8 +61,8 @@ for (const account of accounts) {
     continue;
   }
   appendFileSync(file, `${account.name}_EMAIL=${account.email}\n${account.name}_PASSWORD=${password}\n`);
-  if (account.role === "admin") {
-    const updated = await db.from("profiles").update({ role: "admin", university_id: account.school }).eq("id", data.user.id);
+  if (account.role === "university_admin") {
+    const updated = await db.from("profiles").update({ role: "university_admin", university_id: account.school }).eq("id", data.user.id);
     if (updated.error) throw new Error(updated.error.message);
   }
   console.log(`created ${account.email}`);

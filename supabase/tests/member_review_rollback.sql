@@ -3,6 +3,7 @@ declare
   student uuid := '33333333-3333-4333-8333-333333333303';
   merchant uuid := '33333333-3333-4333-8333-333333333301';
   admin uuid := '33333333-3333-4333-8333-333333333302';
+  school_admin uuid := gen_random_uuid();
   category uuid := '22222222-2222-4222-8222-222222222205';
   school uuid := '11111111-1111-4111-8111-111111111101';
   campus_category uuid := '3f12a3df-5d70-40ae-8bef-c21931bef272';
@@ -21,6 +22,7 @@ declare
   status_blocked boolean := false;
   revise_blocked boolean := false;
   favorite_blocked boolean := false;
+  campus_super_blocked boolean := false;
   item_id uuid;
 begin
   perform set_config('request.jwt.claim.sub', student::text, true);
@@ -28,7 +30,7 @@ begin
   execute 'set local role authenticated';
 
   begin
-    update public.profiles set role = 'admin' where id = student;
+    update public.profiles set role = 'super_admin' where id = student;
     role_blocked := not found;
   exception when others then
     role_blocked := true;
@@ -121,6 +123,27 @@ begin
   perform set_config('request.jwt.claim.sub', admin::text, true);
   perform public.admin_review_submission(revision_id, 'approved', '補充後通過', null, null);
   perform public.admin_review_submission(rejected_id, 'rejected', '資料不足', null, null);
+  begin
+    perform public.admin_review_submission(item_id, 'approved', '最高管理員不應審核校級投稿', null, null);
+  exception when others then
+    campus_super_blocked := true;
+  end;
+  if not campus_super_blocked then
+    raise exception 'super admin reviewed a campus submission';
+  end if;
+  if (select status from public.campus_resource_submissions where id = item_id) <> 'pending' then
+    raise exception 'super admin reviewed a campus submission';
+  end if;
+
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+  values (school_admin, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          school_admin::text || '@campus-review.invalid', jsonb_build_object('display_name', 'campus-review'), '{}', now(), now());
+  insert into public.profiles (id, display_name, role, university_id)
+  values (school_admin, 'campus-review', 'university_admin', school)
+  on conflict (id) do update set role = 'university_admin', university_id = school;
+
+  perform set_config('request.jwt.claim.sub', school_admin::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', school_admin, 'role', 'authenticated')::text, true);
   campus_published := public.admin_review_submission(item_id, 'approved', '校園來源已核對', null, null);
 
   select count(*) into rejected_public from public.offers where title = '測試拒絕投稿請勿公開';

@@ -37,6 +37,8 @@ const statusLabels: Record<string, string> = {
   cancelled: "已取消",
   merchant: "商家",
   admin: "管理員",
+  university_admin: "學校管理員",
+  super_admin: "最高管理員",
 };
 const PENDING = new Set(["pending", "pending_review", "open", "in_review", "reviewing"]);
 const DONE = new Set(["published", "approved", "verified", "resolved", "used"]);
@@ -366,11 +368,11 @@ export function AdminReport({
           {
             label: "期間新增",
             value: String(records.length),
-            hint: range === "all" ? "全部期間" : change === null ? `前一期 ${previous} 筆` : `較前一期 ${change > 0 ? "+" : ""}${change}%`,
+            hint: `公式：期間內新增筆數。${range === "all" ? "全部期間" : change === null ? `前一期 ${previous} 筆` : `較前一期 ${change > 0 ? "+" : ""}${change}%`}`,
           },
-          { label: "待處理", value: String(pending), hint: "期間內仍待處理" },
-          { label: "已完成", value: `${percent(done, records.length)}%`, hint: `${done} 筆已上架或通過` },
-          { label: "累計總數", value: String(filtered.length), hint: "不限期間" },
+          { label: "待處理", value: String(pending), hint: "公式：期間內狀態仍為待審、待處理或審核中的筆數" },
+          { label: "已完成", value: `${percent(done, records.length)}%`, hint: `公式：已完成筆數 ÷ 期間新增 × 100。目前 ${done} 筆` },
+          { label: "累計總數", value: String(filtered.length), hint: "公式：符合目前篩選、不限期間的總筆數" },
         ].map((stat) => (
           <div key={stat.label} className={panel}>
             <p className="text-xs tracking-[0.14em] text-brand-teal">{stat.label}</p>
@@ -463,7 +465,7 @@ export function AdminReport({
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <section className={panel}>
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 className="font-serif text-xl text-brand-deep">分組統計</h2>
+            <h2 className="font-serif text-xl text-brand-deep">分類比較長條圖</h2>
             <div className="w-36">
               <Field label="分組方式">
                 <select value={activeDimension} onChange={(e) => setDimension(e.target.value as Dimension)} className={selectClass}>
@@ -476,37 +478,33 @@ export function AdminReport({
               </Field>
             </div>
           </div>
-          <ul className="mt-4 space-y-3">
-            {breakdown.slice(0, 10).map((item) => (
-              <li key={item.value}>
-                <button
-                  type="button"
-                  className="w-full text-left"
-                  onClick={() => {
-                    if (activeDimension === "category") setCategory(item.value);
-                    if (activeDimension === "school") setSchool(item.value);
-                    if (activeDimension === "status") setStatus(item.value);
-                  }}
-                >
-                  <span className="flex justify-between gap-3 text-sm text-brand-deep">
-                    <span className="truncate">{item.label}</span>
-                    <span className="shrink-0 text-xs text-brand-muted">
-                      {item.count}（{percent(item.count, records.length)}%）
-                    </span>
-                  </span>
-                  <span className="mt-1 block h-2 rounded-full bg-brand-deep/8">
-                    <span className="block h-2 rounded-full bg-brand-sage" style={{ width: `${(item.count / breakdown[0].count) * 100}%` }} />
-                  </span>
-                </button>
-              </li>
+          <div className="mt-4 flex h-48 items-end gap-2" role="img" aria-label="分類比較長條圖">
+            {breakdown.slice(0, 8).map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1"
+                onClick={() => {
+                  if (activeDimension === "category") setCategory(item.value);
+                  if (activeDimension === "school") setSchool(item.value);
+                  if (activeDimension === "status") setStatus(item.value);
+                }}
+              >
+                <span className="text-xs text-brand-deep">{item.count}</span>
+                <span
+                  className="w-full max-w-10 bg-brand-deep"
+                  style={{ height: `${Math.max(8, (item.count / breakdown[0].count) * 140)}px` }}
+                />
+                <span className="w-full truncate text-center text-[11px] text-brand-muted">{item.label}</span>
+              </button>
             ))}
-            {!breakdown.length ? <li className="text-sm text-brand-muted">沒有可統計的資料。</li> : null}
-          </ul>
+            {!breakdown.length ? <p className="text-sm text-brand-muted">沒有可統計的資料。</p> : null}
+          </div>
           {breakdown.length ? <p className="mt-4 text-xs text-brand-muted">點選項目可直接篩選。</p> : null}
         </section>
 
         <section className={panel}>
-          <h2 className="font-serif text-xl text-brand-deep">狀態分布</h2>
+          <h2 className="font-serif text-xl text-brand-deep">狀態分布圓餅圖</h2>
           <div className="mt-4 flex flex-wrap items-center gap-5">
             <svg viewBox="0 0 42 42" className="h-36 w-36 shrink-0 -rotate-90" role="img" aria-label="狀態分布">
               <circle cx="21" cy="21" r="15.915" fill="none" stroke="#e7e0d2" strokeWidth="6" />

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { writeAuditLog } from "@/lib/audit";
+import { normalizeRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
 async function requireAdmin() {
@@ -11,8 +12,10 @@ async function requireAdmin() {
   } = await supabase.auth.getUser();
   if (!user) return { error: "未登入" as const, supabase, user: null };
   const { data: profile } = await supabase.from("profiles").select("role, university_id").eq("id", user.id).maybeSingle();
-  if (profile?.role !== "admin") return { error: "需要管理員權限" as const, supabase, user: null };
-  return { error: null, supabase, user, schoolId: profile.university_id as string | null };
+  if (normalizeRole(profile?.role, profile?.university_id) !== "super_admin") {
+    return { error: "只有最高管理員可以執行這項操作" as const, supabase, user: null };
+  }
+  return { error: null, supabase, user, schoolId: null as string | null };
 }
 
 export async function resolveBenefitReport(formData: FormData) {

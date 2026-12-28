@@ -52,6 +52,7 @@ export default async function EditOfferPage({ params }: { params: Promise<{ id: 
           partnershipUnit: offer.partnershipUnit,
           schoolIds: offer.schools.map((school) => school.id),
           status: offer.status,
+          photoUrl: offer.photoUrl,
         }}
       />
     </div>

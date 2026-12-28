@@ -288,10 +288,10 @@ export function MerchantAnalytics({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: "領取數", value: String(claims.length), hint: "期間內領取" },
-          { label: "核銷數", value: String(redemptions.length), hint: "期間內完成核銷" },
-          { label: "核銷率", value: `${percent(usedFromClaims, claims.length)}%`, hint: "期間內領取且已核銷" },
-          { label: "剩餘數量", value: String(remaining), hint: `共發放 ${total} 張` },
+          { label: "領取數", value: String(claims.length), hint: "公式：所選期間內學生領取的優惠券張數" },
+          { label: "核銷數", value: String(redemptions.length), hint: "公式：所選期間內完成核銷的張數" },
+          { label: "核銷率", value: `${percent(usedFromClaims, claims.length)}%`, hint: "公式：期間內已核銷張數 ÷ 期間內領取張數 × 100" },
+          { label: "剩餘數量", value: String(remaining), hint: `公式：發放總數 − 已領取張數。共發放 ${total} 張` },
         ].map((stat) => (
           <div key={stat.label} className={panel}>
             <p className="text-xs tracking-[0.14em] text-brand-teal">{stat.label}</p>
@@ -433,7 +433,7 @@ export function MerchantAnalytics({
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section className={panel}>
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 className="font-serif text-xl text-brand-deep">優惠比較</h2>
+            <h2 className="font-serif text-xl text-brand-deep">優惠比較長條圖</h2>
             <div className="w-36">
               <Field label="排序">
                 <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={selectClass}>
@@ -444,32 +444,30 @@ export function MerchantAnalytics({
               </Field>
             </div>
           </div>
-          <ul className="mt-4 space-y-4">
+          <div className="mt-4 flex h-52 items-end gap-2" role="img" aria-label="優惠比較長條圖">
             {rows.slice(0, 8).map((row) => (
-              <li key={row.id}>
-                <button type="button" onClick={() => setOfferId(row.id)} className="w-full text-left">
-                  <span className="flex justify-between gap-3 text-sm text-brand-deep">
-                    <span className="truncate">{row.title}</span>
-                    <span className="shrink-0 text-xs text-brand-muted">
-                      領取 {row.claimed} · 核銷 {row.redeemed} · {row.rate}%
-                    </span>
-                  </span>
-                  <span className="mt-1.5 block h-2 rounded-full bg-brand-deep/8">
-                    <span className="block h-2 rounded-full" style={{ width: `${(row.claimed / compareMax) * 100}%`, background: CLAIM }} />
-                  </span>
-                  <span className="mt-1 block h-2 rounded-full bg-brand-deep/8">
-                    <span className="block h-2 rounded-full" style={{ width: `${(row.redeemed / compareMax) * 100}%`, background: REDEEM }} />
-                  </span>
-                </button>
-              </li>
+              <button
+                key={row.id}
+                type="button"
+                className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1"
+                onClick={() => setOfferId(row.id)}
+                title={`${row.title}：領取 ${row.claimed}，核銷 ${row.redeemed}`}
+              >
+                <span className="text-[11px] text-brand-deep">{row.claimed}</span>
+                <span className="flex h-36 w-full items-end justify-center gap-0.5">
+                  <span className="w-2.5" style={{ height: `${Math.max(6, (row.claimed / compareMax) * 144)}px`, background: CLAIM }} />
+                  <span className="w-2.5" style={{ height: `${Math.max(6, (row.redeemed / compareMax) * 144)}px`, background: REDEEM }} />
+                </span>
+                <span className="w-full truncate text-center text-[11px] text-brand-muted">{row.title}</span>
+              </button>
             ))}
-            {!rows.length ? <li className="text-sm text-brand-muted">沒有符合條件的優惠。</li> : null}
-          </ul>
+            {!rows.length ? <p className="text-sm text-brand-muted">沒有符合條件的優惠。</p> : null}
+          </div>
           {rows.length ? <p className="mt-4 text-xs text-brand-muted">點選優惠可只查看該項報表。</p> : null}
         </section>
 
         <section className={panel}>
-          <h2 className="font-serif text-xl text-brand-deep">優惠券狀態</h2>
+          <h2 className="font-serif text-xl text-brand-deep">優惠券狀態圓餅圖</h2>
           <div className="mt-4 flex flex-wrap items-center gap-5">
             <svg viewBox="0 0 42 42" className="h-36 w-36 shrink-0 -rotate-90" role="img" aria-label="優惠券狀態分布">
               <circle cx="21" cy="21" r="15.915" fill="none" stroke="#e7e0d2" strokeWidth="6" />

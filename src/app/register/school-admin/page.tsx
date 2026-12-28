@@ -1,5 +1,6 @@
 import { SchoolAdminApplyForm } from "@/components/auth/SchoolAdminApplyForm";
 import { fetchUniversities } from "@/lib/data/universities";
+import { normalizeRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
@@ -32,7 +33,7 @@ export default async function SchoolAdminRegisterPage() {
   return (
     <SchoolAdminApplyForm
       signedIn={Boolean(user)}
-      role={profile?.role ?? ""}
+      role={normalizeRole(profile?.role, profile?.university_id) ?? ""}
       displayName={profile?.display_name ?? ""}
       universityId={profile?.university_id ?? ""}
       email={user?.email ?? ""}

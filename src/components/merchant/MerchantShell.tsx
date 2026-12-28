@@ -55,6 +55,7 @@ export function MerchantShell({
     <MemberPortal
       title={locale === "en" ? "Merchant portal" : "商家管理後台"}
       home={home}
+      guide="merchant"
       groups={groups}
       notificationsHref="/merchant/notifications"
       unread={unread}

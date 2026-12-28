@@ -1,4 +1,5 @@
 import "server-only";
+import { normalizeRole, portalHome } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthProfile = {
@@ -22,7 +23,7 @@ export async function loadAuthProfile(): Promise<AuthProfile | null> {
     .eq("id", user.id)
     .maybeSingle();
 
-  const role = data?.role ?? "student";
+  const role = normalizeRole(data?.role ?? "student", data?.university_id) ?? "student";
   const [{ data: school }, { count }] = await Promise.all([
     data?.university_id
       ? supabase
@@ -49,10 +50,8 @@ export async function loadAuthProfile(): Promise<AuthProfile | null> {
   };
 }
 
-export function portalPathForRole(role: string | null | undefined) {
-  if (role === "admin") return "/admin";
-  if (role === "merchant") return "/merchant";
-  return "/student";
+export function portalPathForRole(role: string | null | undefined, universityId?: string | null) {
+  return portalHome(role === "admin" ? normalizeRole(role, universityId) : role);
 }
 
 export function safeNextPath(value: string | null | undefined) {

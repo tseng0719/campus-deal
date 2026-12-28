@@ -32,8 +32,11 @@ export function CampusDealList({
   schoolId?: string;
 }) {
   const schoolQuery = schoolId ? `school=${schoolId}` : "";
+  const base = schoolId ? "/super-admin/campus-explore" : "/admin/campus-explore";
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<"name" | "status" | "category">("name");
+  const [columns, setColumns] = useState({ status: true, category: true, map: true, verified: true });
 
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { all: items.length, published: 0, draft: 0, archived: 0 };
@@ -47,12 +50,17 @@ export function CampusDealList({
 
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return items.filter((item) => {
+    const list = items.filter((item) => {
       if (filter !== "all" && item.status !== filter) return false;
       if (!needle) return true;
       return `${item.nameZh} ${item.categoryNameZh}`.toLowerCase().includes(needle);
     });
-  }, [items, q, filter]);
+    return [...list].sort((a, b) => {
+      if (sort === "status") return a.status.localeCompare(b.status);
+      if (sort === "category") return a.categoryNameZh.localeCompare(b.categoryNameZh, "zh-Hant");
+      return a.nameZh.localeCompare(b.nameZh, "zh-Hant");
+    });
+  }, [items, q, filter, sort]);
 
   return (
     <div className="border border-brand-deep/15 bg-brand-cream">
@@ -62,7 +70,7 @@ export function CampusDealList({
             現有優惠 <span className="text-sm text-brand-muted">{items.length}</span>
           </h2>
           <Link
-            href={schoolQuery ? `/admin/campus-explore?${schoolQuery}` : "/admin/campus-explore"}
+            href={schoolQuery ? `${base}?${schoolQuery}` : base}
             className="bg-brand-deep px-3 py-1.5 text-sm text-brand-cream hover:bg-brand-teal"
           >
             ＋ 新增
@@ -76,6 +84,36 @@ export function CampusDealList({
           aria-label="搜尋優惠"
           className="w-full border border-brand-deep/20 bg-white px-3 py-2 text-sm outline-none focus:border-brand-deep"
         />
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-xs text-brand-muted">
+            排序
+            <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="ml-1 border border-brand-deep/20 bg-white px-2 py-1 text-xs text-brand-deep">
+              <option value="name">名稱</option>
+              <option value="status">狀態</option>
+              <option value="category">分類</option>
+            </select>
+          </label>
+          <details className="text-xs text-brand-deep">
+            <summary className="cursor-pointer">顯示欄位</summary>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {([
+                ["status", "狀態"],
+                ["category", "分類"],
+                ["map", "地圖"],
+                ["verified", "查證"],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="inline-flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    checked={columns[key]}
+                    onChange={(e) => setColumns((current) => ({ ...current, [key]: e.target.checked }))}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </details>
+        </div>
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="狀態篩選">
           {tabs.map((tab) => (
             <button
@@ -102,7 +140,7 @@ export function CampusDealList({
           return (
             <li key={item.id}>
               <Link
-                href={`/admin/campus-explore?edit=${item.id}${schoolQuery ? `&${schoolQuery}` : ""}`}
+                href={`${base}?edit=${item.id}${schoolQuery ? `&${schoolQuery}` : ""}`}
                 aria-current={active ? "true" : undefined}
                 className={`block px-4 py-3 transition-colors ${
                   active
@@ -114,10 +152,10 @@ export function CampusDealList({
                   {item.nameZh}
                 </p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-brand-muted">
-                  <StatusBadge status={item.status} />
-                  <span>{item.categoryNameZh || "未分類"}</span>
-                  {item.hasMap ? <span aria-label="有地圖">· 地圖</span> : null}
-                  <span>· 查證 {item.verifiedAt || "—"}</span>
+                  {columns.status ? <StatusBadge status={item.status} /> : null}
+                  {columns.category ? <span>{item.categoryNameZh || "未分類"}</span> : null}
+                  {columns.map && item.hasMap ? <span aria-label="有地圖">· 地圖</span> : null}
+                  {columns.verified ? <span>· 查證 {item.verifiedAt || "—"}</span> : null}
                 </div>
               </Link>
             </li>

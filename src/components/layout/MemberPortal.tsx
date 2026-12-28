@@ -6,6 +6,7 @@ import { GroupedPortal, type NavGroup, type NavItem } from "@/components/layout/
 import { notifyUnreadChanged, useUnreadNotices, useUnreadNotifications } from "@/components/student/UnreadBadge";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import type { UnreadNotice } from "@/lib/notification-targets";
+import type { GuideRole } from "@/lib/portal-guides";
 import { cleanNotificationBody } from "@/lib/student-format";
 
 function NoticeBanner({ notices, en }: { notices: UnreadNotice[]; en: boolean }) {
@@ -63,8 +64,10 @@ export function MemberPortal({
   notificationsHref,
   unread,
   initialNotices,
+  guide,
   children,
 }: {
+  guide?: GuideRole;
   title: string;
   home: NavItem;
   groups: NavGroup[];
@@ -86,6 +89,7 @@ export function MemberPortal({
   return (
     <GroupedPortal
       title={title}
+      guide={guide}
       home={home}
       groups={groups}
       counts={counts}

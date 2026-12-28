@@ -7,7 +7,7 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeCategoryName } from "@/lib/i18n/localize";
 import { iconForCategorySlug } from "@/lib/illustrations";
 
-export function CategoryNav() {
+export function CategoryNav({ photos = {} }: { photos?: Record<string, string> }) {
   const { locale, t } = useLocale();
 
   return (
@@ -24,12 +24,17 @@ export function CategoryNav() {
               href={`/offers?category=${category.slug}`}
               className="group flex min-w-0 flex-col items-center text-center"
             >
-              <span className="relative mb-2 block aspect-square w-full max-w-16 lg:max-w-20">
+              <span
+                className={`relative mb-2 block aspect-square w-full max-w-16 lg:max-w-20 ${
+                  photos[category.slug] ? "overflow-hidden rounded-full" : ""
+                }`}
+              >
                 <Image
-                  src={iconForCategorySlug(category.slug)}
+                  src={photos[category.slug] || iconForCategorySlug(category.slug)}
                   alt=""
                   fill
-                  className="object-contain transition-transform duration-300 group-hover:-translate-y-0.5"
+                  unoptimized={Boolean(photos[category.slug])}
+                  className={`${photos[category.slug] ? "object-cover" : "object-contain"} transition-transform duration-300 group-hover:-translate-y-0.5`}
                   sizes="80px"
                 />
               </span>

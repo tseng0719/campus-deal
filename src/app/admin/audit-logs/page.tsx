@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { parseDateRange } from "@/lib/admin-range";
 import { getAdminScope } from "@/lib/admin-scope";
+import { portalHome } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminAuditLogsPage({
@@ -40,7 +41,7 @@ export default async function AdminAuditLogsPage({
           </p>
         </div>
         <Link
-          href={`/admin/export?kind=audit&from=${range.from}&to=${range.to}`}
+          href={`${portalHome(scope.role)}/export?kind=audit&from=${range.from}&to=${range.to}`}
           className="border border-brand-deep/25 px-3 py-2 text-sm text-brand-deep"
         >
           匯出 CSV
@@ -70,6 +71,18 @@ export default async function AdminAuditLogsPage({
             <p className="mt-1 text-brand-deep/55">
               {row.entity_type} {row.entity_id}
             </p>
+            {row.meta && typeof row.meta === "object" && ("before" in row.meta || "after" in row.meta) ? (
+              <div className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
+                <pre className="whitespace-pre-wrap break-words bg-brand-cream px-2 py-2">
+                  修改前：{JSON.stringify((row.meta as { before?: unknown }).before ?? null, null, 2)}
+                </pre>
+                <pre className="whitespace-pre-wrap break-words bg-brand-mint/40 px-2 py-2">
+                  修改後：{JSON.stringify((row.meta as { after?: unknown }).after ?? null, null, 2)}
+                </pre>
+              </div>
+            ) : row.meta ? (
+              <p className="mt-1 text-xs text-brand-deep/55">{JSON.stringify(row.meta)}</p>
+            ) : null}
           </li>
         ))}
         {!rows?.length ? <li className="pt-4 text-brand-deep/55">這個區間還沒有操作紀錄。</li> : null}

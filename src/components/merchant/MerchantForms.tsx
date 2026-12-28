@@ -13,6 +13,7 @@ import {
 } from "@/app/merchant/actions";
 import { MerchantAddressField } from "@/components/merchant/MerchantAddressField";
 import { Button } from "@/components/ui/Button";
+import { PhotoField } from "@/components/ui/PhotoField";
 
 type Option = { id: string; name: string };
 
@@ -31,6 +32,7 @@ export type MerchantOfferDraft = {
   partnershipUnit: string;
   schoolIds: string[];
   status: string;
+  photoUrl?: string;
 };
 
 function useSubmit() {
@@ -57,26 +59,38 @@ export function MerchantProfileForm({
   description,
   city = "",
   googleSearch = false,
+  photoUrl = "",
 }: {
   name: string;
   address: string;
   description: string;
   city?: string;
   googleSearch?: boolean;
+  photoUrl?: string;
 }) {
   const { pending, message, run } = useSubmit();
+  const [photo, setPhoto] = useState({ url: photoUrl, version: 0 });
   return (
     <form
       className="mt-8 space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
-        void run(() => saveMerchantProfile(formData), "已儲存");
+        void run(async () => {
+          const result = await saveMerchantProfile(formData);
+          if ("photoUrl" in result) setPhoto((value) => ({ url: result.photoUrl ?? "", version: value.version + 1 }));
+          return result;
+        }, "已儲存");
       }}
     >
+      <PhotoField key={photo.version} current={photo.url} label="商家照片" hint="會顯示在商家頁面與商家列表。支援 JPG、PNG、WebP。" />
       <label className="block text-sm">
         商家名稱
         <input name="name" required defaultValue={name} className="field-input" />
+      </label>
+      <label className="block text-sm">
+        縣市
+        <input name="city" defaultValue={city} maxLength={40} placeholder="例如：新北市" className="field-input" />
       </label>
       <MerchantAddressField defaultAddress={address} city={city} googleSearch={googleSearch} />
       <label className="block text-sm">
@@ -161,6 +175,7 @@ export function MerchantOfferForm({
   const [selected, setSelected] = useState<string[]>(draft?.schoolIds ?? []);
   const [scope, setScope] = useState(draft?.schoolIds.length ? "some" : "all");
   const [search, setSearch] = useState("");
+  const [offerId, setOfferId] = useState(draft?.id ?? "");
   const partnership = dealType === "campus_partnership";
   const pickSchools = partnership || scope === "some";
   const visible = schools.filter((school) => school.name.includes(search.trim()));
@@ -174,7 +189,11 @@ export function MerchantOfferForm({
     formData.set("school_scope", pickSchools ? "some" : "all");
     formData.delete("university_ids");
     if (pickSchools) selected.forEach((id) => formData.append("university_ids", id));
-    void run(() => saveMerchantOffer(formData), "已儲存", () => {
+    void run(async () => {
+      const result = await saveMerchantOffer(formData);
+      if ("offerId" in result && result.offerId) setOfferId(result.offerId);
+      return result;
+    }, "已儲存", () => {
       router.push("/merchant/offers");
       router.refresh();
     });
@@ -182,7 +201,7 @@ export function MerchantOfferForm({
 
   return (
     <form className="mt-8 space-y-5" onSubmit={submit}>
-      {draft ? <input type="hidden" name="offer_id" value={draft.id} /> : null}
+      {offerId ? <input type="hidden" name="offer_id" value={offerId} /> : null}
       <fieldset>
         <legend className="text-sm">優惠類型</legend>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -293,6 +312,7 @@ export function MerchantOfferForm({
         優惠標題
         <input name="title" required maxLength={120} defaultValue={draft?.title} className="field-input" />
       </label>
+      <PhotoField current={draft?.photoUrl} label="商品／優惠照片" hint="學生會在優惠卡片與詳細頁看到這張照片。支援 JPG、PNG、WebP。" />
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm">
           分類

@@ -58,6 +58,7 @@ export function StudentShell({
     <MemberPortal
       title={locale === "en" ? "Student center" : "學生會員中心"}
       home={home}
+      guide="student"
       groups={groups}
       notificationsHref="/student/notifications"
       unread={unread}

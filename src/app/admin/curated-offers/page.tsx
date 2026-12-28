@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { upsertCuratedOffer } from "@/app/admin/actions";
+import { deleteCuratedOffer, upsertCuratedOffer } from "@/app/admin/actions";
+import { DeleteRecordButton } from "@/components/admin/DeleteRecordButton";
 import { AdminForm } from "@/components/admin/AdminForm";
 import {
   CuratedOfferList,
@@ -7,7 +8,9 @@ import {
 } from "@/components/admin/CuratedOfferList";
 import { Field, FormSection, inputClass } from "@/components/admin/FormParts";
 import { TitleSlugFields } from "@/components/admin/TitleSlugFields";
+import { PhotoField } from "@/components/ui/PhotoField";
 import { requireSuperAdminPage } from "@/lib/admin-scope";
+import { loadPhoto } from "@/lib/content-photos";
 import { createClient } from "@/lib/supabase/server";
 
 function relationName(
@@ -36,7 +39,7 @@ export default async function AdminCuratedOffersPage({
       supabase
         .from("offers")
         .select(
-          "id, title, slug, status, discount_label, last_verified_at, external_click_count, is_featured, brands(name_zh), categories(name_zh)",
+          "id, title, slug, status, discount_label, last_verified_at, external_click_count, is_featured, provider_name, brands(name_zh), categories(name_zh)",
         )
         .eq("source_type", "admin_curated")
         .order("updated_at", { ascending: false }),
@@ -44,23 +47,65 @@ export default async function AdminCuratedOffersPage({
         ? supabase
             .from("offers")
             .select(
-              "id, title, slug, subtitle, description, discount_label, brand_id, category_id, source_url, redemption_type, eligibility, how_to_use, region_note, official_promo_code, starts_at, ends_at, last_verified_at, status, is_featured, terms",
+              "id, title, title_en, slug, subtitle, subtitle_en, description, description_en, discount_label, discount_label_en, brand_id, category_id, source_url, redemption_type, eligibility, eligibility_en, how_to_use, how_to_use_en, region_note, official_promo_code, starts_at, ends_at, last_verified_at, status, is_featured, terms, provider_name, contribution_origin",
             )
             .eq("id", edit)
             .eq("source_type", "admin_curated")
             .maybeSingle()
-        : Promise.resolve({ data: null }),
+        : Promise.resolve({ data: null, error: null }),
     ]);
-  const editing = editingResult.data;
+  // English columns exist only after 20261228040000; fall back so the editor still opens.
+  let editing = editingResult.data as {
+    id: string;
+    title: string;
+    title_en?: string | null;
+    slug: string;
+    subtitle: string | null;
+    subtitle_en?: string | null;
+    description: string | null;
+    description_en?: string | null;
+    discount_label: string | null;
+    discount_label_en?: string | null;
+    brand_id: string | null;
+    category_id: string | null;
+    source_url: string | null;
+    redemption_type: string | null;
+    eligibility: string | null;
+    eligibility_en?: string | null;
+    how_to_use: string | null;
+    how_to_use_en?: string | null;
+    region_note: string | null;
+    official_promo_code: string | null;
+    starts_at: string | null;
+    ends_at: string | null;
+    last_verified_at: string | null;
+    status: string;
+    is_featured: boolean | null;
+    terms: string[] | null;
+    provider_name: string | null;
+    contribution_origin: string | null;
+  } | null;
+  if (edit && editingResult.error) {
+    const fallback = await supabase
+      .from("offers")
+      .select(
+        "id, title, slug, subtitle, description, discount_label, brand_id, category_id, source_url, redemption_type, eligibility, how_to_use, region_note, official_promo_code, starts_at, ends_at, last_verified_at, status, is_featured, terms, provider_name, contribution_origin",
+      )
+      .eq("id", edit)
+      .eq("source_type", "admin_curated")
+      .maybeSingle();
+    editing = fallback.data;
+  }
   const today = todayTaipei();
+  const photoUrl = await loadPhoto("offer", editing?.id);
+  const studentOffer = editing?.contribution_origin === "student";
 
   const listItems: CuratedOfferListItem[] = (offers ?? []).map((offer) => ({
     id: offer.id,
     title: offer.title,
     status: offer.status,
-    brandName: relationName(
-      offer.brands as { name_zh?: string } | { name_zh?: string }[] | null,
-    ),
+    brandName:
+      relationName(offer.brands as { name_zh?: string } | { name_zh?: string }[] | null) || offer.provider_name || "",
     categoryName: relationName(
       offer.categories as { name_zh?: string } | { name_zh?: string }[] | null,
     ),
@@ -85,7 +130,7 @@ export default async function AdminCuratedOffersPage({
       {!brands?.length ? (
         <p className="border border-brand-deep/15 bg-brand-butter/40 px-4 py-3 text-sm text-brand-ink">
           還沒有公開資訊品牌。請先到{" "}
-          <Link href="/admin/brands" className="text-brand-teal underline underline-offset-4">
+          <Link href="/super-admin/brands" className="text-brand-teal underline underline-offset-4">
             品牌管理
           </Link>{" "}
           新增品牌，才能建立官方優惠。
@@ -115,9 +160,16 @@ export default async function AdminCuratedOffersPage({
                 <span className="text-brand-muted">草稿尚未公開</span>
               ) : null}
               {editing ? (
-                <Link href="/admin/curated-offers" className="text-brand-teal">
+                <Link href="/super-admin/curated-offers" className="text-brand-teal">
                   改為新增
                 </Link>
+              ) : null}
+              {editing ? (
+                <DeleteRecordButton
+                  action={deleteCuratedOffer}
+                  id={editing.id}
+                  confirmText={`確定刪除「${editing.title}」？刪除後無法復原。`}
+                />
               ) : null}
             </div>
           </div>
@@ -154,10 +206,21 @@ export default async function AdminCuratedOffersPage({
                 slugDefault={editing?.slug ?? ""}
                 autoSlug={!editing}
               />
-              <Field label="品牌" required>
+              <PhotoField
+                className="md:col-span-2"
+                current={photoUrl}
+                label="優惠照片"
+                hint="會顯示在優惠卡片與詳細頁。支援 JPG、PNG、WebP。"
+              />
+              {studentOffer ? (
+                <Field label="提供單位" hint="學生投稿的優惠可以只填提供單位。">
+                  <input name="provider_name" defaultValue={editing?.provider_name ?? ""} className={inputClass} />
+                </Field>
+              ) : null}
+              <Field label="品牌" required={!studentOffer}>
                 <select
                   name="brand_id"
-                  required
+                  required={!studentOffer}
                   defaultValue={editing?.brand_id ?? ""}
                   className={inputClass}
                 >
@@ -241,6 +304,24 @@ export default async function AdminCuratedOffersPage({
                   className={inputClass}
                 />
               </Field>
+              <Field label="英文標題" wide>
+                <input name="title_en" defaultValue={editing?.title_en ?? ""} className={inputClass} />
+              </Field>
+              <Field label="英文摘要" wide>
+                <input name="subtitle_en" defaultValue={editing?.subtitle_en ?? ""} className={inputClass} />
+              </Field>
+              <Field label="英文說明" wide>
+                <textarea name="description_en" rows={4} defaultValue={editing?.description_en ?? ""} className={inputClass} />
+              </Field>
+              <Field label="英文折扣標示">
+                <input name="discount_label_en" defaultValue={editing?.discount_label_en ?? ""} className={inputClass} />
+              </Field>
+              <Field label="英文適用資格">
+                <textarea name="eligibility_en" rows={3} defaultValue={editing?.eligibility_en ?? ""} className={inputClass} />
+              </Field>
+              <Field label="英文使用方式">
+                <textarea name="how_to_use_en" rows={3} defaultValue={editing?.how_to_use_en ?? ""} className={inputClass} />
+              </Field>
               <Field label="適用地區">
                 <input
                   name="region_note"
@@ -308,7 +389,7 @@ export default async function AdminCuratedOffersPage({
               title="來源與查證"
               description="確保資訊可信。發布前需要填寫來源與查證日期。"
             >
-              <Field label="官方來源網址" publishRequired>
+              <Field label="官方來源網址" publishRequired={!studentOffer}>
                 <input
                   name="source_url"
                   type="url"

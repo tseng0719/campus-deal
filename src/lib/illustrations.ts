@@ -33,7 +33,7 @@ export const categoryIllustrations: Record<string, string> = {
 };
 
 const offerPhotos: Record<string, string> = {
-  "demo-partner-drink": `${MERCHANT_PHOTO}/pearl-milk-tea.jpg`,
+  "demo-partner-drink": `${MERCHANT_PHOTO}/latte.jpg`,
   "demo-partner-review": `${MERCHANT_PHOTO}/danbing-set.jpg`,
   "bean-lab-americano": `${MERCHANT_PHOTO}/latte.jpg`,
   "bean-lab-brunch": `${MERCHANT_PHOTO}/danbing-set.jpg`,
@@ -85,10 +85,13 @@ function photoForOfferText(text: string) {
 }
 
 export function illustrationForOffer(offer: Offer) {
+  if (offer.photoUrl) return offer.photoUrl;
   const mapped = offerPhotos[offer.slug];
   if (mapped) return mapped;
   const photo = photoForOfferText(offerText(offer));
   if (photo) return photo;
+  if (offer.brandPhotoUrl) return offer.brandPhotoUrl;
+  if (offer.categoryPhotoUrl) return offer.categoryPhotoUrl;
   const category = getCategory(offer.categoryId);
   const slug = offer.categorySlug ?? category?.slug ?? "learning";
   return illustrationForCategorySlug(slug);

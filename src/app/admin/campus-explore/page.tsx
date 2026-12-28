@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { upsertCampusExploreItem } from "@/app/admin/actions";
+import { deleteCampusBenefit, upsertCampusExploreItem } from "@/app/admin/actions";
+import { DeleteRecordButton } from "@/components/admin/DeleteRecordButton";
 import { AddressAutocomplete } from "@/components/admin/AddressAutocomplete";
 import { AdminForm } from "@/components/admin/AdminForm";
 import {
@@ -7,6 +8,9 @@ import {
   type CampusDealListItem,
 } from "@/components/admin/CampusDealList";
 import { Field, FormSection, inputClass } from "@/components/admin/FormParts";
+import { PhotoField } from "@/components/ui/PhotoField";
+import { resolveDealCover } from "@/lib/campus-deal-media";
+import { isUploadedPhoto } from "@/lib/content-photo-url";
 import {
   fetchAdminExploreItems,
   fetchExploreAreas,
@@ -109,11 +113,18 @@ export default async function AdminCampusExplorePage({
                 ) : null}
                 {editing ? (
                   <Link
-                    href={superSchool ? `/admin/campus-explore?school=${superSchool}` : "/admin/campus-explore"}
+                    href={superSchool ? `/super-admin/campus-explore?school=${superSchool}` : "/admin/campus-explore"}
                     className="text-brand-teal"
                   >
                     改為新增
                   </Link>
+                ) : null}
+                {editing ? (
+                  <DeleteRecordButton
+                    action={deleteCampusBenefit}
+                    id={editing.id}
+                    confirmText={`確定刪除「${editing.nameZh}」？刪除後無法復原。`}
+                  />
                 ) : null}
               </div>
             </div>
@@ -186,6 +197,23 @@ export default async function AdminCampusExplorePage({
                     className={inputClass}
                   />
                 </Field>
+                <PhotoField
+                  className="md:col-span-2"
+                  label="封面照片"
+                  current={editing && isUploadedPhoto(editing.coverImageUrl) ? editing.coverImageUrl : ""}
+                  fallback={
+                    editing
+                      ? resolveDealCover({
+                          slug: editing.slug,
+                          categorySlug: editing.categorySlug,
+                          coverImageUrl: isUploadedPhoto(editing.coverImageUrl) ? "" : editing.coverImageUrl,
+                          nameZh: editing.nameZh,
+                          summaryZh: editing.summaryZh,
+                        })
+                      : ""
+                  }
+                  hint="上傳後會取代預設封面。支援 JPG、PNG、WebP。"
+                />
                 <Field label="店家／品牌名稱" hint="校內單位或合作店家名稱，可不填。">
                   <input
                     name="brand_name_zh"
@@ -287,6 +315,21 @@ export default async function AdminCampusExplorePage({
                     className={inputClass}
                   />
                 </Field>
+                <Field label="英文摘要" wide>
+                  <textarea name="summary_en" rows={2} defaultValue={editing?.summaryEn ?? ""} className={inputClass} />
+                </Field>
+                <Field label="英文說明" wide>
+                  <textarea name="description_en" rows={4} defaultValue={editing?.descriptionEn ?? ""} className={inputClass} />
+                </Field>
+                <Field label="英文折扣標示">
+                  <input name="discount_label_en" defaultValue={editing?.discountLabelEn ?? ""} className={inputClass} />
+                </Field>
+                <Field label="英文適用條件">
+                  <textarea name="eligibility_en" rows={3} defaultValue={editing?.eligibilityEn ?? ""} className={inputClass} />
+                </Field>
+                <Field label="英文使用方式">
+                  <textarea name="how_to_use_en" rows={3} defaultValue={editing?.howToUseEn ?? ""} className={inputClass} />
+                </Field>
                 <Field label="價格補充說明" wide>
                   <input
                     name="price_range"
@@ -350,17 +393,9 @@ export default async function AdminCampusExplorePage({
 
               <FormSection
                 step={5}
-                title="圖片與搜尋（選填）"
+                title="圖片來源與搜尋（選填）"
                 description="讓頁面更好看、更容易被搜到。"
               >
-                <Field label="封面圖片網址" wide>
-                  <input
-                    name="cover_image_url"
-                    defaultValue={editing?.coverImageUrl ?? ""}
-                    placeholder="https://"
-                    className={inputClass}
-                  />
-                </Field>
                 <Field label="圖片授權來源" wide>
                   <input
                     name="image_credit"

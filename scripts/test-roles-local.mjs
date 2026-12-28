@@ -19,7 +19,7 @@ const db = new PGlite();
 await db.exec(`
 create role anon; create role authenticated; create role service_role bypassrls; create role supabase_auth_admin; create role authenticator;
 create schema auth; create schema storage;
-create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
+create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}', last_sign_in_at timestamptz);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth, storage, public to anon, authenticated, service_role, supabase_auth_admin;
 grant execute on function auth.uid() to public;
@@ -31,13 +31,14 @@ create function storage.foldername(name text) returns text[] language sql as $$ 
 `);
 const enums = new Map();
 for (const d of Object.values(spec.definitions)) for (const p of Object.values(d.properties)) if (p.enum) enums.set(p.format, p.enum);
+enums.set("public.user_role", ["student", "merchant", "admin"]);
 for (const [n, v] of enums) await db.exec(`create type ${n} as enum (${v.map((x) => `'${x}'`).join(",")})`);
 const fks = [];
 for (const [t, d] of Object.entries(spec.definitions)) {
   const cols = []; const pk = [];
   for (const [c, p] of Object.entries(d.properties)) {
     let def = "";
-    if (p.default !== undefined) def = " default " + (p.default === "gen_random_uuid()" || p.default === "now()" ? p.default : typeof p.default === "string" ? `'${p.default}'` : p.default);
+    if (p.default !== undefined) def = " default " + (["gen_random_uuid()", "now()", "auth.uid()"].includes(p.default) ? p.default : typeof p.default === "string" ? `'${p.default}'` : p.default);
     const nn = (d.required || []).includes(c) ? " not null" : "";
     cols.push(`${c} ${p.format.replace("int32", "int4").replace("int64", "int8")}${nn}${def}`);
     if (p.description?.includes("<pk/>")) pk.push(c);
@@ -82,6 +83,13 @@ const sa2 = await mk("sa2@t");
 await q("update profiles set role='admin' where id=$1", [sup]);
 await q("update profiles set role='admin', university_id=$2 where id=$1", [sa1, fju]);
 await q("update profiles set role='admin', university_id=$2 where id=$1", [sa2, ntu]);
+const boot = await mk("boot@t");
+await q(`update auth.users set raw_app_meta_data='{"campus_role":"super_admin"}' where id=$1`, [boot]);
+const mig2 = readFileSync(root + "/supabase/migrations/20261228010000_super_admin_role.sql", "utf8");
+await db.exec(mig2);
+await db.exec(mig2);
+await db.exec("discard plans");
+console.log("super admin migration applied twice");
 const s1 = await mk("s1@t", { university_id: fju });
 const s2 = await mk("s2@t", { university_id: ntu });
 const s3 = await mk("s3@t", { university_id: fju });
@@ -106,6 +114,13 @@ let fails = 0;
 const ok = (name, cond) => { console.log((cond ? "PASS " : "FAIL ") + name); if (!cond) fails++; };
 const deny = async (name, p) => { try { const r = await p; ok(name + " (rows " + r.length + ")", r.length === 0); } catch (e) { ok(name + " -> " + e.message, true); } };
 
+const roleOf = async (id) => (await q("select role, university_id, student_status from profiles where id=$1", [id]))[0];
+ok("legacy admin split", (await roleOf(sup)).role === "super_admin" && (await roleOf(sa1)).role === "university_admin");
+ok("backend bootstrap promoted", (await roleOf(boot)).role === "super_admin");
+const spoof = await mk("spoof@t", { intended_role: "super_admin", role: "super_admin", campus_role: "super_admin" });
+ok("signup cannot become super admin", (await roleOf(spoof)).role === "student");
+await deny("user cannot self promote", as(spoof, "update profiles set role='super_admin' where id=$1 returning id", [spoof]));
+await deny("university admin needs school", q("update profiles set university_id=null where id=$1 returning id", [sa1]));
 ok("signup school saved", (await q("select university_id from profiles where id=$1", [s1]))[0].university_id === fju);
 const mer1 = (await q("select id,status from merchants where owner_id=$1", [m1]))[0];
 const mer2 = (await q("select id,status from merchants where owner_id=$1", [m2]))[0];
@@ -159,6 +174,8 @@ const o2 = (await as(m1, "select save_merchant_offer(null,$1,$2,true) id", [payl
 ok("school admin sees partnership", (await as(sa1, "select id from offers where id=$1", [o2])).length === 1);
 await deny("school admin cannot review other school's partnership", as(sa1, "select review_campus_partnership($1,$2,'approved','')", [o2, ntu]));
 await deny("super admin cannot bulk approve partnership", as(sup, "select review_merchant_deal($1,'approved','')", [o2]));
+await deny("super admin cannot confirm partnership", as(sup, "select review_campus_partnership($1,$2,'approved','')", [o2, fju]));
+await deny("school admin cannot treat merchant deal as partnership", as(sa1, "select review_campus_partnership($1,$2,'approved','')", [o1, fju]));
 await as(sa1, "select review_campus_partnership($1,$2,'approved','')", [o2, fju]);
 ok("partnership published", (await as(null, "select id from offers where id=$1", [o2])).length === 1);
 ok("only approved school public", (await as(null, "select * from offer_universities where offer_id=$1", [o2])).length === 1);
@@ -176,7 +193,7 @@ ok("admin cannot see favorites", (await as(sup, "select * from favorites")).leng
 const ap = (await as(applicant, "select submit_school_admin_application($1,'A','B','C','D') id", [ntu]))[0].id;
 await deny("school admin cannot approve school admin", as(sa1, "select admin_review_school_admin($1,'approved','')", [ap]));
 await as(sup, "select admin_review_school_admin($1,'approved','')", [ap]);
-ok("school admin promoted", (await q("select role, university_id from profiles where id=$1", [applicant]))[0].role === "admin");
+ok("school admin promoted", (await q("select role, university_id from profiles where id=$1", [applicant]))[0].role === "university_admin");
 await as(sup, "select admin_set_school_admin($1,null)", [applicant]);
 
 const cc = (await q("insert into campus_explore_categories(slug,name_zh,name_en,sort_order) values ('learning','L','L',1) returning id"))[0].id;
@@ -185,9 +202,27 @@ ok("other school admin cannot see draft benefit", (await as(sa2, "select id from
 ok("super admin edits benefit", (await as(sup, "update campus_explore_items set status='published' where id=$1 returning id", [item])).length === 1);
 const sub = (await as(s1, "insert into campus_resource_submissions(university_id,submitter_id,name_zh,name_en,summary_zh,eligibility_zh,conditions_zh,how_to_use_zh,source_url,status,review_note,info_scope,campus_category_id,provider_name,open_ended,proof_path,extra_note) values ($1,$2,'n','','s','e','c','h','https://x','pending','','campus',$3,'p',true,'','') returning id", [fju, s1, cc]))[0].id;
 await deny("other school admin cannot review submission", as(sa2, "select admin_review_submission($1,'approved','')", [sub]));
-try { await as(sa1, "select admin_review_submission($1,'rejected','no')", [sub]); ok("school admin reviews submission", true); } catch (e) { ok("school admin reviews submission " + e.message, false); }
+await deny("school admin cannot review own school submission", as(sa1, "select admin_review_submission($1,'rejected','no')", [sub]));
+ok("school admin cannot see submissions", (await as(sa1, "select id from campus_resource_submissions")).length === 0);
+ok("super admin reviews submission", !!(await as(sup, "select admin_review_submission($1,'rejected','no') id", [sub]))[0].id);
 const rep = (await as(s1, "insert into campus_resource_reports(item_id,reporter_id,reason,status,detail,proof_path,resolution_note,reason_code) values ($1,$2,'r','pending','','','','other') returning id", [item, s1]))[0].id;
-ok("school admin handles report", (await as(sa1, "update campus_resource_reports set status='resolved' where id=$1 returning id", [rep])).length === 1);
+await deny("school admin cannot handle report", as(sa1, "update campus_resource_reports set status='resolved' where id=$1 returning id", [rep]));
+ok("super admin handles report", (await as(sup, "update campus_resource_reports set status='resolved' where id=$1 returning id", [rep])).length === 1);
+await deny("school admin cannot manage users", as(sa1, "select super_admin_update_user($1,'university_admin',$2,null)", [s3, fju]));
+await deny("school admin cannot list emails", as(sa1, "select * from super_admin_user_emails()"));
+await deny("anon cannot list emails", as(null, "select * from super_admin_user_emails()"));
+await deny("cannot grant super admin", as(sup, "select super_admin_update_user($1,'super_admin',null,null)", [s3]));
+await deny("cannot edit self", as(sup, "select super_admin_update_user($1,'student',$2,null)", [sup, fju]));
+await deny("merchant role needs shop", as(sup, "select super_admin_update_user($1,'merchant',null,null)", [s3]));
+await as(sup, "select super_admin_update_user($1,'university_admin',$2,null)", [s3, fju]);
+ok("user promoted to university admin", (await roleOf(s3)).role === "university_admin");
+await as(sup, "select super_admin_update_user($1,'student',$2,'rejected')", [s3, fju]);
+ok("user returned to student", (await roleOf(s3)).role === "student" && (await roleOf(s3)).student_status === "rejected");
+ok("verification synced", (await q("select status from student_verifications where id=$1", [v3]))[0].status === "rejected");
+ok("super admin lists emails", (await as(sup, "select * from super_admin_user_emails()")).length > 0);
+await deny("school admin cannot edit universities", as(sa1, "update universities set name_zh='x' where id=$1 returning id", [fju]));
+ok("super admin edits universities", (await as(sup, "update universities set city='新北市' where id=$1 returning id", [fju])).length === 1);
+ok("school admin writes audit log", (await as(sa1, "insert into audit_logs(actor_id,action,entity_type,entity_id) values ($1,'t','t',$1) returning id", [sa1])).length === 1);
 ok("student marks notification", (await as(s1, "update notifications set read_at=now() where user_id=$1 returning id", [s1])).length > 0);
 await deny("school admin cannot write brands", as(sa1, "insert into brands(slug,name_zh) values ('b','b') returning id"));
 ok("super admin writes curated offer", (await as(sup, "insert into offers(slug,title,discount_label,starts_at,stock_total,stock_remaining,source_type,redemption_type,status) values ('c','c','d',now(),0,0,'admin_curated','external_link','published') returning deal_type"))[0].deal_type === "official_curated");
@@ -205,7 +240,31 @@ ok("archived offer hidden", (await as(null, "select id from offers where id=$1",
 await deny("anon cannot claim", as(null, "select claim_coupon($1)", [o1]));
 ok("super admin writes announcement", (await as(sup, "insert into announcements(title,body,is_published) values ('a','b',true) returning id")).length === 1);
 ok("anon reads announcement", (await as(null, "select id from announcements")).length === 1);
-await db.exec("alter table auth.users add column instance_id uuid, add column aud text, add column role text, add column raw_app_meta_data jsonb, add column created_at timestamptz, add column updated_at timestamptz");
+await db.exec("drop table if exists public.content_photos");
+const mig3 = readFileSync(root + "/supabase/migrations/20261228020000_content_photos.sql", "utf8");
+await db.exec(mig3);
+await db.exec(mig3);
+const photo = (u, kind, id, file = "a.webp") => as(u, "insert into content_photos(kind,entity_id,path) values ($1,$2,$3) on conflict (kind,entity_id) do update set path=excluded.path returning path", [kind, id, `${kind}/${id}/${file}`]);
+const obj = (u, name) => as(u, "insert into storage.objects(bucket_id,name) values ('content-photos',$1) returning id", [name]);
+ok("merchant uploads offer photo", (await obj(m1, `offer/${o2}/a.webp`)).length === 1 && (await photo(m1, "offer", o2)).length === 1);
+ok("merchant replaces offer photo", (await photo(m1, "offer", o2, "b.webp"))[0].path.endsWith("b.webp"));
+await deny("other merchant cannot set offer photo", photo(m2, "offer", o2));
+await deny("other merchant cannot upload offer photo", obj(m2, `offer/${o2}/x.webp`));
+await deny("photo path must match record", as(m1, "update content_photos set path='offer/other/x.webp' where entity_id=$1 returning path", [o2]));
+ok("merchant sets shop photo", (await photo(m1, "merchant", mer1.id)).length === 1);
+await deny("student cannot set category photo", photo(s1, "category", "food"));
+ok("super admin sets category photo", (await photo(sup, "category", "food")).length === 1);
+ok("super admin edits merchant offer photo", (await photo(sup, "offer", o1)).length === 1);
+ok("student sets submission photo", (await obj(s1, `submission/${sub}/a.webp`)).length === 1 && (await photo(s1, "submission", sub)).length === 1);
+ok("anon cannot list submission photos", (await as(null, "select * from content_photos where kind='submission'")).length === 0);
+ok("other student cannot read submission photo", (await as(s2, "select * from content_photos where kind='submission'")).length === 0);
+ok("super admin reads submission photo", (await as(sup, "select * from content_photos where kind='submission'")).length === 1);
+ok("anon reads offer photos", (await as(null, "select * from content_photos where kind='offer'")).length === 2);
+ok("school admin uploads campus photo", (await obj(sa1, `campus/${item}/a.webp`)).length === 1);
+await deny("other school admin cannot upload campus photo", obj(sa2, `campus/${item}/b.webp`));
+await deny("cannot upload outside photo folders", obj(sup, "index.json"));
+ok("merchant removes offer photo", (await as(m1, "delete from content_photos where kind='offer' and entity_id=$1 returning path", [o2])).length === 1);
+await db.exec("alter table auth.users add column instance_id uuid, add column aud text, add column role text, add column created_at timestamptz, add column updated_at timestamptz");
 try { await db.exec(readFileSync(root + "/supabase/tests/roles_workflow_rollback.sql", "utf8")); ok("rollback test", false); }
 catch (e) { ok("rollback test: " + e.message, e.message.startsWith("TEST_OK")); }
 ok("rollback left no rows", (await q("select id from profiles where display_name='roles-test'")).length === 0);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MerchantLocation } from "@/components/merchants/MerchantLocation";
 import { OfferCard } from "@/components/offers/OfferCard";
+import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import { merchantMapTarget } from "@/lib/merchant-location";
 import { fetchMerchantBySlug } from "@/lib/data/merchants";
 import { fetchPublishedOffers } from "@/lib/data/offers";
@@ -34,15 +35,18 @@ export default async function MerchantDetailPage({ params }: MerchantPageProps) 
         {" / "}
         {merchant.nameZh}
       </p>
-      <div className="mt-6">
-        <p className="page-chip bg-brand-butter/60 text-brand-deep">{merchant.city}</p>
-        <h1 className="magazine-title mt-3 text-4xl">{merchant.nameZh}</h1>
-        <p className="mt-4 max-w-2xl text-base leading-7 text-brand-muted">
-          {merchant.descriptionZh || merchant.shortDescriptionZh}
-        </p>
-        {merchant.address && !merchantMapTarget(merchant.address, merchant.city) ? (
-          <p className="mt-3 text-sm font-semibold text-brand-teal">{merchant.address}</p>
-        ) : null}
+      <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-center">
+        <ContentPhoto src={merchant.coverImage} alt={merchant.nameZh} className="aspect-[4/3] w-full rounded-[1.5rem] md:w-80" sizes="(max-width: 768px) 100vw, 320px" />
+        <div className="min-w-0">
+          <p className="page-chip bg-brand-butter/60 text-brand-deep">{merchant.city}</p>
+          <h1 className="magazine-title mt-3 text-4xl">{merchant.nameZh}</h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-brand-muted">
+            {merchant.descriptionZh || merchant.shortDescriptionZh}
+          </p>
+          {merchant.address && !merchantMapTarget(merchant.address, merchant.city) ? (
+            <p className="mt-3 text-sm font-semibold text-brand-teal">{merchant.address}</p>
+          ) : null}
+        </div>
       </div>
 
       <MerchantLocation name={merchant.nameZh} address={merchant.address ?? ""} city={merchant.city} />

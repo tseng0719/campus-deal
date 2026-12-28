@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { isRemoteImage } from "@/lib/content-photo-url";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeOffer } from "@/lib/i18n/localize";
 import { illustrationForOffer, isGraphicCover } from "@/lib/illustrations";
@@ -53,6 +54,7 @@ export function OfferVisual({
     >
       <Image
         src={imageSrc}
+        unoptimized={isRemoteImage(imageSrc)}
         alt={localized.title}
         fill
         preload={Boolean(large)}

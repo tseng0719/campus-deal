@@ -2,6 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { newPasswordProblem } from "@/lib/password-rules";
+import { isUploadedPhoto } from "@/lib/content-photo-url";
+import { commitPhoto, copyPhoto, freshPhoto, preparePhoto } from "@/lib/content-photos";
 import { demoAccounts } from "@/lib/demo-accounts";
 import { workflowError } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
@@ -16,13 +19,13 @@ async function requireStudent() {
   if (!user) return { error: "請先以學生身分登入" as const, supabase, user: null };
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role")
+    .select("role, university_id")
     .eq("id", user.id)
     .maybeSingle();
   if (profile?.role !== "student") {
-    return { error: "只有學生帳號可以管理會員資料" as const, supabase, user: null };
+    return { error: "只有學生帳號可以管理會員資料" as const, supabase, user: null, universityId: null };
   }
-  return { error: null, supabase, user };
+  return { error: null, supabase, user, universityId: profile.university_id as string | null };
 }
 
 async function storeProof(
@@ -91,9 +94,8 @@ export async function updateStudentPassword(formData: FormData) {
     return { error: "公開測試帳號無法修改密碼" };
   }
   const password = String(formData.get("password") ?? "");
-  const confirm = String(formData.get("confirm") ?? "");
-  if (password.length < 8) return { error: "密碼至少 8 碼" };
-  if (password !== confirm) return { error: "兩次密碼不一致" };
+  const problem = newPasswordProblem(formData);
+  if (problem) return { error: problem };
   const { error: authError } = await supabase.auth.updateUser({ password });
   if (authError) return { error: authError.message };
   return { ok: true };
@@ -103,24 +105,6 @@ export async function signOutStudent() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
-}
-
-export async function unlinkLineAccount() {
-  const { error, supabase, user } = await requireStudent();
-  if (error || !user) return { error: error ?? "請先登入" };
-  const { error: rpcError } = await supabase.rpc("unlink_line_account");
-  if (rpcError) {
-    const fallback = await supabase
-      .from("profiles")
-      .update({
-        line_user_id: null,
-        line_linked_at: null,
-      } as never)
-      .eq("id", user.id);
-    if (fallback.error) return { error: rpcError.message };
-  }
-  revalidatePath("/student/profile");
-  return { ok: true };
 }
 
 export async function toggleOfferFavorite(offerId: string) {
@@ -180,15 +164,20 @@ function submissionPayload(formData: FormData) {
 }
 
 export async function saveStudentSubmission(formData: FormData) {
-  const { error, supabase, user } = await requireStudent();
+  const { error, supabase, user, universityId: ownSchoolId } = await requireStudent();
   if (error || !user) return { error: error ?? "請先登入" };
   const input = submissionPayload(formData);
   if (!input.name) return { error: "請填寫資訊名稱" };
+  if (input.scope === "campus") {
+    if (!ownSchoolId) return { error: "請先在會員資料設定就讀學校，才能投稿校園資源" };
+    input.universityId = ownSchoolId;
+  } else {
+    input.universityId = "";
+  }
   if (input.intent === "pending") {
     if (!input.provider || !input.summary || !input.eligibility || !input.conditions || !input.howTo) {
       return { error: "請填寫名稱、提供單位、內容、適用對象、條件與使用方式" };
     }
-    if (input.scope === "campus" && !input.universityId) return { error: "校園資源請選擇學校" };
     if (input.scope === "nationwide" && !input.offerCategoryId) return { error: "請選擇分類" };
     if (input.scope === "campus" && !input.campusCategoryId) return { error: "請選擇分類" };
   }
@@ -221,6 +210,8 @@ export async function saveStudentSubmission(formData: FormData) {
     }
   }
 
+  const photo = await preparePhoto(formData);
+  if (!photo.change) return { error: photo.error };
   const stored = await storeProof(supabase, user.id, formData.get("proof"));
   if (stored.error) return { error: stored.error };
   const proofPath = stored.path || existingProof;
@@ -261,11 +252,13 @@ export async function saveStudentSubmission(formData: FormData) {
         .single()
     : await supabase.from("campus_resource_submissions").insert(row).select("id").single();
   if (result.error || !result.data) return { error: result.error?.message ?? "無法儲存投稿" };
+  const saved = await commitPhoto("submission", result.data.id, photo.change, true);
   revalidatePath("/student/submissions");
   revalidatePath(`/student/submissions/${result.data.id}`);
   revalidatePath("/student", "layout");
   revalidatePath("/admin/submissions");
-  return { ok: true, id: result.data.id as string, proofPath };
+  if (saved.error) return { error: saved.error, id: result.data.id as string, proofPath };
+  return { ok: true, id: result.data.id as string, proofPath, photoUrl: saved.url };
 }
 
 export async function withdrawStudentSubmission(formData: FormData) {
@@ -286,7 +279,7 @@ export async function withdrawStudentSubmission(formData: FormData) {
 }
 
 export async function requestSubmissionUpdate(formData: FormData) {
-  const { error, supabase, user } = await requireStudent();
+  const { error, supabase, user, universityId: ownSchoolId } = await requireStudent();
   if (error || !user) return { error: error ?? "請先登入" };
   const id = String(formData.get("id") ?? "");
   const { data: source } = await supabase
@@ -294,17 +287,21 @@ export async function requestSubmissionUpdate(formData: FormData) {
     .select("*")
     .eq("id", id)
     .eq("submitter_id", user.id)
-    .eq("status", "approved")
+    .in("status", ["approved", "withdrawn"])
     .maybeSingle();
-  if (!source) return { error: "只有已通過的投稿可以提出更新" };
-  const revisesItem = source.published_item_id ?? source.revises_item_id;
-  const revisesOffer = source.published_offer_id ?? source.revises_offer_id;
-  if (!revisesItem && !revisesOffer) return { error: "請從最新通過的版本提出更新" };
+  if (!source) return { error: "只有已通過或已撤回的投稿可以重新編輯" };
+  if (source.info_scope === "campus" && !ownSchoolId) {
+    return { error: "請先在會員資料設定就讀學校，才能投稿校園資源" };
+  }
+  const withdrawn = source.status === "withdrawn";
+  const revisesItem = withdrawn ? null : source.published_item_id ?? source.revises_item_id;
+  const revisesOffer = withdrawn ? null : source.published_offer_id ?? source.revises_offer_id;
+  if (!withdrawn && !revisesItem && !revisesOffer) return { error: "請從最新通過的版本提出更新" };
   const { data: created, error: insertError } = await supabase
     .from("campus_resource_submissions")
     .insert({
       info_scope: source.info_scope,
-      university_id: source.university_id,
+      university_id: source.info_scope === "campus" ? ownSchoolId : null,
       offer_category_id: source.offer_category_id,
       campus_category_id: source.campus_category_id,
       subcategory_id: source.subcategory_id,
@@ -320,7 +317,7 @@ export async function requestSubmissionUpdate(formData: FormData) {
       starts_on: source.starts_on,
       ends_on: source.ends_on,
       open_ended: source.open_ended,
-      proof_path: "",
+      proof_path: source.proof_path ?? "",
       extra_note: source.extra_note,
       revises_item_id: revisesItem,
       revises_offer_id: revisesOffer,
@@ -329,6 +326,14 @@ export async function requestSubmissionUpdate(formData: FormData) {
     .select("id")
     .single();
   if (insertError || !created) return { error: insertError?.message ?? "無法建立更新申請" };
+  let sourcePhoto = "";
+  if (revisesOffer) sourcePhoto = await freshPhoto("offer", revisesOffer);
+  if (revisesItem) {
+    const { data: item } = await supabase.from("campus_explore_items").select("cover_image_url").eq("id", revisesItem).maybeSingle();
+    if (isUploadedPhoto(item?.cover_image_url)) sourcePhoto = item?.cover_image_url ?? "";
+  }
+  if (withdrawn) sourcePhoto = await freshPhoto("submission", source.id);
+  if (sourcePhoto) await copyPhoto(sourcePhoto, "submission", created.id);
   revalidatePath("/student/submissions");
   redirect(`/student/submissions/${created.id}`);
 }

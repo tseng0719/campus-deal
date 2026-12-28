@@ -5,6 +5,7 @@ import Link from "next/link";
 import { OfferCard } from "@/components/offers/OfferCard";
 import { OfferVisual } from "@/components/offers/OfferVisual";
 import { Button } from "@/components/ui/Button";
+import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getMerchant } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
@@ -205,9 +206,13 @@ export function FeaturedMerchants({ merchants }: { merchants: Merchant[] }) {
               href={`/merchants/${merchant.slug}`}
               className="group flex items-start gap-4 border-b border-brand-deep/8 pb-6"
             >
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-sage/30 font-serif text-lg text-brand-deep">
-                {merchant.logoInitials}
-              </div>
+              {merchant.coverImage ? (
+                <ContentPhoto src={merchant.coverImage} alt="" className="h-14 w-14 rounded-full" sizes="56px" />
+              ) : (
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-sage/30 font-serif text-lg text-brand-deep">
+                  {merchant.logoInitials}
+                </div>
+              )}
               <div>
                 <h3 className="font-wenkai text-2xl text-brand-deep group-hover:text-brand-teal">
                   {locale === "en" ? merchant.nameEn : merchant.nameZh}

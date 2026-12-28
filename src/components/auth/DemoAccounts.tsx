@@ -17,9 +17,9 @@ const copy = {
       admin: "學校管理員（輔仁大學）",
     },
     descriptions: {
-      student: "可逛校園優惠與官方優惠、收藏、投稿與回報。此示範學生已完成驗證，可領取商家優惠券。",
+      student: "可逛校園優惠與官方優惠、收藏、投稿與回報。校園資源只能投稿自己的學校，全台優惠則交給最高管理員審核。此示範學生已完成驗證，可領取商家優惠券。",
       merchant: "登入後進入商家後台，可管理店家資料、建立與編輯自家優惠、查看審核狀態，並核銷學生出示的優惠券碼。",
-      admin: "登入後進入輔仁大學管理後台，可審核本校學生驗證、校級特約優惠與投稿，並維護本校校園福利。",
+      admin: "登入後進入輔仁大學管理後台，可審核本校學生驗證、校級投稿與校級特約優惠，並維護本校校園福利。",
     },
     stepsTitle: "操作說明",
     steps: [
@@ -40,9 +40,9 @@ const copy = {
       admin: "School admin (Fu Jen)",
     },
     descriptions: {
-      student: "Browse campus and official deals, save, submit, and report. This demo student is already verified and can claim merchant coupons.",
+      student: "Browse campus and official deals, save, submit, and report. Campus posts stay with your own school; nationwide posts go to the super admin. This demo student is already verified and can claim merchant coupons.",
       merchant: "Opens the merchant portal. Manage shop details, create and edit your own deals, track review status, and redeem coupon codes shown by students.",
-      admin: "Review Fu Jen student verifications, campus partnerships, and submissions, and maintain Fu Jen campus benefits.",
+      admin: "Review Fu Jen student verifications and campus partnerships, and maintain Fu Jen campus benefits.",
     },
     stepsTitle: "How to use",
     steps: [

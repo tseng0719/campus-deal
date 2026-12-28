@@ -14,7 +14,7 @@ async function requireAdmin() {
 
 async function requireSuperAdmin() {
   const result = await requireAdmin();
-  if (result.scope?.universityId) {
+  if (result.scope && result.scope.role !== "super_admin") {
     return { ...result, error: "只有最高管理員可以執行這項操作" as const, scope: null };
   }
   return result;
@@ -113,7 +113,8 @@ export async function reviewCampusPartnership(formData: FormData) {
   if (!["approved", "rejected"].includes(decision)) return { error: "無效的審核結果" };
   if (decision === "rejected" && !note) return { error: "退回時請填寫原因" };
   if (!universityId) return { error: "缺少合作學校" };
-  if (scope.universityId && universityId !== scope.universityId) {
+  if (scope.role !== "university_admin") return { error: "正式校園合作需由對應學校的管理員確認" };
+  if (universityId !== scope.universityId) {
     return { error: "只能審核本校的特約優惠" };
   }
   const rpc = await supabase.rpc("review_campus_partnership", {
@@ -138,6 +139,31 @@ export async function reviewSchoolAdmin(formData: FormData) {
     p_id: field(formData, "id"),
     p_decision: decision,
     p_note: note,
+  });
+  if (rpc.error) return { error: workflowError(rpc.error.message) };
+  revalidateAdmin();
+  return { ok: true };
+}
+
+export async function updateUserPermissions(formData: FormData) {
+  const { error, supabase, scope } = await requireSuperAdmin();
+  if (error || !scope) return { error: error ?? "需要管理員權限" };
+  const userId = field(formData, "user_id");
+  const role = field(formData, "role");
+  const universityId = field(formData, "university_id");
+  const studentStatus = field(formData, "student_status");
+  if (!userId) return { error: "找不到這個使用者" };
+  if (userId === scope.userId) return { error: "不能變更自己的角色" };
+  if (!["student", "merchant", "university_admin"].includes(role)) return { error: "無效的角色" };
+  if (role === "university_admin" && !universityId) return { error: "請選擇有效的學校" };
+  if (studentStatus && !["unverified", "pending", "verified", "rejected"].includes(studentStatus)) {
+    return { error: "無效的學生狀態" };
+  }
+  const rpc = await supabase.rpc("super_admin_update_user", {
+    p_user_id: userId,
+    p_role: role,
+    p_university_id: role === "merchant" ? null : universityId || null,
+    p_student_status: role === "student" ? studentStatus || null : null,
   });
   if (rpc.error) return { error: workflowError(rpc.error.message) };
   revalidateAdmin();

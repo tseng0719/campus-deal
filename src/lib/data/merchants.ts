@@ -1,3 +1,4 @@
+import { loadPhoto, loadPhotos } from "@/lib/content-photos";
 import type { Merchant } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -53,12 +54,15 @@ export async function fetchApprovedMerchants(): Promise<Merchant[]> {
 
     const merchants = data.map((row) => mapMerchant(row as unknown as DbMerchant));
     const ids = merchants.map((m) => m.id);
-    const { data: offers } = await supabase
-      .from("offers")
-      .select("merchant_id")
-      .eq("status", "published")
-      .eq("source_type", "merchant")
-      .in("merchant_id", ids);
+    const [{ data: offers }, photo] = await Promise.all([
+      supabase
+        .from("offers")
+        .select("merchant_id")
+        .eq("status", "published")
+        .eq("source_type", "merchant")
+        .in("merchant_id", ids),
+      loadPhotos(),
+    ]);
 
     const counts = new Map<string, number>();
     for (const offer of offers ?? []) {
@@ -68,6 +72,7 @@ export async function fetchApprovedMerchants(): Promise<Merchant[]> {
 
     return merchants.map((m) => ({
       ...m,
+      coverImage: photo("merchant", m.id),
       offerCount: counts.get(m.id) ?? 0,
     }));
   } catch {
@@ -89,7 +94,8 @@ export async function fetchMerchantBySlug(
       .eq("status", "approved")
       .maybeSingle();
     if (error || !data) return null;
-    return mapMerchant(data as unknown as DbMerchant);
+    const merchant = mapMerchant(data as unknown as DbMerchant);
+    return { ...merchant, coverImage: await loadPhoto("merchant", merchant.id) };
   } catch {
     return null;
   }

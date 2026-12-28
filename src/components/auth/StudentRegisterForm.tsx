@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AuthForm } from "@/components/auth/AuthForm";
+import { NewPasswordFields } from "@/components/auth/PasswordField";
 import { UniversitySelect } from "@/components/ui/UniversitySelect";
 import { signUpStudent } from "@/app/auth/actions";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
@@ -52,16 +53,7 @@ export function StudentRegisterForm({ universities }: { universities: School[] }
           />
         </label>
         <UniversitySelect universities={universities} required />
-        <label className="block text-sm">
-          {t.password}
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={6}
-            className="field-input"
-          />
-        </label>
+        <NewPasswordFields />
       </AuthForm>
 
       <p className="mt-6 text-sm text-brand-deep/65">

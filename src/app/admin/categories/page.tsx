@@ -1,11 +1,14 @@
 import { saveCategory } from "@/app/admin/actions";
 import { AdminForm } from "@/components/admin/AdminForm";
+import { PhotoField } from "@/components/ui/PhotoField";
 import { requireSuperAdminPage } from "@/lib/admin-scope";
+import { loadPhotos } from "@/lib/content-photos";
+import { iconForCategorySlug } from "@/lib/illustrations";
 import { createClient } from "@/lib/supabase/server";
 
 type Category = { id: string; slug: string; name_zh: string; name_en: string | null; description_zh: string | null; sort_order: number | null };
 
-function Fields({ row }: { row?: Category }) {
+function Fields({ row, photoUrl = "" }: { row?: Category; photoUrl?: string }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {row ? <input type="hidden" name="id" value={row.id} /> : null}
@@ -31,6 +34,13 @@ function Fields({ row }: { row?: Category }) {
         說明
         <input name="description_zh" defaultValue={row?.description_zh ?? ""} className="field-input" />
       </label>
+      <PhotoField
+        className="sm:col-span-2"
+        current={photoUrl}
+        fallback={row ? iconForCategorySlug(row.slug) : ""}
+        label="分類照片"
+        hint="會取代首頁與優惠篩選的分類圖示。支援 JPG、PNG、WebP。"
+      />
     </div>
   );
 }
@@ -38,10 +48,10 @@ function Fields({ row }: { row?: Category }) {
 export default async function AdminCategoriesPage() {
   await requireSuperAdminPage("/admin/categories");
   const supabase = await createClient();
-  const { data: rows } = await supabase
-    .from("categories")
-    .select("id, slug, name_zh, name_en, description_zh, sort_order")
-    .order("sort_order");
+  const [{ data: rows }, photo] = await Promise.all([
+    supabase.from("categories").select("id, slug, name_zh, name_en, description_zh, sort_order").order("sort_order"),
+    loadPhotos(),
+  ]);
 
   return (
     <div className="max-w-2xl space-y-8">
@@ -52,10 +62,11 @@ export default async function AdminCategoriesPage() {
             <summary className="cursor-pointer">
               <span className="font-serif text-lg text-brand-deep">{row.name_zh}</span>
               <span className="ml-3 text-sm text-brand-deep/60">{row.description_zh}</span>
+              <span className="ml-3 text-sm text-brand-teal">編輯</span>
             </summary>
             <div className="mt-4">
               <AdminForm action={saveCategory} submitLabel="儲存分類">
-                <Fields row={row} />
+                <Fields row={row} photoUrl={photo("category", row.slug)} />
               </AdminForm>
             </div>
           </details>

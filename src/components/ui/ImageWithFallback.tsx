@@ -2,6 +2,7 @@
 
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
+import { isRemoteImage } from "@/lib/content-photo-url";
 
 type ImageWithFallbackProps = Omit<ImageProps, "src" | "onError"> & {
   src: string;
@@ -21,6 +22,7 @@ export function ImageWithFallback({
       {...props}
       src={current}
       alt={alt}
+      unoptimized={props.unoptimized || isRemoteImage(current)}
       onError={() => {
         if (current !== fallbackSrc) setCurrent(fallbackSrc);
       }}

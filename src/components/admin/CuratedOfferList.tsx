@@ -34,6 +34,8 @@ export function CuratedOfferList({
 }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<"updated" | "title" | "status" | "clicks">("updated");
+  const [columns, setColumns] = useState({ brand: true, status: true, discount: true, clicks: true, verified: true });
 
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { all: items.length, published: 0, draft: 0, archived: 0 };
@@ -47,14 +49,20 @@ export function CuratedOfferList({
 
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return items.filter((item) => {
+    const list = items.filter((item) => {
       if (filter !== "all" && item.status !== filter) return false;
       if (!needle) return true;
       return `${item.title} ${item.brandName} ${item.categoryName} ${item.discountLabel}`
         .toLowerCase()
         .includes(needle);
     });
-  }, [items, q, filter]);
+    return [...list].sort((a, b) => {
+      if (sort === "title") return a.title.localeCompare(b.title, "zh-Hant");
+      if (sort === "status") return a.status.localeCompare(b.status);
+      if (sort === "clicks") return b.clicks - a.clicks;
+      return 0;
+    });
+  }, [items, q, filter, sort]);
 
   return (
     <div className="border border-brand-deep/15 bg-brand-cream">
@@ -64,7 +72,7 @@ export function CuratedOfferList({
             現有優惠 <span className="text-sm text-brand-muted">{items.length}</span>
           </h2>
           <Link
-            href="/admin/curated-offers"
+            href="/super-admin/curated-offers"
             className="bg-brand-deep px-3 py-1.5 text-sm text-brand-cream hover:bg-brand-teal"
           >
             ＋ 新增
@@ -78,6 +86,38 @@ export function CuratedOfferList({
           aria-label="搜尋官方優惠"
           className="w-full border border-brand-deep/20 bg-white px-3 py-2 text-sm outline-none focus:border-brand-deep"
         />
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-xs text-brand-muted">
+            排序
+            <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="ml-1 border border-brand-deep/20 bg-white px-2 py-1 text-xs text-brand-deep">
+              <option value="updated">最近更新</option>
+              <option value="title">標題</option>
+              <option value="status">狀態</option>
+              <option value="clicks">點擊數</option>
+            </select>
+          </label>
+          <details className="text-xs text-brand-deep">
+            <summary className="cursor-pointer">顯示欄位</summary>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {([
+                ["brand", "品牌"],
+                ["status", "狀態"],
+                ["discount", "折扣"],
+                ["clicks", "點擊"],
+                ["verified", "查證"],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="inline-flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    checked={columns[key]}
+                    onChange={(e) => setColumns((current) => ({ ...current, [key]: e.target.checked }))}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </details>
+        </div>
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="狀態篩選">
           {tabs.map((tab) => (
             <button
@@ -104,7 +144,7 @@ export function CuratedOfferList({
           return (
             <li key={item.id}>
               <Link
-                href={`/admin/curated-offers?edit=${item.id}`}
+                href={`/super-admin/curated-offers?edit=${item.id}`}
                 aria-current={active ? "true" : undefined}
                 className={`block px-4 py-3 transition-colors ${
                   active
@@ -114,12 +154,12 @@ export function CuratedOfferList({
               >
                 <p className="text-sm font-medium leading-snug text-brand-ink">{item.title}</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-brand-muted">
-                  <StatusBadge status={item.status} />
-                  <span>{item.brandName || "未選品牌"}</span>
-                  {item.discountLabel ? <span>· {item.discountLabel}</span> : null}
+                  {columns.status ? <StatusBadge status={item.status} /> : null}
+                  {columns.brand ? <span>{item.brandName || "未選品牌"}</span> : null}
+                  {columns.discount && item.discountLabel ? <span>· {item.discountLabel}</span> : null}
                   {item.featured ? <span>· 精選</span> : null}
-                  <span>· 點擊 {item.clicks}</span>
-                  <span>· 查證 {item.verifiedAt || "—"}</span>
+                  {columns.clicks ? <span>· 點擊 {item.clicks}</span> : null}
+                  {columns.verified ? <span>· 查證 {item.verifiedAt || "—"}</span> : null}
                 </div>
               </Link>
             </li>

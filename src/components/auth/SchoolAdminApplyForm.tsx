@@ -5,6 +5,7 @@ import { AuthForm } from "@/components/auth/AuthForm";
 import { Button } from "@/components/ui/Button";
 import { UniversitySelect } from "@/components/ui/UniversitySelect";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { isAdminRole, portalHome } from "@/lib/roles";
 
 export function SchoolAdminApplyForm({
   signedIn,
@@ -35,7 +36,7 @@ export function SchoolAdminApplyForm({
         <p className="mt-3 text-sm leading-7 text-brand-deep/65">
           {en
             ? "School staff or authorized student representatives can apply. The platform reviews each application."
-            : "校方人員、學生會或校方授權單位可提出申請，由平台最高管理員審核。通過後可管理本校的學生驗證、校園福利與校級特約優惠。"}
+            : "校方人員、學生會或校方授權單位可提出申請，由平台最高管理員審核。通過後可管理本校的學生驗證、校級投稿、校園福利與校級特約優惠。"}
         </p>
 
         {!signedIn ? (
@@ -50,9 +51,9 @@ export function SchoolAdminApplyForm({
               </Button>
             </div>
           </div>
-        ) : role === "admin" ? (
+        ) : isAdminRole(role) ? (
           <div className="mt-8">
-            <Button href="/admin">{en ? "Open admin portal" : "前往管理後台"}</Button>
+            <Button href={portalHome(role)}>{en ? "Open admin portal" : "前往管理後台"}</Button>
           </div>
         ) : role !== "student" ? (
           <p className="status-banner mt-8 text-sm">

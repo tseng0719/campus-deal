@@ -22,14 +22,12 @@ npm run dev
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`（publishable key）
 - `GOOGLE_MAPS_API_KEY`（後台地址自動完成／Geocoding）
-- `LINE_CHANNEL_ACCESS_TOKEN` / `LINE_CHANNEL_SECRET`（Messaging 推播）
-- `LINE_LOGIN_CHANNEL_ID` / `LINE_LOGIN_CHANNEL_SECRET`（學生綁定 LINE）
 - `NEXT_PUBLIC_APP_URL`、`CRON_SECRET`、`SUPABASE_SERVICE_ROLE_KEY`（到期提醒 cron）
 
 外部整合：
 
 - Google Places：`/admin/campus-explore` 地址自動完成並寫入 lat/lng
-- LINE：`/student/profile` 綁定；投稿／回報審核結果推播；`POST /api/cron/coupon-reminders` 到期提醒
+- 到期提醒：`POST /api/cron/coupon-reminders`
 
 ## 已完成範圍
 

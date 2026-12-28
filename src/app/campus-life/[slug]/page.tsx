@@ -130,13 +130,15 @@ export default async function CampusHubPage({
     data: { user },
   } = await supabase.auth.getUser();
   let canSubmit = false;
+  let ownSchool = false;
   if (user && filters.category === "learning") {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, university_id")
       .eq("id", user.id)
       .maybeSingle();
     canSubmit = profile?.role === "student";
+    ownSchool = Boolean(profile?.university_id && profile.university_id === university.id);
   }
 
   return (
@@ -153,10 +155,7 @@ export default async function CampusHubPage({
       {canSubmit ? (
         <div className="journal-page">
           <div className="mx-auto max-w-[720px] px-4 pb-16 md:px-8">
-            <ResourceSubmissionForm
-              universityId={university.id}
-              subcategories={subcategories}
-            />
+            <ResourceSubmissionForm ownSchool={ownSchool} />
           </div>
         </div>
       ) : null}

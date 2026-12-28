@@ -1,6 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { isUploadedPhoto } from "@/lib/content-photo-url";
+import { commitPhoto, copyPhoto, deleteStandalonePhoto, freshPhoto, preparePhoto } from "@/lib/content-photos";
+import { normalizeRole, workflowError } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
 async function requireStudent() {
@@ -11,13 +14,13 @@ async function requireStudent() {
   if (!user) return { error: "請先以學生身分登入" as const, supabase, user: null };
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role")
+    .select("role, university_id")
     .eq("id", user.id)
     .maybeSingle();
   if (profile?.role !== "student") {
-    return { error: "只有學生帳號可以收藏、投稿或回報" as const, supabase, user: null };
+    return { error: "只有學生帳號可以收藏、投稿或回報" as const, supabase, user: null, universityId: null };
   }
-  return { error: null, supabase, user };
+  return { error: null, supabase, user, universityId: profile.university_id as string | null };
 }
 
 export async function toggleCampusFavorite(itemId: string) {
@@ -45,13 +48,16 @@ export async function toggleCampusFavorite(itemId: string) {
 }
 
 export async function submitCampusResource(formData: FormData) {
-  const { error, supabase, user } = await requireStudent();
+  const { error, supabase, user, universityId } = await requireStudent();
   if (error || !user) return { error: error ?? "請先登入" };
+  if (!universityId) return { error: "請先在會員資料設定就讀學校，才能投稿校園資源" };
   const name = String(formData.get("name_zh") ?? "").trim();
   const sourceUrl = String(formData.get("source_url") ?? "").trim();
   if (!name || !sourceUrl) return { error: "請填寫資源名稱與官方來源網址" };
-  const { error: insertError } = await supabase.from("campus_resource_submissions").insert({
-    university_id: String(formData.get("university_id") ?? ""),
+  const photo = await preparePhoto(formData);
+  if (!photo.change) return { error: photo.error };
+  const { data: created, error: insertError } = await supabase.from("campus_resource_submissions").insert({
+    university_id: universityId,
     subcategory_id: String(formData.get("subcategory_id") ?? "") || null,
     submitter_id: user.id,
     name_zh: name,
@@ -62,9 +68,11 @@ export async function submitCampusResource(formData: FormData) {
     how_to_use_zh: String(formData.get("how_to_use_zh") ?? "").trim(),
     source_url: sourceUrl,
     status: "pending",
-  });
-  if (insertError) return { error: insertError.message };
+  }).select("id").single();
+  if (insertError || !created) return { error: insertError?.message ?? "無法送出投稿" };
+  const saved = await commitPhoto("submission", created.id, photo.change);
   revalidatePath("/admin/library-submissions");
+  if (saved.error) return { error: saved.error };
   return { ok: true };
 }
 
@@ -113,64 +121,69 @@ export async function reviewCampusSubmission(formData: FormData) {
     .select("role, university_id")
     .eq("id", user.id)
     .maybeSingle();
-  if (profile?.role !== "admin") return { error: "需要管理員權限" };
+  const role = normalizeRole(profile?.role, profile?.university_id);
 
   const id = String(formData.get("id") ?? "");
   const decision = String(formData.get("decision") ?? "");
   const note = String(formData.get("note") ?? "").trim();
   if (decision !== "approved" && !note) return { error: "請填寫原因" };
-  const mergeItem = String(formData.get("merge_item_id") ?? "").trim();
-  const mergeOffer = String(formData.get("merge_offer_id") ?? "").trim();
   const { data: before } = await supabase
     .from("campus_resource_submissions")
-    .select("submitter_id, name_zh, info_scope, university_id")
+    .select("submitter_id, name_zh, info_scope, university_id, status, revises_offer_id, revises_item_id")
     .eq("id", id)
     .maybeSingle();
   if (!before) return { error: "找不到投稿，或沒有審核權限" };
-  if (profile.university_id) {
-    if (before.info_scope !== "campus" || before.university_id !== profile.university_id) {
-      return { error: "只能審核本校的投稿" };
+  if (before.info_scope === "campus") {
+    if (role !== "university_admin" || profile?.university_id !== before.university_id) {
+      return { error: "校級投稿由學校管理員審核" };
     }
-    if (mergeOffer) return { error: "學校管理員不能合併到全站優惠" };
-    if (mergeItem) {
-      const { data: item } = await supabase.from("campus_explore_items").select("university_id").eq("id", mergeItem).maybeSingle();
-      if (item?.university_id !== profile.university_id) return { error: "只能合併到本校的校園福利" };
-    }
+  } else if (role !== "super_admin") {
+    return { error: "全台投稿由最高管理員審核" };
   }
 
   const { error: reviewError } = await supabase.rpc("admin_review_submission", {
     p_id: id,
     p_decision: decision,
     p_note: note,
-    p_merge_item_id: mergeItem || null,
-    p_merge_offer_id: mergeOffer || null,
+    p_merge_item_id: null,
+    p_merge_offer_id: null,
   });
-  if (reviewError) return { error: reviewError.message };
+  if (reviewError) return { error: workflowError(reviewError.message) };
 
-  if (before?.submitter_id) {
-    const { pushLineForUser } = await import("@/lib/notify");
-    const titles: Record<string, string> = {
-      approved: "投稿已通過",
-      revision_required: "投稿需要補充",
-      rejected: "投稿未通過",
-    };
-    const title = titles[decision] ?? "投稿審核結果";
-    const body =
-      decision === "approved"
-        ? `「${before.name_zh ?? "投稿"}」已公開。`
-        : note || `「${before.name_zh ?? "投稿"}」審核結果：${decision}`;
-    await pushLineForUser(
-      before.submitter_id,
-      title,
-      body,
-      `/student/submissions/${id}`,
-    );
+  if (decision === "approved" && before.status !== "approved") {
+    const { data: published } = await supabase
+      .from("campus_resource_submissions")
+      .select("published_offer_id, published_item_id")
+      .eq("id", id)
+      .maybeSingle();
+    const photoUrl = await freshPhoto("submission", id);
+    const offerId = published?.published_offer_id as string | null | undefined;
+    const itemId = published?.published_item_id as string | null | undefined;
+    if (offerId) {
+      if (photoUrl) await copyPhoto(photoUrl, "offer", offerId);
+      else if (before.revises_offer_id === offerId && (await freshPhoto("offer", offerId))) {
+        await commitPhoto("offer", offerId, { action: "remove" });
+      }
+    } else if (itemId && (photoUrl || before.revises_item_id === itemId)) {
+      const { data: item } = await supabase.from("campus_explore_items").select("cover_image_url").eq("id", itemId).maybeSingle();
+      const previous = item?.cover_image_url ?? "";
+      const next = photoUrl ? await copyPhoto(photoUrl, "campus", itemId, false) : "";
+      if (next || (!photoUrl && isUploadedPhoto(previous))) {
+        const updated = await supabase.from("campus_explore_items").update({ cover_image_url: next }).eq("id", itemId);
+        if (updated.error) await deleteStandalonePhoto(next);
+        else await deleteStandalonePhoto(previous);
+      }
+    }
+    revalidatePath("/campus-life", "layout");
+    revalidatePath("/offers/[slug]", "page");
+    revalidatePath("/");
   }
 
   revalidatePath("/campus-life/fju");
   revalidatePath("/offers");
   revalidatePath("/admin/submissions");
   revalidatePath("/admin/library-submissions");
+  revalidatePath("/super-admin/submissions");
   revalidatePath("/student/submissions");
   revalidatePath("/student/notifications");
   return { ok: true };
@@ -187,7 +200,9 @@ export async function reviewCampusReport(formData: FormData) {
     .select("role, university_id")
     .eq("id", user.id)
     .maybeSingle();
-  if (profile?.role !== "admin") return { error: "需要管理員權限" };
+  if (normalizeRole(profile?.role, profile?.university_id) !== "super_admin") {
+    return { error: "只有最高管理員可以執行這項操作" };
+  }
   const id = String(formData.get("id") ?? "");
   const decision = String(formData.get("decision") ?? "");
   const { data: report } = await supabase
@@ -196,10 +211,6 @@ export async function reviewCampusReport(formData: FormData) {
     .eq("id", id)
     .maybeSingle();
   if (!report) return { error: "找不到回報" };
-  if (profile.university_id) {
-    const { data: item } = await supabase.from("campus_explore_items").select("university_id").eq("id", report.item_id).maybeSingle();
-    if (item?.university_id !== profile.university_id) return { error: "只能處理本校的回報" };
-  }
   if (decision === "confirmed") {
     await supabase
       .from("campus_explore_items")
@@ -215,16 +226,6 @@ export async function reviewCampusReport(formData: FormData) {
     })
     .eq("id", id);
   if (error) return { error: error.message };
-
-  if (report.reporter_id) {
-    const { pushLineForUser } = await import("@/lib/notify");
-    await pushLineForUser(
-      report.reporter_id,
-      "資訊回報已處理",
-      decision === "confirmed" ? "感謝回報，相關資訊已更新。" : "感謝回報，我們已檢視此則內容。",
-      "/student/reports",
-    );
-  }
 
   revalidatePath("/campus-life/fju");
   revalidatePath("/admin/library-submissions");

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { SubmissionEditor } from "@/components/student/SubmissionEditor";
 import { SubmissionActions } from "@/components/student/SubmissionActions";
+import { loadPhoto } from "@/lib/content-photos";
 import { DUAL_TAIPEI_REGIONS } from "@/lib/data/universities";
 import { formatStudentTime } from "@/lib/student-format";
 import { createClient } from "@/lib/supabase/server";
@@ -57,7 +58,10 @@ export default async function SubmissionDetailPage({
     }
   }
 
-  const [{ data: schools }, { data: offerCategories }, { data: campusCategories }] = await Promise.all([
+  const [{ data: profile }, { data: schools }, { data: offerCategories }, { data: campusCategories }] = await Promise.all([
+    user
+      ? supabase.from("profiles").select("university_id").eq("id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
     supabase
       .from("universities")
       .select("id, name_zh, name_en")
@@ -67,8 +71,13 @@ export default async function SubmissionDetailPage({
     supabase.from("categories").select("id, name_zh, name_en").order("sort_order"),
     supabase.from("campus_explore_categories").select("id, name_zh, name_en").order("sort_order"),
   ]);
+  const ownSchoolRow = schools?.find((item) => item.id === profile?.university_id);
+  const ownSchool = ownSchoolRow
+    ? { id: ownSchoolRow.id, nameZh: ownSchoolRow.name_zh, nameEn: ownSchoolRow.name_en }
+    : null;
   const map = (items: { id: string; name_zh: string; name_en: string }[] | null) =>
     (items ?? []).map((item) => ({ id: item.id, nameZh: item.name_zh, nameEn: item.name_en }));
+  const photoUrl = await loadPhoto("submission", row.id);
   const editable = ["draft", "pending", "revision_required", "rejected"].includes(row.status);
   const campus = row.info_scope !== "nationwide";
   const school = schools?.find((item) => item.id === row.university_id);
@@ -84,8 +93,10 @@ export default async function SubmissionDetailPage({
         status={row.status}
         note={row.review_note ?? ""}
         proofUrl={proofUrl}
+        photoUrl={editable ? "" : photoUrl}
         publicHref={publicHref}
         justSent={sent === "1" && row.status === "pending"}
+        campus={campus}
         canUpdate={Boolean(row.published_offer_id || row.published_item_id)}
         summary={
           editable
@@ -120,7 +131,7 @@ export default async function SubmissionDetailPage({
           draft={{
             id: row.id,
             infoScope: campus ? "campus" : "nationwide",
-            universityId: row.university_id ?? "",
+            universityId: ownSchool?.id ?? row.university_id ?? "",
             offerCategoryId: row.offer_category_id ?? "",
             campusCategoryId: row.campus_category_id ?? "",
             nameZh: row.name_zh,
@@ -135,8 +146,9 @@ export default async function SubmissionDetailPage({
             openEnded: Boolean(row.open_ended),
             extraNote: row.extra_note ?? "",
             proofPath: row.proof_path ?? "",
+            photoUrl,
           }}
-          schools={map(schools)}
+          ownSchool={ownSchool}
           offerCategories={map(offerCategories)}
           campusCategories={map(campusCategories)}
         />

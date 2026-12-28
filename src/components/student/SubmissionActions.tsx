@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { requestSubmissionUpdate, withdrawStudentSubmission } from "@/app/student/member-actions";
 import { primaryButton, secondaryButton } from "@/components/student/StudentUi";
+import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { submissionLabel, submissionTone } from "@/lib/submission-status";
 
@@ -31,8 +32,10 @@ export function SubmissionActions({
   status,
   note,
   proofUrl,
+  photoUrl = "",
   publicHref = "",
   justSent = false,
+  campus = true,
   summary,
   reviews,
   canUpdate = false,
@@ -42,8 +45,10 @@ export function SubmissionActions({
   status: string;
   note: string;
   proofUrl: string;
+  photoUrl?: string;
   publicHref?: string;
   justSent?: boolean;
+  campus?: boolean;
   summary?: Summary | null;
   reviews: { id: string; decision: string; note: string; createdAt: string }[];
   canUpdate?: boolean;
@@ -87,7 +92,13 @@ export function SubmissionActions({
       </div>
       {justSent ? (
         <p className="status-banner status-banner-ok mt-4 text-sm" role="status">
-          {en ? "Submitted. It goes public after admin approval." : "已送出。管理員審核通過後才會公開。"}
+          {campus
+            ? en
+              ? "Submitted. Your school admin will review this campus post."
+              : "已送出。校級投稿會由學校管理員審核。"
+            : en
+              ? "Submitted. The super admin will review this nationwide post."
+              : "已送出。全台投稿會由最高管理員審核。"}
         </p>
       ) : null}
       {note ? (
@@ -123,7 +134,7 @@ export function SubmissionActions({
           className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-brand-peach/25 px-4 py-3 text-sm"
         >
           <input type="hidden" name="id" value={id} />
-          <span>{en ? "Withdrawn submissions can't be edited again." : "撤回後將無法再編輯，確定要撤回嗎？"}</span>
+          <span>{en ? "Withdraw this submission? You can copy it into a new draft later." : "確定要撤回嗎？之後可以複製成新草稿再編輯。"}</span>
           <button type="submit" className="font-semibold text-brand-coral">
             {en ? "Yes, withdraw" : "確定撤回"}
           </button>
@@ -132,6 +143,7 @@ export function SubmissionActions({
           </button>
         </form>
       ) : null}
+      <ContentPhoto src={photoUrl} alt={title} className="mt-6 aspect-[16/9] w-full max-w-md rounded-2xl" sizes="448px" />
       {summary ? (
         <dl className="mt-6 grid gap-3 rounded-2xl bg-brand-surface/70 p-5 text-sm">
           {details.map(([label, value]) => (
@@ -152,7 +164,7 @@ export function SubmissionActions({
           ) : null}
         </dl>
       ) : null}
-      {status === "approved" && canUpdate ? (
+      {(status === "approved" && canUpdate) || status === "withdrawn" ? (
         <form
           action={async (formData) => {
             const result = await requestSubmissionUpdate(formData);
@@ -162,12 +174,16 @@ export function SubmissionActions({
         >
           <input type="hidden" name="id" value={id} />
           <p className="text-sm text-brand-deep/60">
-            {en
-              ? "Approved information cannot be edited directly. Request an update and it will be reviewed again."
-              : "已公開的內容不能直接修改。請提出更新申請，再交由管理員審核。"}
+            {status === "withdrawn"
+              ? en
+                ? "Copy this submission into a new draft to edit and resubmit it."
+                : "可以把這則投稿複製成新草稿，修改後重新送審。"
+              : en
+                ? "Edit this information in a new draft. Changes go public after review."
+                : "修改內容或照片會建立一份更新草稿，審核通過後才會公開。"}
           </p>
           <button type="submit" className={`${publicHref ? secondaryButton : primaryButton} mt-3`}>
-            {en ? "Request an update" : "提出更新申請"}
+            {status === "withdrawn" ? (en ? "Edit again" : "重新編輯") : en ? "Edit and request an update" : "編輯並提出更新"}
           </button>
         </form>
       ) : null}

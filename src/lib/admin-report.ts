@@ -2,6 +2,7 @@ import "server-only";
 import type { AdminScope } from "@/lib/admin-scope";
 import { one, taipeiDate } from "@/lib/data/deal-workflow";
 import { dealTypeLabel, dealTypeOf } from "@/lib/offers/deal-type";
+import { adminHref, normalizeRole, roleLabel } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
 export type ReportRecord = {
@@ -61,13 +62,16 @@ export async function loadAdminReport(scope: AdminScope): Promise<ReportDataset[
       if (schoolId) query = query.eq("university_id", schoolId).eq("info_scope", "campus");
       return query.order("created_at").order("id").range(from, to);
     }),
-    all((from, to) => {
-      let query = supabase
-        .from("campus_resource_reports")
-        .select("id, status, reason, created_at, campus_explore_items!inner(university_id)");
-      if (schoolId) query = query.eq("campus_explore_items.university_id", schoolId);
-      return query.order("created_at").order("id").range(from, to);
-    }),
+    schoolId
+      ? Promise.resolve([] as Row[])
+      : all((from, to) =>
+          supabase
+            .from("campus_resource_reports")
+            .select("id, status, reason, created_at, campus_explore_items!inner(university_id)")
+            .order("created_at")
+            .order("id")
+            .range(from, to),
+        ),
     all((from, to) => {
       let query = supabase
         .from("offer_universities")
@@ -164,7 +168,10 @@ export async function loadAdminReport(scope: AdminScope): Promise<ReportDataset[
     },
   ];
 
-  if (schoolId) return datasets;
+  if (schoolId) {
+    const [campusSet, verificationSet, partnershipSet, submissionSet] = datasets;
+    return [verificationSet, partnershipSet, submissionSet, campusSet];
+  }
 
   const [offers, merchants, coupons, redemptions, members, offerReports, adminApps] = await Promise.all([
     scoped("offers", "id, status, created_at, source_type, deal_type, categories(name_zh)"),
@@ -199,9 +206,7 @@ export async function loadAdminReport(scope: AdminScope): Promise<ReportDataset[
     })),
   );
 
-  const roleNames: Record<string, string> = { student: "學生", merchant: "商家", admin: "管理員" };
-
-  return [
+  const platform: ReportDataset[] = [
     {
       key: "offers",
       label: "平台優惠",
@@ -262,8 +267,8 @@ export async function loadAdminReport(scope: AdminScope): Promise<ReportDataset[
       hasSchool: true,
       records: members.map((row) => ({
         date: taipeiDate(str(row.created_at)),
-        status: row.role === "student" ? str(row.student_status) || "unverified" : str(row.role),
-        category: roleNames[str(row.role)] ?? str(row.role),
+        status: row.role === "student" ? str(row.student_status) || "unverified" : normalizeRole(str(row.role), str(row.university_id)) ?? str(row.role),
+        category: roleLabel(str(row.role), str(row.university_id)),
         school: school(row.university_id),
       })),
     },
@@ -282,4 +287,5 @@ export async function loadAdminReport(scope: AdminScope): Promise<ReportDataset[
       })),
     },
   ];
+  return platform.map((dataset) => ({ ...dataset, href: adminHref(dataset.href, true) }));
 }

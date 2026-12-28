@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AuthForm } from "@/components/auth/AuthForm";
+import { NewPasswordFields } from "@/components/auth/PasswordField";
 import { signUpMerchant } from "@/app/auth/actions";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
@@ -12,7 +13,7 @@ type CategoryOption = {
 };
 
 export function MerchantRegisterForm({ categories }: { categories: CategoryOption[] }) {
-  const { locale, t } = useLocale();
+  const { locale } = useLocale();
   const en = locale === "en";
 
   return (
@@ -46,16 +47,7 @@ export function MerchantRegisterForm({ categories }: { categories: CategoryOptio
             className="field-input"
           />
         </label>
-        <label className="block text-sm">
-          {t.password}
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={6}
-            className="field-input"
-          />
-        </label>
+        <NewPasswordFields />
         <label className="block text-sm">
           {en ? "Category" : "經營類別"}
           <select

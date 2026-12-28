@@ -1,9 +1,9 @@
 import { ReportManager, type ManagedReport } from "@/components/admin/ReportManager";
-import { requireAdminPage } from "@/lib/admin-scope";
+import { requireSuperAdminPage } from "@/lib/admin-scope";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminReportsPage() {
-  const scope = await requireAdminPage("/admin/reports");
+  const scope = await requireSuperAdminPage("/admin/reports");
   const schoolId = scope.universityId;
   const supabase = await createClient();
   let campusQuery = supabase

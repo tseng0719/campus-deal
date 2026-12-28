@@ -27,6 +27,20 @@ const authErrors: Record<string, string> = {
   "請完整填寫商家資料、聯絡人與合作說明": "Fill in the shop details, contact person, and proposal",
   "商家申請功能尚未啟用，請稍後再試": "Merchant applications are not open yet",
   "這個電子郵件已經註冊過": "This email is already registered",
+  "密碼至少 8 個字元": "Password must be at least 8 characters",
+  "密碼必須同時包含英文字母和數字": "Password must contain both letters and numbers",
+  "兩次輸入的密碼不一致": "The two passwords do not match",
+  "註冊成功！可以直接登入。": "Account created. You can log in now.",
+  "註冊成功！請到信箱點擊驗證信，完成後即可登入。": "Account created. Open the confirmation email, then log in.",
+  "請輸入電子郵件": "Enter your email",
+  "公開測試帳號的密碼固定，無法重設": "The public demo account password is fixed and cannot be reset",
+  "寄送次數太多，請稍後再試": "Too many emails. Try again later.",
+  "重設信寄送失敗，請稍後再試": "The reset email could not be sent. Try again later.",
+  "如果這個電子郵件有註冊，重設密碼的連結已寄出，請到信箱查看。":
+    "If this email is registered, a reset link has been sent. Check your inbox.",
+  "重設連結已失效，請重新申請": "This reset link has expired. Request a new one.",
+  "新密碼不能和舊密碼相同": "The new password must be different from the old one",
+  "密碼已更新。": "Password updated.",
 };
 
 function showAuthText(message: string, locale: "zh-TW" | "en") {

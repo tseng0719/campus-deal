@@ -1,4 +1,5 @@
 import { getCategory } from "@/data/mock";
+import { loadPhotos } from "@/lib/content-photos";
 import { dealTypeOf } from "@/lib/offers/deal-type";
 import type { Brand, Offer, OfferSourceType, RedemptionType } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
@@ -10,9 +11,13 @@ type DbOffer = {
   category_id: string | null;
   slug: string;
   title: string;
+  title_en?: string | null;
   subtitle: string;
+  subtitle_en?: string | null;
   description: string;
+  description_en?: string | null;
   discount_label: string;
+  discount_label_en?: string | null;
   terms: string[] | null;
   original_price: number | null;
   deal_price: number | null;
@@ -30,7 +35,9 @@ type DbOffer = {
   contribution_origin?: string | null;
   redemption_type: RedemptionType;
   eligibility: string;
+  eligibility_en?: string | null;
   how_to_use: string;
+  how_to_use_en?: string | null;
   region_note: string;
   official_promo_code: string | null;
   last_verified_at: string | null;
@@ -89,10 +96,13 @@ function mapDbOffer(row: DbOffer, universityIds: string[] = []): Offer {
     categoryNameZh: row.categories?.name_zh,
     categorySlug: row.categories?.slug,
     titleZh: row.title,
-    titleEn: row.title,
+    titleEn: row.title_en || row.title,
     summaryZh: row.subtitle || row.description.slice(0, 80),
+    summaryEn: row.subtitle_en || "",
     descriptionZh: row.description,
+    descriptionEn: row.description_en || "",
     discountLabel: row.discount_label,
+    discountLabelEn: row.discount_label_en || "",
     originalPrice: row.original_price ?? undefined,
     dealPrice: row.deal_price ?? undefined,
     coverTone: (row.cover_tone as Offer["coverTone"]) || "cream",
@@ -118,13 +128,24 @@ function mapDbOffer(row: DbOffer, universityIds: string[] = []): Offer {
     sourceUrl: row.source_url,
     redemptionType: row.redemption_type,
     eligibilityZh: row.eligibility,
+    eligibilityEn: row.eligibility_en || "",
     howToUseZh: row.how_to_use,
+    howToUseEn: row.how_to_use_en || "",
     regionNoteZh: row.region_note,
     officialPromoCode: row.official_promo_code,
     lastVerifiedAt: row.last_verified_at
       ? row.last_verified_at.slice(0, 10)
       : null,
     externalClickCount: row.external_click_count,
+  };
+}
+
+function withPhotos(offer: Offer, photo: Awaited<ReturnType<typeof loadPhotos>>): Offer {
+  return {
+    ...offer,
+    photoUrl: photo("offer", offer.id),
+    brandPhotoUrl: photo("brand", offer.brandId) || photo("merchant", offer.merchantId),
+    categoryPhotoUrl: photo("category", offer.categorySlug),
   };
 }
 
@@ -213,10 +234,10 @@ export async function fetchPublishedOffers(
     if (!rows.length) return [];
 
     const offerIds = rows.map((row) => row.id);
-    const { data: links } = await supabase
-      .from("offer_universities")
-      .select("*")
-      .in("offer_id", offerIds);
+    const [{ data: links }, photo] = await Promise.all([
+      supabase.from("offer_universities").select("*").in("offer_id", offerIds),
+      loadPhotos(),
+    ]);
 
     const universityMap = new Map<string, string[]>();
     for (const link of (links ?? []).filter(approvedLink)) {
@@ -225,7 +246,7 @@ export async function fetchPublishedOffers(
       universityMap.set(link.offer_id, current);
     }
 
-    const list = rows.map((row) => mapDbOffer(row, universityMap.get(row.id) ?? []));
+    const list = rows.map((row) => withPhotos(mapDbOffer(row, universityMap.get(row.id) ?? []), photo));
     return applyFilters(list, filters);
   } catch {
     return [];
@@ -246,12 +267,12 @@ export async function fetchOfferBySlug(slug: string): Promise<Offer | null> {
     const row = data as unknown as DbOffer;
     if (!isPublic(row)) return null;
 
-    const { data: links } = await supabase
-      .from("offer_universities")
-      .select("*")
-      .eq("offer_id", row.id);
+    const [{ data: links }, photo] = await Promise.all([
+      supabase.from("offer_universities").select("*").eq("offer_id", row.id),
+      loadPhotos(),
+    ]);
 
-    return mapDbOffer(row, (links ?? []).filter(approvedLink).map((l) => l.university_id));
+    return withPhotos(mapDbOffer(row, (links ?? []).filter(approvedLink).map((l) => l.university_id)), photo);
   } catch {
     return null;
   }
@@ -266,7 +287,9 @@ export async function fetchBrands(): Promise<Brand[]> {
       .eq("is_published", true)
       .order("name_zh");
     if (error || !data?.length) return [];
+    const photo = await loadPhotos();
     return data.map((b) => ({
+      photoUrl: photo("brand", b.id),
       id: b.id,
       slug: b.slug,
       nameZh: b.name_zh,

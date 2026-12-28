@@ -19,7 +19,8 @@ const copy = {
     reportSubmit: "送出回報",
     reasons: ["優惠已過期", "資訊內容錯誤", "官方連結失效", "使用條件不符", "重複資訊", "其他問題"],
     submitTitle: "投稿新的學習資源",
-    submitLead: "請附上官方來源。投稿不會立即公開，也不會建立商家或優惠券。",
+    submitLead: "請附上官方來源。校園資源只能投稿到你就讀的學校。投稿不會立即公開，也不會建立商家或優惠券。",
+    submitOther: "這所學校不是你就讀的學校。校園資源只能投稿到自己的學校，或改投全台優惠。",
     topic: "次分類",
     nameZh: "中文名稱",
     nameEn: "英文名稱",
@@ -44,7 +45,8 @@ const copy = {
     reasons: ["Expired", "Incorrect information", "Official link is broken", "Conditions do not match", "Duplicate", "Something else"],
     submitTitle: "Suggest a learning resource",
     submitLead:
-      "Include an official source. Submissions stay private until an admin publishes them, and they do not create a shop or a coupon.",
+      "Include an official source. Campus resources can only be submitted for your own school. They stay private until review, and they do not create a shop or a coupon.",
+    submitOther: "This is not your school. Campus resources can only be posted for your own campus, or as a nationwide offer.",
     topic: "Topic",
     nameZh: "Chinese name",
     nameEn: "English name",
@@ -154,20 +156,29 @@ export function ExpiryReportForm({ itemId }: { itemId: string }) {
   );
 }
 
-export function ResourceSubmissionForm({ universityId }: { universityId: string; subcategories?: CampusExploreSubcategory[] }) {
+export function ResourceSubmissionForm({ ownSchool }: { ownSchool: boolean; subcategories?: CampusExploreSubcategory[] }) {
   const { locale } = useLocale();
   const t = copy[locale];
 
   return (
     <div className="mt-8 border-t border-[var(--journal-line-soft)] pt-6">
       <h2 className="font-wenkai text-2xl">{t.submitTitle}</h2>
-      <p className="mt-2 text-sm text-[var(--journal-muted)]">{t.submitLead}</p>
-      <Link
-        href={`/student/share?scope=campus&university=${universityId}`}
-        className="mt-4 inline-flex rounded-full bg-brand-butter/80 px-4 py-2 text-sm text-brand-deep"
-      >
-        {t.submit}
-      </Link>
+      <p className="mt-2 text-sm text-[var(--journal-muted)]">{ownSchool ? t.submitLead : t.submitOther}</p>
+      {ownSchool ? (
+        <Link
+          href="/student/share?scope=campus"
+          className="mt-4 inline-flex rounded-full bg-brand-butter/80 px-4 py-2 text-sm text-brand-deep"
+        >
+          {t.submit}
+        </Link>
+      ) : (
+        <Link
+          href="/student/share"
+          className="mt-4 inline-flex rounded-full bg-brand-butter/80 px-4 py-2 text-sm text-brand-deep"
+        >
+          {locale === "en" ? "Share a nationwide offer" : "改投全台優惠"}
+        </Link>
+      )}
     </div>
   );
 }

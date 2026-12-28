@@ -22,9 +22,9 @@ export default async function StudentLayout({
       .is("read_at", null)
       .order("created_at", { ascending: false })
       .limit(100),
-    supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("role, university_id").eq("id", user.id).maybeSingle(),
   ]);
-  if (profile && profile.role !== "student") redirect(portalPathForRole(profile.role));
+  if (profile && profile.role !== "student") redirect(portalPathForRole(profile.role, profile.university_id));
 
   return (
     <StudentShell unread={count ?? 0} notices={((notices ?? []) as NoticeRow[]).map(toUnreadNotice)}>

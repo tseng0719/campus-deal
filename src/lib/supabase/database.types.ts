@@ -12,7 +12,7 @@ export type Database = {
       profiles: {
         Row: {
           id: string;
-          role: "student" | "merchant" | "admin";
+          role: "student" | "merchant" | "university_admin" | "super_admin";
           display_name: string;
           avatar_url: string | null;
           university_id: string | null;
@@ -28,7 +28,7 @@ export type Database = {
         };
         Insert: {
           id: string;
-          role?: "student" | "merchant" | "admin";
+          role?: "student" | "merchant" | "university_admin" | "super_admin";
           display_name?: string;
           avatar_url?: string | null;
           university_id?: string | null;
@@ -127,14 +127,6 @@ export type Database = {
       is_admin: {
         Args: Record<string, never>;
         Returns: boolean;
-      };
-      link_line_account: {
-        Args: { p_line_user_id: string };
-        Returns: undefined;
-      };
-      unlink_line_account: {
-        Args: Record<string, never>;
-        Returns: undefined;
       };
       notify_expiring_coupons: {
         Args: Record<string, never>;

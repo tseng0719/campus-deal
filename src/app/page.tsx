@@ -8,15 +8,17 @@ import {
   NewestOffers,
   PopularOffers,
 } from "@/components/home/HomeSections";
+import { loadPhotosOf } from "@/lib/content-photos";
 import { fetchApprovedMerchants } from "@/lib/data/merchants";
 import { fetchPublishedOffers } from "@/lib/data/offers";
 import { fetchUniversities } from "@/lib/data/universities";
 
 export default async function HomePage() {
-  const [offers, merchants, universities] = await Promise.all([
+  const [offers, merchants, universities, categoryPhotos] = await Promise.all([
     fetchPublishedOffers(),
     fetchApprovedMerchants(),
     fetchUniversities(),
+    loadPhotosOf("category"),
   ]);
 
   const curated = offers.filter((o) => o.sourceType === "admin_curated");
@@ -42,7 +44,7 @@ export default async function HomePage() {
   return (
     <>
       <Hero />
-      <CategoryNav />
+      <CategoryNav photos={categoryPhotos} />
       <PopularOffers offers={featured} />
       <CampusLifePreview universities={hubUniversities} />
       <NewestOffers offers={newest} />

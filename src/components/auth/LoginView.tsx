@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AuthForm } from "@/components/auth/AuthForm";
+import { PasswordInput } from "@/components/auth/PasswordField";
 import { DemoAccounts, loginPanel } from "@/components/auth/DemoAccounts";
 import { signIn } from "@/app/auth/actions";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
@@ -51,18 +52,18 @@ export function LoginView({ nextPath = "" }: { nextPath?: string }) {
                   placeholder="you@example.com"
                 />
               </label>
-              <label className="block text-sm font-medium text-brand-deep">
-                {t.password}
-                <input
-                  name="password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  className={inputClass}
-                  placeholder="••••••••"
-                />
-              </label>
+              <PasswordInput
+                name="password"
+                label={t.password}
+                autoComplete="current-password"
+                className={inputClass}
+              />
             </AuthForm>
+            <p className="mt-3 text-right text-sm">
+              <Link href="/forgot-password" className="text-brand-teal">
+                {locale === "en" ? "Forgot password?" : "忘記密碼？"}
+              </Link>
+            </p>
           </section>
 
           <section className="rounded-2xl border border-brand-deep/10 bg-brand-surface/60 p-5 sm:p-6">

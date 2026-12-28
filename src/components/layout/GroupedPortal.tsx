@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { GuideIntro, GuideNavLink } from "@/components/guide/GuideEntry";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { portalGuides, type GuideRole } from "@/lib/portal-guides";
 import { cn } from "@/lib/utils";
 
 export type NavItem = { href: string; zh: string; en: string; match?: string[]; exclude?: string[] };
@@ -49,8 +51,10 @@ export function GroupedPortal({
   homeCount,
   badgeLabel,
   banner,
+  guide,
   children,
 }: {
+  guide?: GuideRole;
   title: string;
   home: NavItem;
   groups: NavGroup[];
@@ -97,7 +101,10 @@ export function GroupedPortal({
     <div className="mx-auto grid min-h-[70vh] max-w-6xl grid-rows-[auto_1fr] md:grid-cols-[240px_minmax(0,1fr)] md:grid-rows-1">
       <aside className="min-w-0 md:border-r md:border-brand-deep/8">
         <div className="px-4 py-5 md:sticky md:top-20 md:max-h-[calc(100vh-5rem)] md:overflow-y-auto md:px-5 md:py-8">
-          <p className="font-serif text-xl text-brand-deep">{title}</p>
+          <div className="flex flex-wrap items-center justify-between gap-3 md:block">
+            <p className="font-serif text-xl text-brand-deep">{title}</p>
+            {guide ? <GuideNavLink role={guide} active={pathname === portalGuides[guide].href} className="md:mt-3" /> : null}
+          </div>
 
           <nav aria-label={navLabel} className="mt-5 hidden flex-col gap-1 md:flex">
             {link(home)}
@@ -145,6 +152,7 @@ export function GroupedPortal({
         </div>
       </aside>
       <div className="min-w-0 bg-brand-cream px-4 py-6 md:px-8 md:py-10">
+        {guide && pathname === home.href ? <GuideIntro role={guide} /> : null}
         {banner?.(currentItem)}
         {children}
       </div>

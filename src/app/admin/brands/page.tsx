@@ -1,15 +1,61 @@
 import { upsertBrand } from "@/app/admin/actions";
 import { AdminForm } from "@/components/admin/AdminForm";
+import { ContentPhoto } from "@/components/ui/ContentPhoto";
+import { PhotoField } from "@/components/ui/PhotoField";
 import { requireSuperAdminPage } from "@/lib/admin-scope";
+import { loadPhotos } from "@/lib/content-photos";
 import { createClient } from "@/lib/supabase/server";
+
+type BrandRow = {
+  id: string;
+  name_zh: string;
+  name_en: string | null;
+  slug: string;
+  kind: string;
+  website_url: string | null;
+  short_description: string | null;
+  is_published: boolean | null;
+};
+
+function BrandFields({ row, photoUrl = "" }: { row?: BrandRow; photoUrl?: string }) {
+  return (
+    <>
+      {row ? <input type="hidden" name="id" value={row.id} /> : <input type="hidden" name="kind" value="public_info" />}
+      <PhotoField current={photoUrl} label="品牌照片" hint="會顯示在這個品牌的優惠頁面。支援 JPG、PNG、WebP。" />
+      <div className="grid gap-4 md:grid-cols-2">
+        <label className="block text-sm">
+          品牌名稱（中）
+          <input name="name_zh" required defaultValue={row?.name_zh ?? ""} className="field-input" />
+        </label>
+        <label className="block text-sm">
+          品牌名稱（英）
+          <input name="name_en" defaultValue={row?.name_en ?? ""} className="field-input" />
+        </label>
+        <label className="block text-sm">
+          slug
+          <input name="slug" required defaultValue={row?.slug ?? ""} className="field-input" />
+        </label>
+        <label className="block text-sm">
+          官方網站
+          <input name="website_url" defaultValue={row?.website_url ?? ""} className="field-input" />
+        </label>
+      </div>
+      <label className="block text-sm">
+        簡介
+        <textarea name="short_description" rows={3} defaultValue={row?.short_description ?? ""} className="field-input" />
+      </label>
+      <label className="inline-flex items-center gap-2 text-sm">
+        <input name="is_published" type="checkbox" defaultChecked={row ? Boolean(row.is_published) : true} /> 公開顯示
+      </label>
+    </>
+  );
+}
 
 export default async function AdminBrandsPage() {
   await requireSuperAdminPage("/admin/brands");
   const supabase = await createClient();
-  const { data: brands } = await supabase
-    .from("brands")
-    .select("*")
-    .order("name_zh");
+  const [{ data }, photo] = await Promise.all([supabase.from("brands").select("*").order("name_zh"), loadPhotos()]);
+  const brands = (data ?? []) as BrandRow[];
 
   return (
     <div className="space-y-10">
@@ -21,70 +67,38 @@ export default async function AdminBrandsPage() {
       </div>
 
       <AdminForm action={upsertBrand} submitLabel="新增公開資訊品牌">
-        <div className="grid gap-4 md:grid-cols-2">
-          <label className="block text-sm">
-            品牌名稱（中）
-            <input
-              name="name_zh"
-              required
-              className="field-input"
-            />
-          </label>
-          <label className="block text-sm">
-            品牌名稱（英）
-            <input
-              name="name_en"
-              className="field-input"
-            />
-          </label>
-          <label className="block text-sm">
-            slug
-            <input
-              name="slug"
-              required
-              className="field-input"
-            />
-          </label>
-          <label className="block text-sm">
-            官方網站
-            <input
-              name="website_url"
-              className="field-input"
-            />
-          </label>
-        </div>
-        <input type="hidden" name="kind" value="public_info" />
-        <label className="block text-sm">
-          簡介
-          <textarea
-            name="short_description"
-            rows={3}
-            className="field-input"
-          />
-        </label>
-        <label className="inline-flex items-center gap-2 text-sm">
-          <input name="is_published" type="checkbox" defaultChecked /> 公開顯示
-        </label>
+        <BrandFields />
       </AdminForm>
 
       <div>
         <h2 className="font-serif text-xl text-brand-deep">現有品牌</h2>
-        <ul className="mt-4 space-y-3">
-          {(brands ?? []).map((brand) => (
-            <li
-              key={brand.id}
-              className="border-t border-brand-deep/15 pt-3 text-sm"
-            >
-              <p className="font-serif text-lg text-brand-deep">{brand.name_zh}</p>
-              <p className="text-brand-deep/60">
-                {brand.kind === "partner_merchant"
-                  ? "正式合作商家"
-                  : "公開資訊品牌"}{" "}
-                · {brand.website_url || "無網址"}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-4">
+          {brands.map((brand) => {
+            const photoUrl = photo("brand", brand.id);
+            return (
+              <details key={brand.id} className="border-t border-brand-deep/15 py-3 text-sm">
+                <summary className="cursor-pointer">
+                  <span className="inline-flex w-[calc(100%-1.5rem)] items-center gap-3 align-middle">
+                    <ContentPhoto src={photoUrl} alt="" className="h-10 w-10 rounded-full" sizes="40px" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-serif text-lg text-brand-deep">{brand.name_zh}</span>
+                      <span className="block truncate text-brand-deep/60">
+                        {brand.kind === "partner_merchant" ? "正式合作商家" : "公開資訊品牌"} · {brand.website_url || "無網址"}
+                        {brand.is_published ? "" : " · 未公開"}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-brand-teal">編輯</span>
+                  </span>
+                </summary>
+                <div className="mt-4">
+                  <AdminForm action={upsertBrand} submitLabel="儲存品牌">
+                    <BrandFields row={brand} photoUrl={photoUrl} />
+                  </AdminForm>
+                </div>
+              </details>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

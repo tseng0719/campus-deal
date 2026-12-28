@@ -7,6 +7,7 @@ import { StatusChip } from "@/components/offers/WorkflowOfferSummary";
 import { requireSuperAdminPage } from "@/lib/admin-scope";
 import { fetchUniversities } from "@/lib/data/universities";
 import { merchantStatusLabel } from "@/lib/offers/deal-type";
+import { normalizeRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { hasWorkflowSchema } from "@/lib/workflow-schema";
 
@@ -16,12 +17,12 @@ export default async function AdminSchoolAdminsPage() {
   const supabase = await createClient();
   const [{ data: applications }, { data: profiles }, schools] = await Promise.all([
     supabase.from("school_admin_applications").select("*").order("created_at", { ascending: false }).limit(100),
-    supabase.from("profiles").select("id, display_name, role, university_id").in("role", ["admin", "student"]).order("display_name"),
+    supabase.from("profiles").select("id, display_name, role, university_id").neq("role", "merchant").order("display_name"),
     fetchUniversities(),
   ]);
   const schoolName = new Map(schools.map((school) => [school.id, school.nameZh]));
   const ordered = [...(applications ?? [])].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
-  const admins = (profiles ?? []).filter((row) => row.role === "admin" && row.university_id);
+  const admins = (profiles ?? []).filter((row) => normalizeRole(row.role, row.university_id) === "university_admin");
   const members = (profiles ?? [])
     .filter((row) => row.role === "student")
     .map((row) => ({
@@ -31,7 +32,7 @@ export default async function AdminSchoolAdminsPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-3xl text-brand-deep">學校管理員資格</h1>
+      <h1 className="font-serif text-3xl text-brand-deep">學校管理員資格審核</h1>
       <p className="mt-2 text-sm text-brand-deep/65">
         申請入口：
         <Link href="/register/school-admin" className="text-brand-teal">/register/school-admin</Link>

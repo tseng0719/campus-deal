@@ -6,6 +6,7 @@ import { OfferBadges } from "@/components/offers/OfferBadges";
 import { OfferCta } from "@/components/offers/OfferCta";
 import { OfferStudentTools } from "@/components/offers/OfferStudentTools";
 import { OfferVisual } from "@/components/offers/OfferVisual";
+import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import { getCategory } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeCategoryName, localizeOffer } from "@/lib/i18n/localize";
@@ -159,7 +160,10 @@ export function OfferDetailView({
 
         <aside className="h-fit md:sticky md:top-24">
           <div className="rounded-[2rem] bg-brand-butter/35 px-6 py-5 text-brand-deep">
-            <p className="text-sm font-medium">{brand}</p>
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <ContentPhoto src={offer.brandPhotoUrl ?? ""} alt="" className="h-8 w-8 rounded-full" sizes="32px" />
+              {brand}
+            </p>
             <p className="mt-1 font-wenkai text-3xl">
               {localized.discountLabel}
             </p>

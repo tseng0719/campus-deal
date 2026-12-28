@@ -1,3 +1,4 @@
+import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import type { WorkflowOffer } from "@/lib/data/deal-workflow";
 import { taipeiDate } from "@/lib/data/deal-workflow";
 import { dealTypeLabel, offerStatusLabel, reviewStatusLabel, statusTone } from "@/lib/offers/deal-type";
@@ -9,6 +10,8 @@ export function StatusChip({ status, label }: { status: string; label: string })
 export function WorkflowOfferSummary({ offer, showMerchant = false }: { offer: WorkflowOffer; showMerchant?: boolean }) {
   const partnership = offer.dealType === "campus_partnership";
   return (
+    <div className="flex min-w-0 flex-col gap-4 sm:flex-row">
+    <ContentPhoto src={offer.photoUrl} alt={offer.title} className="aspect-[4/3] w-36" sizes="144px" />
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
         <StatusChip status={offer.status} label={offerStatusLabel(offer.status)} />
@@ -38,6 +41,7 @@ export function WorkflowOfferSummary({ offer, showMerchant = false }: { offer: W
           適用學校：{offer.schools.length ? offer.schools.map((school) => school.name).join("、") : "所有已驗證學生"}
         </p>
       )}
+    </div>
     </div>
   );
 }

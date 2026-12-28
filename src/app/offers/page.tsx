@@ -1,4 +1,5 @@
 import { OffersExplorer } from "@/components/offers/OffersExplorer";
+import { loadPhotosOf } from "@/lib/content-photos";
 import { fetchPublishedOffers } from "@/lib/data/offers";
 import {
   fetchUniversities,
@@ -23,7 +24,7 @@ export const metadata = {
 
 export default async function OffersPage({ searchParams }: OffersPageProps) {
   const params = await searchParams;
-  const [list, universities, regions] = await Promise.all([
+  const [list, universities, regions, categoryPhotos] = await Promise.all([
     fetchPublishedOffers({
       category: params.category,
       source: params.source,
@@ -35,6 +36,7 @@ export default async function OffersPage({ searchParams }: OffersPageProps) {
     }),
     fetchUniversities(),
     fetchUniversityRegions(),
+    loadPhotosOf("category"),
   ]);
 
   return (
@@ -43,6 +45,7 @@ export default async function OffersPage({ searchParams }: OffersPageProps) {
       universities={universities}
       regions={regions}
       params={params}
+      categoryPhotos={categoryPhotos}
     />
   );
 }

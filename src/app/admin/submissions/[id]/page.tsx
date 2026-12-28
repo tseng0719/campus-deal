@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReviewForm } from "@/components/admin/ReviewForm";
+import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import { requireAdminPage } from "@/lib/admin-scope";
+import { loadPhoto } from "@/lib/content-photos";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminSubmissionDetailPage({
@@ -22,6 +24,11 @@ export default async function AdminSubmissionDetailPage({
   ) {
     notFound();
   }
+  const canReview =
+    scope.role === "university_admin"
+      ? row.info_scope === "campus" && row.university_id === scope.universityId
+      : row.info_scope === "nationwide";
+  const listHref = scope.role === "super_admin" ? "/super-admin/submissions" : "/admin/submissions";
   const [{ data: author }, { data: reviews }, { data: school }] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("id", row.submitter_id).maybeSingle(),
     supabase.from("submission_reviews").select("id, decision, note, created_at").eq("submission_id", id).order("created_at"),
@@ -32,12 +39,19 @@ export default async function AdminSubmissionDetailPage({
   const needle = row.name_zh.replace(/[%_]/g, "").slice(0, 18);
   let itemQuery = supabase.from("campus_explore_items").select("id, name_zh, status").ilike("name_zh", `%${needle}%`).limit(5);
   if (scope.universityId) itemQuery = itemQuery.eq("university_id", scope.universityId);
+  else if (row.university_id) itemQuery = itemQuery.eq("university_id", row.university_id);
   const [{ data: similarItems }, { data: similarOffers }] = await Promise.all([
-    needle ? itemQuery : Promise.resolve({ data: [] }),
-    needle && !scope.universityId
+    needle && row.info_scope === "campus" ? itemQuery : Promise.resolve({ data: [] }),
+    needle && row.info_scope === "nationwide"
       ? supabase.from("offers").select("id, title, status").eq("source_type", "admin_curated").ilike("title", `%${needle}%`).limit(5)
       : Promise.resolve({ data: [] }),
   ]);
+  const photoUrl = await loadPhoto("submission", row.id);
+  const editHref = row.published_offer_id
+    ? `/super-admin/curated-offers?edit=${row.published_offer_id}`
+    : row.published_item_id
+      ? `${scope.role === "super_admin" ? "/super-admin" : "/admin"}/campus-explore?edit=${row.published_item_id}`
+      : "";
   let proofUrl = "";
   if (row.proof_path) {
     const signed = await supabase.storage.from("submission-proofs").createSignedUrl(row.proof_path, 3600);
@@ -46,11 +60,20 @@ export default async function AdminSubmissionDetailPage({
 
   return (
     <div className="max-w-3xl">
-      <Link href="/admin/submissions" className="text-sm text-brand-teal">← 回到列表</Link>
+      <Link href={listHref} className="text-sm text-brand-teal">← 回到列表</Link>
       <h1 className="mt-3 font-serif text-3xl text-brand-deep">{row.name_zh}</h1>
       <p className="mt-2 text-sm text-brand-deep/60">
         {author?.display_name || "學生"} · {school?.name_zh || (row.info_scope === "nationwide" ? "全台" : "未填學校")} · {row.status}
       </p>
+      {scope.role === "super_admin" && row.info_scope === "campus" ? (
+        <p className="mt-4 text-sm text-brand-deep/70">這則校級投稿由該校管理員審核。</p>
+      ) : null}
+      <ContentPhoto src={photoUrl} alt={row.name_zh} className="mt-6 aspect-[16/9] w-full max-w-md" sizes="448px" />
+      {editHref && (row.published_offer_id ? scope.role === "super_admin" : true) ? (
+        <Link href={editHref} className="mt-4 inline-block text-sm text-brand-teal underline underline-offset-4">
+          編輯已公開的內容與照片
+        </Link>
+      ) : null}
       <dl className="mt-6 space-y-2 text-sm">
         <div><dt className="text-brand-deep/45">提供單位</dt><dd>{row.provider_name}</dd></div>
         <div><dt className="text-brand-deep/45">內容</dt><dd>{row.summary_zh}</dd></div>
@@ -82,11 +105,7 @@ export default async function AdminSubmissionDetailPage({
         ))}
         {!reviews?.length ? <li>尚無審核紀錄。</li> : null}
       </ul>
-      <ReviewForm
-        id={row.id}
-        items={(similarItems ?? []).map((item) => ({ id: item.id, label: item.name_zh }))}
-        offers={(similarOffers ?? []).map((item) => ({ id: item.id, label: item.title }))}
-      />
+      {canReview ? <ReviewForm id={row.id} /> : null}
     </div>
   );
 }

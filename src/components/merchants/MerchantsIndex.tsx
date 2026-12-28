@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -30,11 +31,15 @@ export function MerchantsIndex({ merchants }: { merchants: Merchant[] }) {
                 className="group border-b border-brand-deep/8 py-6"
               >
                 <div className="flex items-start gap-4">
-                  <div
-                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-sage/40 font-serif text-xl text-brand-deep"
-                  >
-                    {merchant.logoInitials}
-                  </div>
+                  {merchant.coverImage ? (
+                    <ContentPhoto src={merchant.coverImage} alt={m.name} className="h-14 w-14 rounded-full" sizes="56px" />
+                  ) : (
+                    <div
+                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-sage/40 font-serif text-xl text-brand-deep"
+                    >
+                      {merchant.logoInitials}
+                    </div>
+                  )}
                   <div>
                     <p className="text-sm text-brand-teal">
                       {localizePlace(merchant.city, locale)}

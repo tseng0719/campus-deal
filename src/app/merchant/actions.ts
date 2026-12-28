@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { commitPhoto, preparePhoto } from "@/lib/content-photos";
 import { workflowError } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,7 +17,7 @@ async function requireMerchant() {
   }
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id, name, status, slug")
+    .select("id, name, status, slug, city")
     .eq("owner_id", user.id)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -37,14 +38,18 @@ function revalidateOffers() {
 }
 
 export async function saveMerchantProfile(formData: FormData) {
-  const { error, supabase, merchant } = await requireMerchant();
-  if (error || !merchant) return { error: error ?? "找不到商家資料" };
+  const { error, supabase, user, merchant } = await requireMerchant();
+  if (error || !merchant || !user) return { error: error ?? "找不到商家資料" };
   const description = field(formData, "description");
+  const name = field(formData, "name") || merchant.name;
+  const photo = await preparePhoto(formData);
+  if (!photo.change) return { error: photo.error };
   const { data, error: updateError } = await supabase
     .from("merchants")
     .update({
-      name: field(formData, "name") || merchant.name,
+      name,
       address: field(formData, "address").slice(0, 200),
+      city: field(formData, "city").slice(0, 40) || merchant.city,
       description,
       short_description: description.slice(0, 80),
     })
@@ -52,11 +57,16 @@ export async function saveMerchantProfile(formData: FormData) {
     .select("id")
     .maybeSingle();
   if (updateError || !data) return { error: workflowError(updateError?.message ?? "無法儲存商家資料") };
+  await supabase.from("profiles").update({ display_name: name.slice(0, 80) }).eq("id", user.id);
+  const saved = await commitPhoto("merchant", merchant.id, photo.change, true);
+  revalidatePath("/");
+  revalidatePath("/merchant", "layout");
   revalidatePath("/merchant/profile");
   revalidatePath("/merchants");
   revalidatePath(`/merchants/${merchant.slug}`);
   revalidatePath("/offers/[slug]", "page");
-  return { ok: true };
+  if (saved.error) return { error: saved.error };
+  return { ok: true, photoUrl: saved.url };
 }
 
 export async function resubmitMerchantApplication(formData: FormData) {
@@ -108,6 +118,9 @@ export async function saveMerchantOffer(formData: FormData) {
     .filter(Boolean)
     .slice(0, 12);
 
+  const photo = await preparePhoto(formData);
+  if (!photo.change) return { error: photo.error };
+
   const rpc = await supabase.rpc("save_merchant_offer", {
     p_offer_id: offerId,
     p_payload: {
@@ -126,8 +139,12 @@ export async function saveMerchantOffer(formData: FormData) {
     p_submit: field(formData, "intent") !== "draft",
   });
   if (rpc.error) return { error: workflowError(rpc.error.message) };
+  const savedId = String(rpc.data ?? offerId ?? "");
+  const saved = savedId ? await commitPhoto("offer", savedId, photo.change) : { error: undefined };
   revalidateOffers();
-  return { ok: true };
+  revalidatePath("/offers/[slug]", "page");
+  if (saved.error) return { error: saved.error, offerId: savedId };
+  return { ok: true, offerId: savedId };
 }
 
 export async function archiveMerchantOffer(offerId: string) {

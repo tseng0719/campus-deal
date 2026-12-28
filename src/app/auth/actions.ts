@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { demoAccounts } from "@/lib/demo-accounts";
-import { workflowError } from "@/lib/roles";
+import { adminHref, normalizeRole, schoolAdminCanOpen, SUPER_ADMIN_HOME, UNIVERSITY_ADMIN_HOME, withinPath, workflowError } from "@/lib/roles";
 import { portalPathForRole, safeNextPath } from "@/lib/auth-profile";
+import { newPasswordProblem } from "@/lib/password-rules";
 import { createClient } from "@/lib/supabase/server";
 import { hasWorkflowSchema } from "@/lib/workflow-schema";
 
@@ -40,19 +41,26 @@ export async function signIn(
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role")
+    .select("role, university_id")
     .eq("id", user.id)
     .maybeSingle();
 
+  const role = normalizeRole(profile?.role, profile?.university_id);
+  const home = portalPathForRole(role);
+
   if (nextPath) {
-    const home = portalPathForRole(profile?.role);
-    if (nextPath.startsWith("/admin") && profile?.role !== "admin") redirect(home);
-    if (nextPath.startsWith("/merchant") && profile?.role !== "merchant") redirect(home);
-    if (nextPath.startsWith("/student") && profile?.role !== "student") redirect(home);
+    const path = nextPath.split("?")[0];
+    if (withinPath(path, UNIVERSITY_ADMIN_HOME)) {
+      if (role === "super_admin") redirect(adminHref(nextPath, true));
+      if (role !== "university_admin" || !schoolAdminCanOpen(path)) redirect(home);
+    }
+    if (withinPath(path, SUPER_ADMIN_HOME) && role !== "super_admin") redirect(home);
+    if (withinPath(path, "/merchant") && role !== "merchant") redirect(home);
+    if (withinPath(path, "/student") && role !== "student") redirect(home);
     redirect(nextPath);
   }
 
-  redirect(portalPathForRole(profile?.role));
+  redirect(home);
 }
 
 export async function signUpStudent(
@@ -68,6 +76,8 @@ export async function signUpStudent(
     return { error: "請完整填寫註冊資料" };
   }
   if (!universityId) return { error: "請選擇所屬學校" };
+  const passwordError = newPasswordProblem(formData);
+  if (passwordError) return { error: passwordError };
 
   const supabase = await createClient();
   const { data: school } = await supabase
@@ -90,14 +100,21 @@ export async function signUpStudent(
     },
   });
 
-  if (error) return { error: error.message };
+  if (error) {
+    if (/already registered|already exists/i.test(error.message)) return { error: "這個電子郵件已經註冊過" };
+    return { error: error.message };
+  }
+  // With email confirmation on, Supabase hides duplicates and returns a user without identities.
+  if (data.user?.identities?.length === 0) return { error: "這個電子郵件已經註冊過" };
 
   if (data.user && data.session) {
     await supabase.from("profiles").update({ university_id: school.id }).eq("id", data.user.id);
   }
 
   return {
-    success: "註冊成功！請至信箱完成驗證（若專案已啟用），或直接登入。",
+    success: data.session
+      ? "註冊成功！可以直接登入。"
+      : "註冊成功！請到信箱點擊驗證信，完成後即可登入。",
   };
 }
 
@@ -116,6 +133,8 @@ export async function signUpMerchant(
   if (!email || !password || !merchantName || !contactName || !contactPhone || !applicationNote) {
     return { error: "請完整填寫商家資料、聯絡人與合作說明" };
   }
+  const passwordError = newPasswordProblem(formData);
+  if (passwordError) return { error: passwordError };
   if (!(await hasWorkflowSchema())) {
     return { error: "商家申請功能尚未啟用，請稍後再試" };
   }
@@ -181,6 +200,45 @@ export async function applySchoolAdmin(
   revalidatePath("/register/school-admin");
   revalidatePath("/admin/school-admins");
   return { success: "申請已送出，將由平台最高管理員審核。" };
+}
+
+function appOrigin() {
+  const configured = (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "").trim().replace(/\/$/, "");
+  if (process.env.VERCEL_ENV === "production") return "https://campus-deal-one.vercel.app";
+  return configured || "http://localhost:3000";
+}
+
+export async function requestPasswordReset(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!email) return { error: "請輸入電子郵件" };
+  if (demoAccounts.some((account) => account.email === email)) {
+    return { error: "公開測試帳號的密碼固定，無法重設" };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${appOrigin()}/reset-password`,
+  });
+  if (error) {
+    return { error: /rate limit/i.test(error.message) ? "寄送次數太多，請稍後再試" : "重設信寄送失敗，請稍後再試" };
+  }
+  return { success: "如果這個電子郵件有註冊，重設密碼的連結已寄出，請到信箱查看。" };
+}
+
+export async function updatePassword(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const passwordError = newPasswordProblem(formData);
+  if (passwordError) return { error: passwordError };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "重設連結已失效，請重新申請" };
+  if (demoAccounts.some((account) => account.email === user.email)) {
+    return { error: "公開測試帳號的密碼固定，無法重設" };
+  }
+  const { error } = await supabase.auth.updateUser({ password: String(formData.get("password") ?? "") });
+  if (error) return { error: /different from the old/i.test(error.message) ? "新密碼不能和舊密碼相同" : error.message };
+  revalidatePath("/", "layout");
+  return { success: "密碼已更新。" };
 }
 
 export async function signOut() {

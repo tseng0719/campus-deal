@@ -555,16 +555,16 @@ export function localizeMerchant(merchant: Merchant, locale: Locale) {
 export function localizeOffer(offer: Offer, locale: Locale) {
   const en = offerEnBySlug[offer.slug];
   return {
-    title: pickLocalized(locale, offer.titleZh, en?.title ?? offer.titleEn),
-    summary: pickLocalized(locale, offer.summaryZh, en?.summary),
-    description: pickLocalized(locale, offer.descriptionZh, en?.description),
-    eligibility: pickLocalized(locale, offer.eligibilityZh, en?.eligibility),
-    howToUse: pickLocalized(locale, offer.howToUseZh, en?.howToUse),
+    title: pickLocalized(locale, offer.titleZh, offer.titleEn || en?.title),
+    summary: pickLocalized(locale, offer.summaryZh, offer.summaryEn || en?.summary),
+    description: pickLocalized(locale, offer.descriptionZh, offer.descriptionEn || en?.description),
+    eligibility: pickLocalized(locale, offer.eligibilityZh, offer.eligibilityEn || en?.eligibility),
+    howToUse: pickLocalized(locale, offer.howToUseZh, offer.howToUseEn || en?.howToUse),
     region: pickLocalized(locale, offer.regionNoteZh, en?.region),
     terms:
       locale === "en" && en?.terms?.length ? en.terms : offer.termsZh,
     brand: pickLocalized(locale, offer.brandNameZh ?? "", en?.brand) || offer.brandNameZh,
-    discountLabel: pickLocalized(locale, offer.discountLabel, en?.discountLabel),
+    discountLabel: pickLocalized(locale, offer.discountLabel, offer.discountLabelEn || en?.discountLabel),
     source: sourceLabel(offer.sourceType, locale, offer.dealType),
     redemption: redemptionLabel(offer.redemptionType, locale),
   };

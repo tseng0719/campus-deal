@@ -21,19 +21,19 @@ export default async function AdminSubmissionsPage({
         .eq("status", status);
       if (schoolId) {
         countQuery = countQuery.eq("university_id", schoolId).eq("info_scope", "campus");
+      } else if (filters.scope === "campus" || filters.scope === "nationwide") {
+        countQuery = countQuery.eq("info_scope", filters.scope);
       }
       const { count } = await countQuery;
       return [status, count ?? 0] as const;
     }),
   );
-  let campusReportQuery = supabase
-    .from("campus_resource_reports")
-    .select(schoolId ? "id, campus_explore_items!inner(university_id)" : "id", { count: "exact", head: true })
-    .in("status", ["pending", "open", "in_review"]);
-  if (schoolId) {
-    campusReportQuery = campusReportQuery.eq("campus_explore_items.university_id", schoolId);
-  }
-  const { count: openReports } = await campusReportQuery;
+  const { count: openReports } = schoolId
+    ? { count: 0 }
+    : await supabase
+        .from("campus_resource_reports")
+        .select("id", { count: "exact", head: true })
+        .in("status", ["pending", "open", "in_review"]);
   const { count: openOfferReports } = schoolId
     ? { count: 0 }
     : await supabase
@@ -57,7 +57,7 @@ export default async function AdminSubmissionsPage({
     query = query.or(`offer_category_id.eq.${filters.category},campus_category_id.eq.${filters.category}`);
   }
   if (filters.from) query = query.gte("created_at", filters.from);
-  const [{ data: rows }, { data: schools }, { data: offerCategories }, { data: campusCategories }] = await Promise.all([
+  const [{ data: rows, error }, { data: schools }, { data: offerCategories }, { data: campusCategories }] = await Promise.all([
     query,
     supabase
       .from("universities")
@@ -65,7 +65,9 @@ export default async function AdminSubmissionsPage({
       .eq("is_active", true)
       .in("region", [...DUAL_TAIPEI_REGIONS])
       .order("name_zh"),
-    supabase.from("categories").select("id, name_zh").order("sort_order"),
+    schoolId
+      ? Promise.resolve({ data: [] as { id: string; name_zh: string }[] })
+      : supabase.from("categories").select("id, name_zh").order("sort_order"),
     supabase.from("campus_explore_categories").select("id, name_zh").order("sort_order"),
   ]);
   return (
@@ -74,6 +76,7 @@ export default async function AdminSubmissionsPage({
       openReports={(openReports ?? 0) + (openOfferReports ?? 0)}
       filters={filters}
       schoolLocked={Boolean(schoolId)}
+      schemaNotice={Boolean(error)}
       schools={(schools ?? [])
         .filter((school) => !schoolId || school.id === schoolId)
         .map((school) => ({ id: school.id, name: school.name_zh }))}

@@ -16,6 +16,7 @@ type OffersExplorerProps = {
   offers: Offer[];
   universities: University[];
   regions: string[];
+  categoryPhotos?: Record<string, string>;
   params: {
     category?: string;
     q?: string;
@@ -52,6 +53,7 @@ export function OffersExplorer({
   universities,
   regions,
   params,
+  categoryPhotos = {},
 }: OffersExplorerProps) {
   const { locale, t } = useLocale();
   const featured =
@@ -164,7 +166,7 @@ export function OffersExplorer({
                 : "bg-brand-surface/70 text-brand-deep hover:bg-brand-sage/20"
             }`}
           >
-            <CategoryIcon name={category.slug} className="h-8 w-8" />
+            <CategoryIcon name={category.slug} photoUrl={categoryPhotos[category.slug]} className="h-8 w-8" />
             {localizeCategoryName(category, locale)}
           </Link>
         ))}

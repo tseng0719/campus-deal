@@ -1,5 +1,5 @@
 -- Role and review workflow checks.
--- Run in the Supabase SQL Editor after 20261228000000_roles_and_review_workflow.sql.
+-- Run in the Supabase SQL Editor after 20261228010000_super_admin_role.sql.
 -- Everything happens inside one block that always raises at the end, so no test
 -- data is kept. Success looks like: ERROR: TEST_OK ...
 
@@ -38,9 +38,9 @@ begin
     insert into public.profiles (id, display_name) values (uid, 'roles-test') on conflict (id) do nothing;
   end loop;
 
-  update public.profiles set role = 'admin', university_id = null where id = sup;
-  update public.profiles set role = 'admin', university_id = fju where id = sa_fju;
-  update public.profiles set role = 'admin', university_id = ntu where id = sa_ntu;
+  update public.profiles set role = 'super_admin', university_id = null where id = sup;
+  update public.profiles set role = 'university_admin', university_id = fju where id = sa_fju;
+  update public.profiles set role = 'university_admin', university_id = ntu where id = sa_ntu;
   update public.profiles set role = 'student', student_status = 'unverified', university_id = fju where id in (st_fju, st_new);
   update public.profiles set role = 'student', student_status = 'unverified', university_id = ntu where id = st_ntu;
   update public.profiles set role = 'merchant', university_id = null where id in (m1, m2);

@@ -1,5 +1,7 @@
 /** Category stickers & cover fallbacks for FJU campus deals magazine UI */
 
+import { isUploadedPhoto } from "@/lib/content-photo-url";
+
 export const categoryStickers: Record<string, string> = {
   food: "/campus/fju/stickers/melonpan.png",
   learning: "/campus/fju/stickers/books.png",
@@ -310,6 +312,7 @@ export function resolveDealCover(opts: {
 }) {
   const purpose = dealPurpose(opts.slug, opts.nameZh, opts.summaryZh);
   const cover = opts.coverImageUrl?.trim();
+  if (cover && isUploadedPhoto(cover)) return cover;
   if (
     cover &&
     isUsableCover(cover) &&

@@ -1,4 +1,6 @@
+import { AnnouncementBanner } from "@/components/student/AnnouncementBanner";
 import { StudentHome, type StudentHomeData } from "@/components/student/StudentHome";
+import { loadPhoto } from "@/lib/content-photos";
 import { cleanNotificationBody, daysLeft, formatStudentDate, formatStudentTime, hasPassed } from "@/lib/student-format";
 import { loadStudentIdentity } from "@/lib/student-identity";
 import { createClient } from "@/lib/supabase/server";
@@ -54,12 +56,23 @@ export default async function StudentPage() {
     supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
     supabase
       .from("announcements")
-      .select("title, body")
+      .select("id, title, body, title_en, body_en")
       .eq("is_published", true)
       .order("published_at", { ascending: false, nullsFirst: false })
       .limit(1)
       .maybeSingle(),
   ]);
+  const announcementRow = announcement.error
+    ? (
+        await supabase
+          .from("announcements")
+          .select("id, title, body")
+          .eq("is_published", true)
+          .order("published_at", { ascending: false, nullsFirst: false })
+          .limit(1)
+          .maybeSingle()
+      ).data
+    : announcement.data;
 
   const { data: school } = identity?.universityId
     ? await supabase
@@ -72,14 +85,18 @@ export default async function StudentPage() {
   const couponRows = coupons.data ?? [];
   const ready = couponRows.filter((row) => row.status === "claimed" && !hasPassed(row.expires_at));
   const submissionRows = submissions.data ?? [];
+  const announcementPhoto = await loadPhoto("announcement", announcementRow?.id);
 
   return (
     <>
-    {announcement.data ? (
-      <div className="status-banner mb-6 text-sm">
-        <p className="font-medium">{announcement.data.title}</p>
-        <p className="mt-1 whitespace-pre-line">{announcement.data.body}</p>
-      </div>
+    {announcementRow ? (
+      <AnnouncementBanner
+        title={announcementRow.title}
+        body={announcementRow.body}
+        titleEn={"title_en" in announcementRow ? String(announcementRow.title_en ?? "") : ""}
+        bodyEn={"body_en" in announcementRow ? String(announcementRow.body_en ?? "") : ""}
+        photoUrl={announcementPhoto}
+      />
     ) : null}
     <StudentHome
       data={{

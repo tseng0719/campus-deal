@@ -43,6 +43,7 @@ export async function GET(request: Request) {
       .lte("created_at", range.toIso)
       .order("created_at", { ascending: false });
     if (schoolId) query = query.eq("university_id", schoolId).eq("info_scope", "campus");
+    else query = query.eq("info_scope", "nationwide");
     const { data } = await query;
     csv = toCsv([
       ["id", "name", "status", "scope", "provider", "created_at"],

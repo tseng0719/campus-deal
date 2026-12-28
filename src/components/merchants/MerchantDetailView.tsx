@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { MerchantLocation } from "@/components/merchants/MerchantLocation";
 import { OfferCard } from "@/components/offers/OfferCard";
+import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import { getCategory } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeCategoryName, localizeMerchant, localizePlace } from "@/lib/i18n/localize";
@@ -30,12 +31,16 @@ export function MerchantDetailView({
       </div>
 
       <div className="grid gap-8 border-b border-brand-deep/10 pb-10 md:grid-cols-[auto_1fr] md:items-end">
-        <div
-          className="flex h-24 w-24 items-center justify-center font-serif text-3xl text-brand-cream"
-          style={{ backgroundColor: merchant.accent }}
-        >
-          {merchant.logoInitials}
-        </div>
+        {merchant.coverImage ? (
+          <ContentPhoto src={merchant.coverImage} alt={m.name} className="aspect-[4/3] w-full md:w-72" sizes="288px" />
+        ) : (
+          <div
+            className="flex h-24 w-24 items-center justify-center font-serif text-3xl text-brand-cream"
+            style={{ backgroundColor: merchant.accent }}
+          >
+            {merchant.logoInitials}
+          </div>
+        )}
         <div>
           <p className="text-sm tracking-[0.16em] text-brand-teal">
             {category ? localizeCategoryName(category, locale) : ""} ·{" "}

@@ -1,6 +1,8 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { loadPhotos } from "@/lib/content-photos";
 import { dealTypeOf, type DealType } from "@/lib/offers/deal-type";
+import { adminHref } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
 export type WorkflowSchool = { id: string; name: string; status: string };
@@ -24,6 +26,7 @@ export type WorkflowOffer = {
   claimCount: number;
   merchantName: string;
   submittedAt: string;
+  photoUrl: string;
   schools: WorkflowSchool[];
   reviews: WorkflowReview[];
 };
@@ -75,13 +78,14 @@ export async function loadWorkflowOffers(filter: {
   if (!rows.length) return [];
   const ids = rows.map((row) => row.id);
 
-  const [{ data: links }, { data: reviews }] = await Promise.all([
+  const [{ data: links }, { data: reviews }, photo] = await Promise.all([
     supabase.from("offer_universities").select("*, universities(name_zh)").in("offer_id", ids),
     supabase
       .from("offer_reviews")
       .select("offer_id, university_id, decision, note, created_at")
       .in("offer_id", ids)
       .order("created_at", { ascending: false }),
+    loadPhotos(),
   ]);
 
   return rows.map((row) => ({
@@ -102,6 +106,7 @@ export async function loadWorkflowOffers(filter: {
     claimCount: row.claim_count ?? 0,
     merchantName: one(row.merchants)?.name || row.provider_name || "合作商家",
     submittedAt: row.submitted_at ?? "",
+    photoUrl: photo("offer", row.id),
     schools: (links ?? [])
       .filter((link) => link.offer_id === row.id)
       .map((link) => ({
@@ -152,54 +157,58 @@ export async function loadReviewQueue(schoolId: string | null) {
     verifications = verifications.eq("university_id", schoolId);
     partnerships = partnerships.eq("university_id", schoolId);
   }
-  let submissions = supabase.from("campus_resource_submissions").select("id", head).eq("status", "pending");
-  let campusReports = supabase
-    .from("campus_resource_reports")
-    .select(schoolId ? "id, campus_explore_items!inner(university_id)" : "id", head)
-    .in("status", ["pending", "open", "in_review"]);
+  const queue: { href: string; label: string; query: PromiseLike<{ count: number | null }> }[] = [];
   if (schoolId) {
-    submissions = submissions.eq("university_id", schoolId).eq("info_scope", "campus");
-    campusReports = campusReports.eq("campus_explore_items.university_id", schoolId);
-  }
-  const queue: { href: string; label: string; query: PromiseLike<{ count: number | null }> }[] = [
-    { href: "/admin/verifications", label: "學生驗證", query: verifications },
-  ];
-  if (!schoolId) {
     queue.push(
+      { href: "/admin/verifications", label: "學生驗證", query: verifications },
+      { href: "/admin/partnerships", label: "校級特約優惠", query: partnerships },
+      {
+        href: "/admin/submissions",
+        label: "學生投稿",
+        query: supabase
+          .from("campus_resource_submissions")
+          .select("id", head)
+          .eq("status", "pending")
+          .eq("university_id", schoolId)
+          .eq("info_scope", "campus"),
+      },
+    );
+  } else {
+    queue.push(
+      { href: "/admin/merchants", label: "商家帳號", query: supabase.from("merchants").select("id", head).eq("status", "pending") },
       {
         href: "/admin/school-admins",
         label: "學校管理員",
         query: supabase.from("school_admin_applications").select("id", head).eq("status", "pending"),
       },
-      { href: "/admin/merchants", label: "商家資格", query: supabase.from("merchants").select("id", head).eq("status", "pending") },
       {
         href: "/admin/offers",
         label: "一般商家優惠",
         query: supabase.from("offers").select("id", head).eq("deal_type", "merchant_deal").eq("status", "pending_review"),
       },
+      { href: "/admin/verifications", label: "學生驗證", query: verifications },
+      {
+        href: "/admin/submissions",
+        label: "學生投稿",
+        query: supabase.from("campus_resource_submissions").select("id", head).eq("status", "pending").eq("info_scope", "nationwide"),
+      },
+      {
+        href: "/admin/reports",
+        label: "問題回報",
+        query: (async () => {
+          const [campus, offers] = await Promise.all([
+            supabase.from("campus_resource_reports").select("id", head).in("status", ["pending", "open", "in_review"]),
+            supabase.from("reports").select("id", head).in("status", ["open", "reviewing"]),
+          ]);
+          return { count: (campus.count ?? 0) + (offers.count ?? 0) };
+        })(),
+      },
     );
   }
-  queue.push({ href: "/admin/partnerships", label: "校級特約優惠", query: partnerships });
-  queue.push(
-    { href: "/admin/submissions", label: "學生投稿", query: submissions },
-    {
-      href: "/admin/reports",
-      label: "問題回報",
-      query: (async () => {
-        const [campus, offers] = await Promise.all([
-          campusReports,
-          schoolId
-            ? Promise.resolve({ count: 0 })
-            : supabase.from("reports").select("id", head).in("status", ["open", "reviewing"]),
-        ]);
-        return { count: (campus.count ?? 0) + (offers.count ?? 0) };
-      })(),
-    },
-  );
   return Promise.all(
     queue.map(async (item) => {
       const { count } = await item.query;
-      return { href: item.href, label: item.label, count: count ?? 0 };
+      return { href: adminHref(item.href, !schoolId), label: item.label, count: count ?? 0 };
     }),
   );
 }

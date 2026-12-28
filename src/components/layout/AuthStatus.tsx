@@ -13,6 +13,7 @@ import {
 import type { AuthProfile } from "@/lib/auth-profile";
 import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { isAdminRole, normalizeRole, portalHome } from "@/lib/roles";
 
 export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | null }) {
   const { locale, t } = useLocale();
@@ -20,10 +21,10 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
   const requestId = useRef(0);
   const hasInbox = profile?.role === "student" || profile?.role === "merchant";
   const unread = useUnreadNotifications(profile?.unread ?? 0, hasInbox);
-  const isAdmin = profile?.role === "admin";
+  const isAdmin = isAdminRole(profile?.role);
   const adminQueue = useAdminQueue(null, isAdmin);
   const pending = queueTotal(adminQueue);
-  const pendingHref = adminQueue.find((item) => item.count > 0)?.href ?? "/admin";
+  const pendingHref = adminQueue.find((item) => item.count > 0)?.href ?? portalHome(profile?.role);
 
   useEffect(() => {
     setProfile(initialProfile);
@@ -62,7 +63,7 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
       if (current !== requestId.current) return;
 
       setProfile((previous) => ({
-        role: data?.role ?? "student",
+        role: normalizeRole(data?.role ?? "student", data?.university_id) ?? "student",
         displayName: data?.display_name || user.email || (locale === "en" ? "Member" : "會員"),
         schoolName: school?.name_zh ?? "",
         schoolNameEn: school?.name_en ?? "",
@@ -100,9 +101,11 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
   }
 
   const portal =
-    profile.role === "admin"
+    profile.role === "super_admin"
+      ? { href: portalHome(profile.role), label: locale === "en" ? "Super admin" : "最高管理員" }
+      : isAdmin
       ? {
-          href: "/admin",
+          href: portalHome(profile.role),
           label: profile.schoolName
             ? locale === "en"
               ? `${profile.schoolNameEn || profile.schoolName} admin`
@@ -116,7 +119,7 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
   return (
     <div className="flex min-w-0 items-center gap-2 sm:gap-3">
       <Link href={portal.href} className="min-w-0 max-w-[7.5rem] truncate text-sm font-medium text-brand-deep hover:text-brand-teal sm:max-w-none sm:text-base">
-        {profile.displayName} · {portal.label}
+        {profile.displayName === portal.label ? portal.label : `${profile.displayName} · ${portal.label}`}
       </Link>
       {hasInbox ? (
         <Link

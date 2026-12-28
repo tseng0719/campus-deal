@@ -38,10 +38,10 @@ export default async function MerchantDashboardPage() {
         </p>
       ) : null}
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <StatBlock label="已上架優惠" value={String(live)} hint="通過審核並公開的優惠" />
-        <StatBlock label="審核中" value={String(reviewing)} hint="等待管理員審核的優惠" />
-        <StatBlock label="領取數" value={String(claimed)} hint="學生成功領取的優惠券" />
-        <StatBlock label="核銷率" value={`${rate}%`} hint={`已核銷 ${used} 張`} />
+        <StatBlock label="已上架優惠" value={String(live)} hint="公式：狀態為已上架的優惠筆數" />
+        <StatBlock label="審核中" value={String(reviewing)} hint="公式：狀態為審核中的優惠筆數" />
+        <StatBlock label="領取數" value={String(claimed)} hint="公式：本店優惠已發出的優惠券張數" />
+        <StatBlock label="核銷率" value={`${rate}%`} hint={`公式：已核銷張數 ÷ 領取張數 × 100。目前已核銷 ${used} 張`} />
       </div>
     </div>
   );

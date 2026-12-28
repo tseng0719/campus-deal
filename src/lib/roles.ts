@@ -1,21 +1,56 @@
+export type AccountRole = "student" | "merchant" | "university_admin" | "super_admin";
+
+export const SUPER_ADMIN_HOME = "/super-admin";
+export const UNIVERSITY_ADMIN_HOME = "/admin";
+
 export const SCHOOL_ADMIN_PATHS = [
   "/admin/verifications",
   "/admin/partnerships",
-  "/admin/campus-explore",
   "/admin/submissions",
   "/admin/library-submissions",
-  "/admin/reports",
+  "/admin/campus-explore",
   "/admin/audit-logs",
   "/admin/export",
+  "/admin/guide",
 ];
+
+export function withinPath(pathname: string, base: string) {
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
 
 export function schoolAdminCanOpen(pathname: string) {
   if (pathname === "/admin" || pathname === "/admin/") return true;
-  return SCHOOL_ADMIN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  return SCHOOL_ADMIN_PATHS.some((path) => withinPath(pathname, path));
+}
+
+/** Maps the pre-split `admin` value until the super admin migration is applied. */
+export function normalizeRole(role: string | null | undefined, universityId?: string | null): AccountRole | null {
+  if (role === "admin") return universityId ? "university_admin" : "super_admin";
+  if (role === "university_admin") return universityId ? "university_admin" : null;
+  if (role === "student" || role === "merchant" || role === "super_admin") return role;
+  return null;
+}
+
+export function isAdminRole(role: string | null | undefined) {
+  return role === "super_admin" || role === "university_admin" || role === "admin";
+}
+
+export function portalHome(role: string | null | undefined) {
+  if (role === "super_admin") return SUPER_ADMIN_HOME;
+  if (role === "university_admin" || role === "admin") return UNIVERSITY_ADMIN_HOME;
+  if (role === "merchant") return "/merchant";
+  return "/student";
+}
+
+export function adminHref(href: string, superAdmin: boolean) {
+  if (!superAdmin || !withinPath(href.split("?")[0], UNIVERSITY_ADMIN_HOME)) return href;
+  return SUPER_ADMIN_HOME + href.slice(UNIVERSITY_ADMIN_HOME.length);
 }
 
 export function roleLabel(role: string | null | undefined, universityId?: string | null) {
-  if (role === "admin") return universityId ? "學校管理員" : "最高管理員";
+  const value = normalizeRole(role, universityId);
+  if (value === "super_admin") return "最高管理員";
+  if (value === "university_admin") return "學校管理員";
   if (role === "merchant") return "商家";
   if (role === "student") return "學生";
   return "訪客";
@@ -30,6 +65,9 @@ const workflowErrors: [string, string][] = [
   ["admin only", "需要管理員權限"],
   ["merchant only", "需要商家權限"],
   ["only review their own school", "學校管理員只能審核本校的資料"],
+  ["campus submissions are reviewed by the school admin", "校級投稿由學校管理員審核"],
+  ["nationwide submissions are reviewed by the super admin", "全台投稿由最高管理員審核"],
+  ["school admins cannot publish site-wide offers", "學校管理員不能發布全台優惠"],
   ["only manage their own school", "學校管理員只能管理本校的資料"],
   ["a note is required", "退回時請填寫原因"],
   ["verification is not pending", "這筆驗證申請已審核過"],
@@ -52,6 +90,14 @@ const workflowErrors: [string, string][] = [
   ["cannot change your own role", "不能變更自己的角色"],
   ["cannot change school", "驗證中或已驗證的學生不能自行更換學校"],
   ["could not find the function", "資料庫尚未套用新版權限設定"],
+  ["only the partner school admin can confirm", "正式校園合作需由對應學校的管理員確認"],
+  ["cannot change a super admin", "不能變更最高管理員帳號"],
+  ["cannot edit another submission", "這則投稿目前不能由你修改"],
+  ["campus submissions must use your own school", "校園資源只能投稿到你就讀的學校"],
+  ["set your school before a campus submission", "請先在會員資料設定就讀學校，才能投稿校園資源"],
+  ["merchant account needs a merchant profile", "這個帳號沒有商家資料，不能設為商家"],
+  ["invalid role", "無效的角色"],
+  ["user not found", "找不到這個使用者"],
 ];
 
 export function workflowError(message: string) {
