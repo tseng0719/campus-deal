@@ -1,4 +1,5 @@
 import { NotificationList } from "@/components/student/NotificationList";
+import { cleanNotificationBody, formatStudentTime } from "@/lib/student-format";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function NotificationsPage() {
@@ -21,11 +22,11 @@ export default async function NotificationsPage() {
         id: row.id,
         titleZh: row.title_zh,
         titleEn: row.title_en,
-        bodyZh: row.body_zh,
-        bodyEn: row.body_en,
+        bodyZh: cleanNotificationBody(row.body_zh),
+        bodyEn: cleanNotificationBody(row.body_en),
         href: row.href,
         read: Boolean(row.read_at),
-        createdAt: row.created_at?.slice(0, 16)?.replace("T", " ") ?? "",
+        createdAt: formatStudentTime(row.created_at),
       }))}
     />
   );

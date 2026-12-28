@@ -300,11 +300,11 @@ h3 {
   padding: 0;
   min-width: 44px;
   min-height: 44px;
-  color: #e4543e;
+  color: #c97868;
 }
 
 .campus-pin:focus-visible {
-  outline: 2px solid #e4543e;
+  outline: 2px solid #c97868;
   outline-offset: 3px;
   border-radius: 12px;
 }
@@ -335,7 +335,8 @@ h3 {
 
 .campus-school-panel {
   border-radius: 26px 34px 30px 20px;
-  background: color-mix(in srgb, var(--brand-cream) 92%, white);
+  background: #fffaf3;
+  border: 1px solid color-mix(in srgb, #d8cbb8 80%, white);
   animation: campus-panel-enter 250ms ease-out both;
 }
 

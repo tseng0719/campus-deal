@@ -6,6 +6,7 @@ export type AuthProfile = {
   displayName: string;
   schoolName: string;
   schoolNameEn: string;
+  unread?: number;
 };
 
 export async function loadAuthProfile(): Promise<AuthProfile | null> {
@@ -21,19 +22,30 @@ export async function loadAuthProfile(): Promise<AuthProfile | null> {
     .eq("id", user.id)
     .maybeSingle();
 
-  const { data: school } = data?.university_id
-    ? await supabase
-        .from("universities")
-        .select("name_zh, name_en")
-        .eq("id", data.university_id)
-        .maybeSingle()
-    : { data: null };
+  const role = data?.role ?? "student";
+  const [{ data: school }, { count }] = await Promise.all([
+    data?.university_id
+      ? supabase
+          .from("universities")
+          .select("name_zh, name_en")
+          .eq("id", data.university_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    role === "student"
+      ? supabase
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id)
+          .is("read_at", null)
+      : Promise.resolve({ count: 0 }),
+  ]);
 
   return {
-    role: data?.role ?? "student",
+    role,
     displayName: data?.display_name || user.email || "會員",
     schoolName: school?.name_zh ?? "",
     schoolNameEn: school?.name_en ?? "",
+    unread: count ?? 0,
   };
 }
 

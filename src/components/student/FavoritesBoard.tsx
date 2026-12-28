@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toggleCampusFavorite } from "@/app/campus-life/actions";
 import { toggleOfferFavorite } from "@/app/student/member-actions";
+import { EmptyState, FilterChips, StudentHeading } from "@/components/student/StudentUi";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 export type FavoriteCard = {
@@ -17,37 +18,48 @@ export type FavoriteCard = {
   school: string;
   schoolEn: string;
   expired: boolean;
+  expiringSoon?: boolean;
+  discount?: string;
 };
 
 export function FavoritesBoard({ items }: { items: FavoriteCard[] }) {
   const { locale } = useLocale();
   const en = locale === "en";
   const [rows, setRows] = useState(items);
+  const [kind, setKind] = useState<"all" | "offer" | "campus">("all");
   const [category, setCategory] = useState("all");
-  const [school, setSchool] = useState("all");
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
+
+  const label = (item: FavoriteCard) => ({
+    name: en ? item.nameEn || item.name : item.name,
+    category: en ? item.categoryEn || item.category : item.category,
+    school: en ? item.schoolEn || item.school : item.school,
+  });
 
   const categories = useMemo(
     () => [...new Set(rows.map((item) => (en ? item.categoryEn || item.category : item.category)).filter(Boolean))],
     [rows, en],
   );
-  const schools = useMemo(
-    () => [...new Set(rows.map((item) => (en ? item.schoolEn || item.school : item.school)).filter(Boolean))],
-    [rows, en],
-  );
+  const activeCategory = categories.includes(category) ? category : "all";
+  const needle = query.trim().toLowerCase();
   const visible = rows.filter((item) => {
-    const categoryLabel = en ? item.categoryEn || item.category : item.category;
-    const schoolLabel = en ? item.schoolEn || item.school : item.school;
-    if (category !== "all" && categoryLabel !== category) return false;
-    if (school !== "all" && schoolLabel !== school) return false;
+    const text = label(item);
+    if (kind !== "all" && item.kind !== kind) return false;
+    if (activeCategory !== "all" && text.category !== activeCategory) return false;
+    if (needle && !`${text.name} ${text.category} ${text.school}`.toLowerCase().includes(needle)) return false;
     return true;
   });
 
   async function remove(item: FavoriteCard) {
+    const key = `${item.kind}-${item.id}`;
+    setBusy(key);
     const result =
       item.kind === "offer"
         ? await toggleOfferFavorite(item.id)
         : await toggleCampusFavorite(item.id);
+    setBusy("");
     if (result.error) {
       setMessage(result.error);
       return;
@@ -58,58 +70,88 @@ export function FavoritesBoard({ items }: { items: FavoriteCard[] }) {
 
   return (
     <div>
-      <h1 className="font-serif text-3xl text-brand-deep">{en ? "My favorites" : "我的收藏"}</h1>
-      <p className="mt-2 text-sm text-brand-deep/60">
-        {en
-          ? "Nationwide offers and campus resources you saved."
-          : "包含全台學生優惠，以及各校福利與學習資源。"}
-      </p>
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <select value={category} onChange={(event) => setCategory(event.target.value)} className="rounded-full bg-brand-surface px-4 py-2 text-sm outline-none">
-          <option value="all">{en ? "All categories" : "所有分類"}</option>
-          {categories.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-        <select value={school} onChange={(event) => setSchool(event.target.value)} className="rounded-full bg-brand-surface px-4 py-2 text-sm outline-none">
-          <option value="all">{en ? "All schools" : "所有學校"}</option>
-          {schools.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-      </div>
-      <ul className="mt-6 space-y-3">
-        {visible.map((item) => (
-          <li key={`${item.kind}-${item.id}`} className="flex flex-col gap-3 border-b border-brand-deep/8 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <Link href={item.href} className="font-serif text-lg text-brand-deep hover:text-brand-teal">
-                {en ? item.nameEn || item.name : item.name}
-              </Link>
-              <p className="mt-1 text-sm text-brand-muted">
-                <span className="page-chip bg-brand-mint text-brand-deep">
-                  {item.kind === "offer" ? (en ? "Offer" : "優惠") : (en ? "Campus" : "校園")}
-                </span>
-                <span className="ml-2">
-                  {en ? item.categoryEn || item.category : item.category}
-                  {item.school ? ` · ${en ? item.schoolEn || item.school : item.school}` : ""}
-                </span>
-              </p>
-              {item.expired ? (
-                <span className="mt-2 inline-block bg-brand-coral px-2 py-0.5 text-xs font-semibold text-white">
-                  {en ? "Expired" : "已過期"}
-                </span>
-              ) : null}
-            </div>
-            <button type="button" onClick={() => remove(item)} className="rounded-full bg-brand-peach/40 px-3 py-1.5 text-sm font-semibold text-brand-coral hover:bg-brand-peach/70">
-              {en ? "Remove" : "取消收藏"}
-            </button>
-          </li>
-        ))}
-        {!visible.length ? (
-          <li className="py-8 text-center text-sm text-brand-muted">{en ? "Nothing saved in this filter." : "這個篩選下沒有收藏。"}</li>
-        ) : null}
-      </ul>
-      {message ? <p className="mt-4 text-sm text-brand-deep/70">{message}</p> : null}
+      <StudentHeading title={en ? "My favorites" : "我的收藏"} />
+      {rows.length ? (
+        <>
+          <FilterChips
+            value={kind}
+            onChange={setKind}
+            options={[
+              { value: "all", label: en ? "All" : "全部", count: rows.length },
+              { value: "offer", label: en ? "Offers" : "優惠", count: rows.filter((row) => row.kind === "offer").length },
+              { value: "campus", label: en ? "Campus" : "校園", count: rows.filter((row) => row.kind === "campus").length },
+            ]}
+          />
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={en ? "Search saved items" : "搜尋收藏"}
+              aria-label={en ? "Search saved items" : "搜尋收藏"}
+              className="min-w-0 flex-1 rounded-full bg-brand-surface px-4 py-2 text-sm outline-none"
+            />
+            {categories.length > 1 ? (
+              <select
+                value={activeCategory}
+                onChange={(event) => setCategory(event.target.value)}
+                aria-label={en ? "Category" : "分類"}
+                className="rounded-full bg-brand-surface px-4 py-2 text-sm outline-none"
+              >
+                <option value="all">{en ? "All categories" : "所有分類"}</option>
+                {categories.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            ) : null}
+          </div>
+        </>
+      ) : null}
+      {message ? <p className="mt-4 text-sm text-brand-deep/70" role="status">{message}</p> : null}
+      {visible.length ? (
+        <ul className="mt-4">
+          {visible.map((item) => {
+            const text = label(item);
+            const key = `${item.kind}-${item.id}`;
+            return (
+              <li key={key} className="flex flex-col gap-3 border-b border-brand-deep/8 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <Link href={item.href} className="font-serif text-lg text-brand-deep hover:text-brand-teal">
+                    {text.name}
+                  </Link>
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-brand-muted">
+                    <span className="page-chip bg-brand-mint text-brand-deep">
+                      {item.kind === "offer" ? (en ? "Offer" : "優惠") : en ? "Campus" : "校園"}
+                    </span>
+                    <span>{[text.category, text.school, item.discount].filter(Boolean).join(" · ")}</span>
+                    {item.expired ? (
+                      <span className="page-chip bg-brand-deep/10 text-brand-deep">{en ? "Expired" : "已過期"}</span>
+                    ) : item.expiringSoon ? (
+                      <span className="page-chip bg-brand-coral text-white">{en ? "Ending soon" : "即將結束"}</span>
+                    ) : null}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy === key}
+                  onClick={() => remove(item)}
+                  className="shrink-0 self-start rounded-full bg-brand-peach/40 px-3 py-1.5 text-sm text-brand-coral hover:bg-brand-peach/70 disabled:opacity-50 sm:self-auto"
+                >
+                  {en ? "Remove" : "取消收藏"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : rows.length ? (
+        <EmptyState text={en ? "Nothing matches this filter." : "這個篩選下沒有收藏。"} />
+      ) : (
+        <EmptyState
+          text={en ? "Save offers or campus resources to find them here." : "收藏喜歡的優惠或校園資源，之後可以在這裡快速找到。"}
+          href="/offers"
+          action={en ? "Browse offers" : "去逛逛優惠"}
+        />
+      )}
     </div>
   );
 }

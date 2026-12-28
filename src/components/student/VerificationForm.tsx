@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { submitStudentVerification } from "@/app/student/verification-actions";
+import { notifyUnreadChanged } from "@/components/student/UnreadBadge";
 import { Button } from "@/components/ui/Button";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import type { StudentStatus } from "@/lib/student-status";
@@ -33,7 +34,9 @@ export function VerificationForm({
   return (
     <form
       className="mt-8 space-y-4"
-      action={(formData) => {
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
         setPending(true);
         setMessage("");
         void submitStudentVerification(formData).then((result) => {
@@ -43,6 +46,7 @@ export function VerificationForm({
             return;
           }
           setMessage(en ? "Submitted. Please wait for admin review." : "已送出，請等待管理員審核。");
+          notifyUnreadChanged();
           router.refresh();
         });
       }}

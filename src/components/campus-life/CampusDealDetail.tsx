@@ -4,12 +4,12 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { ImageWithFallback } from "@/components/ui/ImageWithFallback";
 import {
-  categorySticker,
   coverObjectPosition,
   isContainedCover,
   resolveDealCover,
   splitDiscountLabel,
 } from "@/lib/campus-deal-media";
+import { illustrationForCategorySlug } from "@/lib/illustrations";
 import {
   ExpiryReportForm,
   FavoriteButton,
@@ -95,6 +95,8 @@ export function CampusDealDetail({
     slug: item.slug,
     categorySlug: item.categorySlug,
     coverImageUrl: item.coverImageUrl,
+    nameZh: item.nameZh,
+    summaryZh: item.summaryZh,
   });
   const uniSlug = university.slug || "fju";
   const mapTarget = mapTargetFor(item);
@@ -121,7 +123,7 @@ export function CampusDealDetail({
           <div className="relative aspect-[5/4] overflow-hidden organic-arch bg-brand-surface md:aspect-auto md:min-h-[420px]">
             <ImageWithFallback
               src={cover}
-              fallbackSrc={categorySticker(item.categorySlug || "life")}
+              fallbackSrc={illustrationForCategorySlug(item.categorySlug || "life")}
               alt={title}
               fill
               preload
@@ -251,7 +253,7 @@ export function CampusDealDetail({
                 {L.address}
               </p>
             ) : null}
-            <div className="mt-4 overflow-hidden organic-arch">
+            <div className="mt-4 overflow-hidden">
               <CampusMap
                 target={mapTarget}
                 title={`${t.mapTitle}：${title}`}

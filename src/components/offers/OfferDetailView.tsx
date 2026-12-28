@@ -17,6 +17,7 @@ export function OfferDetailView({
   saved = false,
   signedIn = false,
   existingCode = "",
+  couponUsed = false,
   studentStatus = "unverified",
   canClaim = false,
   studentRole = "",
@@ -26,6 +27,7 @@ export function OfferDetailView({
   saved?: boolean;
   signedIn?: boolean;
   existingCode?: string;
+  couponUsed?: boolean;
   studentStatus?: "unverified" | "pending" | "verified" | "rejected";
   canClaim?: boolean;
   studentRole?: string;
@@ -153,6 +155,7 @@ export function OfferDetailView({
               offer={offer}
               signedIn={signedIn}
               existingCode={existingCode}
+              couponUsed={couponUsed}
               studentStatus={studentStatus}
               canClaim={canClaim}
               studentRole={studentRole}

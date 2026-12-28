@@ -1,43 +1,114 @@
-import { StudentHome } from "@/components/student/StudentHome";
+import { StudentHome, type StudentHomeData } from "@/components/student/StudentHome";
+import { cleanNotificationBody, daysLeft, formatStudentDate, formatStudentTime, hasPassed } from "@/lib/student-format";
 import { loadStudentIdentity } from "@/lib/student-identity";
 import { createClient } from "@/lib/supabase/server";
+
+const empty: StudentHomeData = {
+  name: "",
+  saved: 0,
+  pending: 0,
+  unread: 0,
+  coupons: 0,
+  used: 0,
+  status: "unverified",
+  awaitingSync: false,
+  school: null,
+  notices: [],
+  expiring: [],
+  attention: [],
+};
 
 export default async function StudentPage() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return <StudentHome saved={0} pending={0} unread={0} coupons={0} status="unverified" awaitingSync={false} />;
+  if (!user) return <StudentHome data={empty} />;
 
-  const [campusFav, offerFav, pending, unread, coupons, identity] = await Promise.all([
+  const [campusFav, offerFav, submissions, unread, notices, coupons, identity, profile] = await Promise.all([
     supabase.from("campus_resource_favorites").select("item_id", { count: "exact", head: true }).eq("user_id", user.id),
     supabase.from("favorites").select("offer_id", { count: "exact", head: true }).eq("user_id", user.id),
     supabase
       .from("campus_resource_submissions")
-      .select("id", { count: "exact", head: true })
+      .select("id, name_zh, status")
       .eq("submitter_id", user.id)
-      .eq("status", "pending"),
+      .in("status", ["pending", "revision_required", "draft"])
+      .order("created_at", { ascending: false }),
     supabase
       .from("notifications")
       .select("id", { count: "exact", head: true })
       .eq("user_id", user.id)
       .is("read_at", null),
     supabase
-      .from("coupons")
-      .select("id", { count: "exact", head: true })
+      .from("notifications")
+      .select("id, title_zh, title_en, body_zh, body_en, href, read_at, created_at")
       .eq("user_id", user.id)
-      .eq("status", "claimed"),
+      .order("created_at", { ascending: false })
+      .limit(3),
+    supabase
+      .from("coupons")
+      .select("id, status, expires_at, offers(title)")
+      .eq("user_id", user.id)
+      .in("status", ["claimed", "used"]),
     loadStudentIdentity(user.id),
+    supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
   ]);
+
+  const { data: school } = identity?.universityId
+    ? await supabase
+        .from("universities")
+        .select("id, slug, name_zh, name_en, explore_open")
+        .eq("id", identity.universityId)
+        .maybeSingle()
+    : { data: null };
+
+  const couponRows = coupons.data ?? [];
+  const ready = couponRows.filter((row) => row.status === "claimed" && !hasPassed(row.expires_at));
+  const submissionRows = submissions.data ?? [];
 
   return (
     <StudentHome
-      saved={(campusFav.count ?? 0) + (offerFav.count ?? 0)}
-      pending={pending.count ?? 0}
-      unread={unread.count ?? 0}
-      coupons={coupons.count ?? 0}
-      status={identity?.status ?? "unverified"}
-      awaitingSync={Boolean(identity?.awaitingSync)}
+      data={{
+        name: profile.data?.display_name ?? "",
+        saved: (campusFav.count ?? 0) + (offerFav.count ?? 0),
+        pending: submissionRows.filter((row) => row.status === "pending").length,
+        unread: unread.count ?? 0,
+        coupons: ready.length,
+        used: couponRows.filter((row) => row.status === "used").length,
+        status: identity?.status ?? "unverified",
+        awaitingSync: Boolean(identity?.awaitingSync),
+        school: school
+          ? {
+              nameZh: school.name_zh,
+              nameEn: school.name_en ?? "",
+              href: school.explore_open && school.slug ? `/campus-life/${school.slug}` : `/offers?university=${school.id}`,
+            }
+          : null,
+        notices: (notices.data ?? []).map((row) => ({
+          id: row.id,
+          titleZh: row.title_zh,
+          titleEn: row.title_en ?? "",
+          bodyZh: cleanNotificationBody(row.body_zh),
+          bodyEn: cleanNotificationBody(row.body_en),
+          read: Boolean(row.read_at),
+          createdAt: formatStudentTime(row.created_at),
+        })),
+        expiring: ready
+          .filter((row) => {
+            const left = daysLeft(row.expires_at);
+            return left !== null && left <= 7;
+          })
+          .sort((a, b) => String(a.expires_at).localeCompare(String(b.expires_at)))
+          .slice(0, 3)
+          .map((row) => {
+            const offer = Array.isArray(row.offers) ? row.offers[0] : row.offers;
+            return { id: row.id, title: offer?.title ?? "", until: formatStudentDate(row.expires_at) };
+          }),
+        attention: submissionRows
+          .filter((row) => row.status !== "pending")
+          .slice(0, 3)
+          .map((row) => ({ id: row.id, name: row.name_zh, status: row.status })),
+      }}
     />
   );
 }

@@ -1,4 +1,5 @@
 import { FavoritesBoard, type FavoriteCard } from "@/components/student/FavoritesBoard";
+import { daysLeft, hasPassed } from "@/lib/student-format";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function StudentFavoritesPage() {
@@ -18,7 +19,7 @@ export default async function StudentFavoritesPage() {
     supabase
       .from("favorites")
       .select(
-        "offer_id, offers(slug, title, status, ends_at, provider_name, categories(name_zh, name_en))",
+        "offer_id, offers(slug, title, status, ends_at, provider_name, discount_label, categories(name_zh, name_en))",
       )
       .eq("user_id", user.id),
   ]);
@@ -63,12 +64,14 @@ export default async function StudentFavoritesPage() {
           status?: string;
           ends_at?: string | null;
           provider_name?: string;
+          discount_label?: string;
           categories?: { name_zh?: string; name_en?: string } | { name_zh?: string; name_en?: string }[] | null;
         }
       | null;
     if (!raw?.slug) return [];
     const category = Array.isArray(raw.categories) ? raw.categories[0] : raw.categories;
-    const ended = raw.ends_at ? new Date(raw.ends_at).getTime() < Date.now() : false;
+    const ended = hasPassed(raw.ends_at);
+    const left = daysLeft(raw.ends_at);
     return [
       {
         kind: "offer" as const,
@@ -81,6 +84,8 @@ export default async function StudentFavoritesPage() {
         school: "",
         schoolEn: "",
         expired: raw.status === "expired" || raw.status === "archived" || ended,
+        expiringSoon: !ended && left !== null && left <= 7,
+        discount: raw.discount_label || "",
       },
     ];
   });

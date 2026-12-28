@@ -1,58 +1,157 @@
 "use client";
 
-import Link from "next/link";
-import { markNotificationRead } from "@/app/student/member-actions";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { markAllNotificationsRead, markNotificationRead } from "@/app/student/member-actions";
+import { EmptyState, FilterChips, secondaryButton, StudentHeading } from "@/components/student/StudentUi";
+import { notifyUnreadChanged } from "@/components/student/UnreadBadge";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
-export function NotificationList({
-  rows,
-}: {
-  rows: {
-    id: string;
-    titleZh: string;
-    titleEn: string;
-    bodyZh: string;
-    bodyEn: string;
-    href: string;
-    read: boolean;
-    createdAt: string;
-  }[];
-}) {
+type Row = {
+  id: string;
+  titleZh: string;
+  titleEn: string;
+  bodyZh: string;
+  bodyEn: string;
+  href: string;
+  read: boolean;
+  createdAt: string;
+};
+
+export function NotificationList({ rows }: { rows: Row[] }) {
   const { locale } = useLocale();
   const en = locale === "en";
+  const router = useRouter();
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [message, setMessage] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  const isRead = (row: Row) => row.read || readIds.has(row.id);
+  const unread = rows.filter((row) => !isRead(row)).length;
+  const visible = filter === "unread" ? rows.filter((row) => !isRead(row)) : rows;
+
+  function markOne(id: string, href?: string) {
+    setMessage("");
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("id", id);
+      const result = await markNotificationRead(formData);
+      if (result.error) {
+        setMessage(result.error);
+        return;
+      }
+      setReadIds((current) => new Set(current).add(id));
+      notifyUnreadChanged();
+      if (href) router.push(href);
+    });
+  }
+
+  function markAll() {
+    setMessage("");
+    startTransition(async () => {
+      const result = await markAllNotificationsRead();
+      if (result.error) {
+        setMessage(result.error);
+        return;
+      }
+      setReadIds(new Set(rows.map((row) => row.id)));
+      notifyUnreadChanged();
+    });
+  }
+
   return (
     <div>
-      <h1 className="font-serif text-3xl text-brand-deep">{en ? "Notifications" : "通知"}</h1>
-      <ul className="mt-8 space-y-3">
-        {rows.map((row) => (
-          <li key={row.id} className={`border-b border-brand-deep/8 py-4 text-sm ${row.read ? "" : "border-l-2 border-l-brand-coral pl-3"}`}>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="font-serif text-lg">{en ? row.titleEn || row.titleZh : row.titleZh}</p>
-              <span className={`page-chip ${row.read ? "bg-brand-mint text-brand-deep" : "bg-brand-coral text-white"}`}>
-                {row.read ? (en ? "Read" : "已讀") : en ? "Unread" : "未讀"}
-              </span>
-            </div>
-            <p className="mt-1 text-brand-muted">{en ? row.bodyEn || row.bodyZh : row.bodyZh}</p>
-            <p className="mt-1 text-brand-muted">{row.createdAt}</p>
-            <div className="mt-2 flex gap-4">
-              {row.href ? (
-                <Link href={row.href} className="font-semibold text-brand-teal">
-                  {en ? "Open" : "查看"}
-                </Link>
-              ) : null}
-              {!row.read ? (
-                <form action={async (formData) => { await markNotificationRead(formData); }}>
-                  <input type="hidden" name="id" value={row.id} />
-                  <button type="submit" className="font-semibold text-brand-deep underline">
-                    {en ? "Mark read" : "標為已讀"}
-                  </button>
-                </form>
-              ) : null}
-            </div>
-          </li>
-        ))}
-        {!rows.length ? <li className="py-8 text-center text-brand-muted">{en ? "No notifications." : "目前沒有通知。"}</li> : null}
-      </ul>
+      <StudentHeading
+        title={en ? "Notifications" : "通知"}
+        description={
+          unread
+            ? en
+              ? `${unread} unread`
+              : `有 ${unread} 則未讀通知`
+            : en
+              ? "You're all caught up."
+              : "目前沒有未讀通知。"
+        }
+        action={
+          unread ? (
+            <button type="button" onClick={markAll} disabled={pending} className={secondaryButton}>
+              {en ? "Mark all read" : "全部標為已讀"}
+            </button>
+          ) : null
+        }
+      />
+      {rows.length ? (
+        <FilterChips
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: en ? "All" : "全部", count: rows.length },
+            { value: "unread", label: en ? "Unread" : "未讀", count: unread },
+          ]}
+        />
+      ) : null}
+      {message ? <p className="mt-4 text-sm text-brand-coral">{message}</p> : null}
+      {visible.length ? (
+        <ul className="mt-5 space-y-2">
+          {visible.map((row) => {
+            const read = isRead(row);
+            const body = en ? row.bodyEn || row.bodyZh : row.bodyZh;
+            return (
+              <li
+                key={row.id}
+                className={`rounded-2xl px-4 py-4 text-sm ${read ? "border border-brand-deep/8" : "bg-brand-peach/25"}`}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  {!read ? <span className="h-2 w-2 rounded-full bg-brand-coral" aria-hidden /> : null}
+                  <p className={`font-serif text-lg ${read ? "text-brand-deep/70" : "text-brand-deep"}`}>
+                    {en ? row.titleEn || row.titleZh : row.titleZh}
+                  </p>
+                  {!read ? <span className="sr-only">{en ? "Unread" : "未讀"}</span> : null}
+                  <span className="ml-auto text-xs text-brand-muted">{row.createdAt}</span>
+                </div>
+                {body ? <p className="mt-1 text-brand-muted">{body}</p> : null}
+                {row.href || !read ? (
+                  <div className="mt-2 flex gap-4">
+                    {row.href ? (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => (read ? router.push(row.href) : markOne(row.id, row.href))}
+                        className="font-semibold text-brand-teal"
+                      >
+                        {en ? "Open" : "查看"}
+                      </button>
+                    ) : null}
+                    {!read ? (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => markOne(row.id)}
+                        className="text-brand-deep underline"
+                      >
+                        {en ? "Mark read" : "標為已讀"}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <EmptyState
+          text={
+            rows.length
+              ? en
+                ? "No unread notifications."
+                : "沒有未讀通知。"
+              : en
+                ? "No notifications yet."
+                : "目前沒有通知。"
+          }
+        />
+      )}
     </div>
   );
 }

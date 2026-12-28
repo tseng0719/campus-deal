@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeOffer } from "@/lib/i18n/localize";
-import { illustrationForOffer } from "@/lib/illustrations";
+import { illustrationForOffer, isGraphicCover } from "@/lib/illustrations";
 import type { Offer } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +36,7 @@ export function OfferVisual({
   const { locale } = useLocale();
   const localized = localizeOffer(offer, locale);
   const imageSrc = illustrationForOffer(offer);
-  const contained = imageSrc.includes("/decor/");
+  const contained = isGraphicCover(imageSrc);
   const crop = shape ?? shapes[Math.abs(offer.id.length + offer.slug.length) % shapes.length];
   const objectPosition = imageSrc.includes("pearl-milk-tea")
     ? "object-[center_82%]"

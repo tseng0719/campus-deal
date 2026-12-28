@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { StudentHeading } from "@/components/student/StudentUi";
 import { VerificationForm } from "@/components/student/VerificationForm";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { studentFacingHint, studentFacingLabel, type StudentStatus } from "@/lib/student-status";
@@ -35,12 +36,16 @@ export function VerificationPanel({
 
   return (
     <div className="max-w-lg">
-      <h1 className="font-serif text-3xl text-brand-deep">{en ? "Student verification" : "學生身分驗證"}</h1>
-      <p className="mt-3 text-sm leading-7 text-brand-deep/65">
-        {en
-          ? "Upload your student ID or enrollment proof. Partner coupons unlock after approval."
-          : "上傳學生證或在學證明。通過後才能領取合作商家優惠券。"}
-      </p>
+      <StudentHeading
+        title={en ? "Student verification" : "學生身分驗證"}
+        description={
+          canClaim
+            ? undefined
+            : en
+              ? "Upload your student ID or enrollment proof. Partner coupons unlock after approval."
+              : "上傳學生證或在學證明。通過後才能領取合作商家優惠券。"
+        }
+      />
       <div className={`${canClaim ? "status-banner-ok" : ""} status-banner mt-6 text-sm`}>
         <p>
           {en ? "Current status: " : "目前狀態："}
@@ -50,7 +55,7 @@ export function VerificationPanel({
         {submittedAt ? (
           <p className="mt-1 text-brand-deep/55">
             {en ? "Submitted " : "送出時間 "}
-            {submittedAt.slice(0, 16).replace("T", " ")}
+            {submittedAt}
           </p>
         ) : null}
         {reviewNote ? (

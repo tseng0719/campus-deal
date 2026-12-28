@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { EmptyState, StudentHeading } from "@/components/student/StudentUi";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 const statusLabels: Record<string, { zh: string; en: string }> = {
@@ -12,31 +14,70 @@ const statusLabels: Record<string, { zh: string; en: string }> = {
   dismissed: { zh: "回報不成立", en: "Dismissed" },
 };
 
+const reasonLabels: Record<string, { zh: string; en: string }> = {
+  expired: { zh: "優惠已過期", en: "Expired" },
+  incorrect: { zh: "資訊內容錯誤", en: "Incorrect information" },
+  link: { zh: "官方連結失效", en: "Official link is broken" },
+  conditions: { zh: "使用條件不符", en: "Conditions do not match" },
+  duplicate: { zh: "重複資訊", en: "Duplicate" },
+  other: { zh: "其他問題", en: "Something else" },
+};
+
 export function MyReports({
   rows,
 }: {
-  rows: { id: string; title: string; reason: string; status: string; note: string; createdAt: string }[];
+  rows: {
+    id: string;
+    title: string;
+    href: string;
+    reason: string;
+    detail: string;
+    status: string;
+    note: string;
+    createdAt: string;
+  }[];
 }) {
   const { locale } = useLocale();
   const en = locale === "en";
+  const pick = (map: Record<string, { zh: string; en: string }>, key: string) =>
+    (en ? map[key]?.en : map[key]?.zh) || key;
+
   return (
     <div>
-      <h1 className="font-serif text-3xl text-brand-deep">{en ? "My reports" : "我的回報"}</h1>
-      <ul className="mt-8 space-y-3">
-        {rows.map((row) => (
-          <li key={row.id} className="border-b border-brand-deep/8 py-4 text-sm">
-            <p className="font-serif text-lg">{row.title}</p>
-            <p className="mt-1 text-brand-muted">
-              {row.createdAt} · {row.reason}
-              <span className="page-chip ml-2 bg-brand-butter text-brand-deep">
-                {en ? statusLabels[row.status]?.en : statusLabels[row.status]?.zh || row.status}
-              </span>
-            </p>
-            {row.note ? <p className="mt-1 text-brand-ink">{row.note}</p> : null}
-          </li>
-        ))}
-        {!rows.length ? <li className="py-8 text-center text-sm text-brand-muted">{en ? "No reports yet." : "還沒有回報。"}</li> : null}
-      </ul>
+      <StudentHeading
+        title={en ? "My reports" : "我的回報"}
+        description={en ? "Report issues from any offer or campus page." : "可在優惠或校園資源頁面回報問題。"}
+      />
+      {rows.length ? (
+        <ul className="mt-4">
+          {rows.map((row) => (
+            <li key={row.id} className="border-b border-brand-deep/8 py-4 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                {row.href ? (
+                  <Link href={row.href} className="font-serif text-lg text-brand-deep hover:text-brand-teal">
+                    {row.title}
+                  </Link>
+                ) : (
+                  <p className="font-serif text-lg text-brand-deep">{row.title}</p>
+                )}
+                <span className="page-chip bg-brand-butter text-brand-deep">{pick(statusLabels, row.status)}</span>
+              </div>
+              <p className="mt-1 text-brand-muted">
+                {pick(reasonLabels, row.reason)} · {row.createdAt}
+              </p>
+              {row.detail ? <p className="mt-1 text-brand-ink">{row.detail}</p> : null}
+              {row.note ? (
+                <p className="mt-2 rounded-xl bg-brand-sage/15 px-3 py-2 text-brand-ink">
+                  {en ? "Reply: " : "處理回覆："}
+                  {row.note}
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState text={en ? "No reports yet." : "還沒有回報。"} />
+      )}
     </div>
   );
 }

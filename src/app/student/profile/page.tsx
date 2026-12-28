@@ -1,5 +1,6 @@
 import { ProfileEditor } from "@/components/student/ProfileEditor";
 import { DUAL_TAIPEI_REGIONS } from "@/lib/data/universities";
+import { demoAccounts } from "@/lib/demo-accounts";
 import { hasLineLogin } from "@/lib/line";
 import { loadStudentIdentity } from "@/lib/student-identity";
 import { createClient } from "@/lib/supabase/server";
@@ -63,6 +64,7 @@ export default async function StudentProfilePage({
       lineFlash={line}
       studentStatus={identity?.status ?? "unverified"}
       awaitingSync={Boolean(identity?.awaitingSync)}
+      demoAccount={demoAccounts.some((account) => account.email === user?.email)}
     />
   );
 }

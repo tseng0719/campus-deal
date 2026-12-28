@@ -15,6 +15,7 @@ export function OfferCta({
   offer,
   signedIn = false,
   existingCode = "",
+  couponUsed = false,
   studentStatus = "unverified",
   canClaim = false,
   studentRole = "",
@@ -23,6 +24,7 @@ export function OfferCta({
   offer: Offer;
   signedIn?: boolean;
   existingCode?: string;
+  couponUsed?: boolean;
   studentStatus?: StudentStatus;
   canClaim?: boolean;
   studentRole?: string;
@@ -42,8 +44,21 @@ export function OfferCta({
       <div className="space-y-3">
         {claimedCode ? (
           <div className="rounded-[1.5rem] bg-brand-mint/30 px-4 py-3">
-            <p className="text-sm text-brand-deep/60">{locale === "en" ? "Your code" : "你的核銷碼"}</p>
-            <p className="mt-1 font-mono text-lg tracking-widest">{claimedCode}</p>
+            <p className="text-sm text-brand-deep/60">
+              {couponUsed
+                ? locale === "en"
+                  ? "Coupon already used"
+                  : "這張優惠券已使用"
+                : locale === "en"
+                  ? "Your code"
+                  : "你的核銷碼"}
+            </p>
+            <p className={`mt-1 font-mono text-lg tracking-widest ${couponUsed ? "text-brand-muted line-through" : ""}`}>
+              {claimedCode}
+            </p>
+            <Link href={couponUsed ? "/student/coupons?view=used" : "/student/coupons"} className="mt-2 inline-block text-sm text-brand-teal">
+              {locale === "en" ? "View my coupons →" : "查看我的優惠券 →"}
+            </Link>
           </div>
         ) : !signedIn ? (
           <Button

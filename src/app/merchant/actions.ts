@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { writeAuditLog } from "@/lib/audit";
+import { notifyStudent } from "@/lib/student-status-write";
 import { createClient } from "@/lib/supabase/server";
 
 async function requireMerchant() {
@@ -122,6 +123,24 @@ export async function redeemCoupon(formData: FormData) {
     if (message.includes("coupon_expired")) return { error: "這張券已過期" };
     if (message.includes("not_merchant_owner")) return { error: "這張券不屬於你的店家" };
     return { error: rpcError.message };
+  }
+  const { data: redeemed } = await supabase
+    .from("coupons")
+    .select("user_id, offers(title)")
+    .eq("code", code.toUpperCase())
+    .maybeSingle();
+  if (redeemed?.user_id) {
+    const offer = Array.isArray(redeemed.offers) ? redeemed.offers[0] : redeemed.offers;
+    const title = offer?.title || "優惠券";
+    await notifyStudent({
+      userId: redeemed.user_id,
+      kind: "coupon_redeemed",
+      titleZh: "優惠券已使用",
+      titleEn: "Coupon redeemed",
+      bodyZh: `「${title}」已完成核銷。`,
+      bodyEn: `Your coupon for "${title}" was redeemed.`,
+      href: "/student/coupons?view=used",
+    });
   }
   revalidatePath("/merchant/redeem");
   revalidatePath("/merchant/redemptions");

@@ -1,5 +1,6 @@
 import { VerificationPanel } from "@/components/student/VerificationPanel";
 import { DUAL_TAIPEI_REGIONS } from "@/lib/data/universities";
+import { formatStudentTime } from "@/lib/student-format";
 import { loadStudentIdentity } from "@/lib/student-identity";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -35,7 +36,7 @@ export default async function StudentVerificationPage() {
       awaitingSync={Boolean(identity?.awaitingSync)}
       canClaim={Boolean(identity?.canClaim)}
       reviewNote={identity?.latest?.reviewNote ?? ""}
-      submittedAt={identity?.latest?.createdAt ?? ""}
+      submittedAt={formatStudentTime(identity?.latest?.createdAt)}
       proofUrl={proofUrl}
       universityId={identity?.latest?.universityId || identity?.universityId || ""}
       schools={(schools ?? []).map((school) => ({

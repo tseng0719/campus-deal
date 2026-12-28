@@ -63,7 +63,6 @@
 
 - 路徑：`public/offers/merchant/`
 - 用途：合作商家優惠封面。示範店家沒有實店照片，畫面依優惠內容使用真實餐飲／生活照片，不是該店官方照片。
-- 官方精選優惠仍使用分類插畫。
 - `pearl-milk-tea.jpg` ← [Classic bubble tea.jpg](https://commons.wikimedia.org/wiki/File:Classic_bubble_tea.jpg)，Oqmilteashop，CC BY-SA 3.0
 - `danbing-set.jpg` ← [20250220 185554 Danbing and Soy milk.jpg](https://commons.wikimedia.org/wiki/File:20250220_185554_Danbing_and_Soy_milk.jpg)，Saimmx，CC0；裁切畫面以蛋餅盤為主
 - `latte.jpg` ← [Caffe Latte at Pulse Cafe.jpg](https://commons.wikimedia.org/wiki/File:Caffe_Latte_at_Pulse_Cafe.jpg)，B adger1，CC0
@@ -72,6 +71,16 @@
 - `laptop.jpg` ← [Laptop on a desk.jpg](https://commons.wikimedia.org/wiki/File:Laptop_on_a_desk.jpg)，Radek Grzybowski / Unsplash，CC0
 - `youbike.jpg` ← [YouBike 2.0.jpg](https://commons.wikimedia.org/wiki/File:YouBike_2.0.jpg)，Andy Sou，CC BY-SA 4.0
 - `laundry.png` ← [Laundry room in apartment building.png](https://commons.wikimedia.org/wiki/File:Laundry_room_in_apartment_building.png)，Eden Aviv，CC0
+
+## 官方精選優惠實景照片（Wikimedia Commons）
+
+- 路徑：`public/offers/curated/`
+- 用途：首頁精選優惠與官方優惠封面。畫面依優惠內容使用真實照片，不是品牌官方宣傳圖。
+- `github-coding.jpg` ← [Laptop coding programs (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Laptop_coding_programs_(Unsplash).jpg)，Tirza van Dijk，CC0
+- `thsrc-train.jpg` ← [THSR 700T train at Taoyuan Station 20070728.jpg](https://commons.wikimedia.org/wiki/File:THSR_700T_train_at_Taoyuan_Station_20070728.jpg)，Jpatokal，CC BY-SA 4.0
+- `student-notes.jpg` ← [Taking notes at a coffee table (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Taking_notes_at_a_coffee_table_(Unsplash).jpg)，Tran Mau Tri Tam，CC0
+- `headphones.jpg` ← [Desk-music-headphones-earphones (24243083451).jpg](https://commons.wikimedia.org/wiki/File:Desk-music-headphones-earphones_(24243083451).jpg)，Pixel.la / Karolina Grabowska (STAFFAGE)，CC0
+- `design-workspace.jpg` ← [Creative flatlay on dark wood (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Creative_flatlay_on_dark_wood_(Unsplash).jpg)，Andyone，CC0
 
 ## 校園優惠地圖
 

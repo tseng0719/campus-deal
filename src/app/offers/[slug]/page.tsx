@@ -43,6 +43,7 @@ export default async function OfferDetailPage({ params }: OfferDetailProps) {
       saved={Boolean(saved)}
       signedIn={Boolean(user)}
       existingCode={coupon?.code ?? ""}
+      couponUsed={coupon?.status === "used"}
       studentStatus={identity?.status ?? "unverified"}
       canClaim={Boolean(identity?.canClaim)}
       studentRole={identity?.role ?? ""}

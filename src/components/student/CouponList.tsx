@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { EmptyState, FilterChips, primaryButton, StudentHeading } from "@/components/student/StudentUi";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { studentFacingHint, studentFacingLabel, type StudentStatus } from "@/lib/student-status";
 
@@ -11,27 +13,76 @@ const labels: Record<string, { zh: string; en: string }> = {
   cancelled: { zh: "已取消", en: "Cancelled" },
 };
 
+type View = "claimed" | "used" | "closed";
+
+type CouponRow = {
+  id: string;
+  title: string;
+  href: string;
+  discount: string;
+  code: string;
+  status: string;
+  until: string;
+  expiringSoon: boolean;
+  usedAt: string;
+  terms: string;
+};
+
+function viewOf(status: string): View {
+  if (status === "claimed") return "claimed";
+  if (status === "used") return "used";
+  return "closed";
+}
+
 export function CouponList({
   rows,
+  initialView = "claimed",
   status = "unverified",
   canClaim = false,
   awaitingSync = false,
 }: {
-  rows: { id: string; title: string; code: string; status: string; until: string; terms: string }[];
+  rows: CouponRow[];
+  initialView?: View;
   status?: StudentStatus;
   canClaim?: boolean;
   awaitingSync?: boolean;
 }) {
   const { locale } = useLocale();
   const en = locale === "en";
+  const [view, setView] = useState<View>(initialView);
+  const [copied, setCopied] = useState("");
+  const count = (target: View) => rows.filter((row) => viewOf(row.status) === target).length;
+  const visible = rows.filter((row) => viewOf(row.status) === view);
+
+  async function copy(row: CouponRow) {
+    try {
+      await navigator.clipboard.writeText(row.code);
+      setCopied(row.id);
+      window.setTimeout(() => setCopied((current) => (current === row.id ? "" : current)), 1800);
+    } catch {
+      setCopied("");
+    }
+  }
+
+  const emptyText: Record<View, string> = {
+    claimed: en ? "No coupons ready to use." : "目前沒有可使用的優惠券。",
+    used: en ? "You haven't used a coupon yet." : "還沒有使用過的優惠券。",
+    closed: en ? "No expired coupons." : "沒有已失效的優惠券。",
+  };
+
   return (
     <div>
-      <h1 className="font-serif text-3xl text-brand-deep">{en ? "My coupons" : "我的優惠券"}</h1>
-      <p className="mt-2 max-w-xl text-sm text-brand-deep/60">
-        {en
-          ? "Only partner-merchant coupons appear here. Public benefits and student submissions do not need a coupon."
-          : "這裡只顯示合作商家的優惠券。公開優惠、校園資源和學生投稿不需要領券。"}
-      </p>
+      <StudentHeading
+        title={en ? "My coupons" : "我的優惠券"}
+        description={en ? "Show the code at the partner shop to redeem." : "到合作店家出示核銷碼即可使用。"}
+        action={
+          canClaim ? (
+            <Link href="/offers?source=merchant" className={primaryButton}>
+              {en ? "Claim more" : "領取更多優惠"}
+            </Link>
+          ) : null
+        }
+      />
       {!canClaim ? (
         <div className="status-banner mt-6 text-sm">
           <p>
@@ -44,30 +95,73 @@ export function CouponList({
           </Link>
         </div>
       ) : null}
-      <ul className="mt-8">
-        {rows.map((row) => (
-          <li key={row.id} className="border-b border-brand-deep/8 py-4">
-            <p className="font-serif text-lg text-brand-deep">{row.title}</p>
-            <p className="mt-1 font-mono text-sm tracking-wide">
-              {en ? "Code" : "核銷碼"} {row.code}
-              {row.until ? ` · ${en ? "Until" : "至"} ${row.until}` : ""}
-            </p>
-            {row.terms ? <p className="mt-1 text-sm text-brand-muted">{row.terms}</p> : null}
-            <p className={`page-chip mt-2 ${
-              row.status === "claimed"
-                ? "bg-brand-mint/50 text-brand-deep"
-                : row.status === "used"
-                  ? "bg-brand-deep text-brand-cream"
-                  : "bg-brand-coral text-white"
-            }`}>{en ? labels[row.status]?.en : labels[row.status]?.zh || row.status}</p>
-          </li>
-        ))}
-        {!rows.length ? (
-          <li className="py-8 text-center text-sm text-brand-muted">
-            {en ? "You have not claimed a partner coupon." : "尚未領取合作商家優惠券。"}
-          </li>
-        ) : null}
-      </ul>
+      <FilterChips
+        value={view}
+        onChange={setView}
+        options={[
+          { value: "claimed", label: en ? "Ready" : "可使用", count: count("claimed") },
+          { value: "used", label: en ? "Used" : "已使用", count: count("used") },
+          { value: "closed", label: en ? "Expired" : "已失效", count: count("closed") },
+        ]}
+      />
+      {visible.length ? (
+        <ul className="mt-5 space-y-3">
+          {visible.map((row) => {
+            const ready = row.status === "claimed";
+            const title = row.title || (en ? "Partner coupon" : "合作優惠券");
+            return (
+              <li key={row.id} className="rounded-2xl bg-brand-surface/80 px-5 py-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  {row.href ? (
+                    <Link href={row.href} className="font-serif text-lg text-brand-deep hover:text-brand-teal">
+                      {title}
+                    </Link>
+                  ) : (
+                    <p className="font-serif text-lg text-brand-deep">{title}</p>
+                  )}
+                  {row.discount ? <span className="page-chip bg-brand-butter/70 text-brand-deep">{row.discount}</span> : null}
+                  {row.expiringSoon ? (
+                    <span className="page-chip bg-brand-coral text-white">{en ? "Expiring soon" : "即將到期"}</span>
+                  ) : null}
+                  {view === "closed" ? (
+                    <span className="page-chip bg-brand-deep/10 text-brand-deep">
+                      {(en ? labels[row.status]?.en : labels[row.status]?.zh) || row.status}
+                    </span>
+                  ) : null}
+                </div>
+                {ready ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <span className="rounded-xl border border-dashed border-brand-deep/30 bg-brand-cream px-3 py-1.5 font-mono text-lg tracking-widest text-brand-deep">
+                      {row.code}
+                    </span>
+                    <button type="button" onClick={() => copy(row)} className="text-sm text-brand-teal">
+                      {copied === row.id ? (en ? "Copied" : "已複製") : en ? "Copy code" : "複製核銷碼"}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mt-2 font-mono text-sm text-brand-muted">{row.code}</p>
+                )}
+                <p className="mt-2 text-sm text-brand-muted">
+                  {row.status === "used" && row.usedAt
+                    ? `${en ? "Used on" : "使用時間"} ${row.usedAt}`
+                    : row.until
+                      ? `${en ? "Valid until" : "有效期限至"} ${row.until}`
+                      : en
+                        ? "No expiry date"
+                        : "無使用期限"}
+                </p>
+                {ready && row.terms ? <p className="mt-1 text-xs text-brand-muted">{row.terms}</p> : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <EmptyState
+          text={emptyText[view]}
+          href={view === "claimed" && canClaim ? "/offers?source=merchant" : undefined}
+          action={en ? "Browse partner deals" : "瀏覽合作優惠"}
+        />
+      )}
     </div>
   );
 }

@@ -1,8 +1,14 @@
 "use client";
 
+import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/auth/actions";
+import {
+  resetUnreadNotifications,
+  UnreadBadge,
+  useUnreadNotifications,
+} from "@/components/student/UnreadBadge";
 import type { AuthProfile } from "@/lib/auth-profile";
 import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
@@ -11,6 +17,8 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
   const { locale, t } = useLocale();
   const [profile, setProfile] = useState<AuthProfile | null>(initialProfile);
   const requestId = useRef(0);
+  const isStudent = profile?.role === "student";
+  const unread = useUnreadNotifications(profile?.unread ?? 0, isStudent);
 
   useEffect(() => {
     setProfile(initialProfile);
@@ -48,12 +56,13 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
         : { data: null };
       if (current !== requestId.current) return;
 
-      setProfile({
+      setProfile((previous) => ({
         role: data?.role ?? "student",
         displayName: data?.display_name || user.email || (locale === "en" ? "Member" : "會員"),
         schoolName: school?.name_zh ?? "",
         schoolNameEn: school?.name_en ?? "",
-      });
+        unread: previous?.unread ?? 0,
+      }));
     }
 
     const {
@@ -61,6 +70,7 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
     } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
         requestId.current += 1;
+        resetUnreadNotifications();
         setProfile(null);
         return;
       }
@@ -98,11 +108,33 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
         : { href: "/student", label: t.memberCenter };
 
   return (
-    <div className="flex items-center gap-2 sm:gap-3">
-      <Link href={portal.href} className="max-w-[7.5rem] truncate text-sm font-medium text-brand-deep hover:text-brand-teal sm:max-w-none sm:text-base">
+    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <Link href={portal.href} className="min-w-0 max-w-[7.5rem] truncate text-sm font-medium text-brand-deep hover:text-brand-teal sm:max-w-none sm:text-base">
         {profile.displayName} · {portal.label}
       </Link>
-      <form action={signOut}>
+      {isStudent ? (
+        <Link
+          href="/student/notifications"
+          className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-brand-deep hover:bg-brand-sage/20"
+          aria-label={
+            locale === "en"
+              ? unread
+                ? `Notifications, ${unread} unread`
+                : "Notifications"
+              : unread
+                ? `通知，${unread} 則未讀`
+                : "通知"
+          }
+        >
+          <Bell className="h-5 w-5" aria-hidden />
+          <UnreadBadge
+            count={unread}
+            en={locale === "en"}
+            className="absolute -right-1.5 -top-1"
+          />
+        </Link>
+      ) : null}
+      <form action={signOut} className="shrink-0 max-sm:[[data-auth-compact]_&]:hidden">
         <button
           type="submit"
           className="whitespace-nowrap rounded-full bg-brand-sage/20 px-3 py-1.5 text-sm text-brand-deep hover:bg-brand-sage/35 sm:text-base"

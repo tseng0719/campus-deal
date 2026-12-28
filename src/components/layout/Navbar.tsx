@@ -59,7 +59,9 @@ export function Navbar({ auth }: { auth: React.ReactNode }) {
               </button>
             ))}
           </div>
-          {auth}
+          <div data-auth-compact className="flex min-w-0 items-center">
+            {auth}
+          </div>
           <button
             type="button"
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-brand-deep lg:hidden"

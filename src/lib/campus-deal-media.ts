@@ -18,7 +18,6 @@ export const dealCoverFallback: Record<string, string> = {
   "fju-fitness-center": "/campus/fju/photos/fitness.jpg",
   "fju-swimming-pool": "/campus/fju/photos/pool.jpg",
   "fju-clinic": "/campus/fju/photos/clinic.jpg",
-  "fju-english-reward": "/campus/fju/photos/shelves-hove.jpg",
   "fju-super-easycard": "/campus/fju/photos/easycard.jpg",
   "fju-campus-convenience": "/campus/fju/stickers/boba.png",
   "fju-foodpanda-sa": "/campus/fju/stickers/ramen.png",
@@ -79,32 +78,218 @@ const schoolPhotos: Record<string, SchoolPhotoKind[]> = {
   mmc: ["campus"],
 };
 
-function dealPurpose(slug: string): SchoolPhotoKind | null {
-  const key = slug.split("-").slice(1).join("-");
-  if (key === "library") return "library";
-  if (key === "sports") return "sports";
-  if (key === "dorm") return "dorm";
-  if (key) return "campus";
-  return null;
+type DealPurpose =
+  | "library"
+  | "sports"
+  | "pool"
+  | "dorm"
+  | "software"
+  | "wifi"
+  | "office"
+  | "health"
+  | "counseling"
+  | "food"
+  | "travel"
+  | "id"
+  | "learning"
+  | "life";
+
+function dealKey(slug: string) {
+  return slug.split("-").slice(1).join("-").toLowerCase();
 }
 
-export function schoolCoverForDeal(slug: string) {
+function dealPurpose(slug: string, nameZh = "", summaryZh = ""): DealPurpose {
+  const key = dealKey(slug);
+  const title = `${key} ${nameZh}`.toLowerCase();
+  const hay = `${title} ${summaryZh}`.toLowerCase();
+
+  if (
+    key === "library" ||
+    key.startsWith("lib-") ||
+    /圖書館|館藏|資料庫|期刊|library/.test(title)
+  ) {
+    return "library";
+  }
+  if (
+    key.includes("pool") ||
+    key.includes("swimming") ||
+    /游泳池|泳池/.test(nameZh)
+  ) {
+    return "pool";
+  }
+  if (
+    key === "sports" ||
+    key.includes("fitness") ||
+    /體育|體適能|fitness|gym/.test(title)
+  ) {
+    return "sports";
+  }
+  if (key === "dorm" || /宿舍/.test(nameZh)) return "dorm";
+  if (
+    key.includes("office365") ||
+    /office\s*365|office365|microsoft 365/.test(hay)
+  ) {
+    return "office";
+  }
+  if (key === "wifi" || /無線網路|wifi/.test(title)) return "wifi";
+  if (
+    key === "it-center" ||
+    key === "campus-software" ||
+    /資訊中心|電腦教室|軟體|software/.test(title)
+  ) {
+    return "software";
+  }
+  if (
+    key === "dining" ||
+    key.includes("food") ||
+    key === "freedge" ||
+    key.includes("convenience") ||
+    /餐廳|飲食|美食|食享|便利|foodpanda/.test(title)
+  ) {
+    return "food";
+  }
+  if (
+    key === "health" ||
+    key === "clinic" ||
+    key.includes("hospital") ||
+    /衛生|保健|診所|醫院|健康中心/.test(title)
+  ) {
+    return "health";
+  }
+  if (key === "counseling" || /諮商|心理輔導/.test(title)) return "counseling";
+  if (key === "shuttle" || /校車|接駁|校園交通/.test(title)) return "travel";
+  if (
+    key.includes("student-id") ||
+    key.includes("easycard") ||
+    /學生證|悠遊卡/.test(title)
+  ) {
+    return "id";
+  }
+  if (
+    key.includes("english") ||
+    key.includes("gept") ||
+    /雙語|英語|英檢|學習獎勵/.test(title)
+  ) {
+    return "learning";
+  }
+  return "life";
+}
+
+export function schoolCoverForDeal(slug: string, nameZh = "", summaryZh = "") {
   const school = slug.split("-")[0];
   const kinds = schoolPhotos[school];
   if (!kinds?.length) return "";
-  const purpose = dealPurpose(slug);
-  if (purpose && kinds.includes(purpose)) {
-    return `/campus/schools/${school}/${purpose}.jpg`;
+  const purpose = dealPurpose(slug, nameZh, summaryZh);
+  if (purpose === "library" && kinds.includes("library")) {
+    return `/campus/schools/${school}/library.jpg`;
   }
-  if (kinds.includes("campus")) return `/campus/schools/${school}/campus.jpg`;
-  if (kinds.includes("library")) return `/campus/schools/${school}/library.jpg`;
-  return `/campus/schools/${school}/${kinds[0]}.jpg`;
+  if (purpose === "sports" && kinds.includes("sports")) {
+    return `/campus/schools/${school}/sports.jpg`;
+  }
+  if (purpose === "dorm" && kinds.includes("dorm")) {
+    return `/campus/schools/${school}/dorm.jpg`;
+  }
+  return "";
+}
+
+function photoForPurpose(
+  slug: string,
+  purpose: DealPurpose,
+  nameZh = "",
+  summaryZh = "",
+) {
+  const mapped = dealCoverFallback[slug];
+  if (mapped && !mapped.includes("/stickers/")) return mapped;
+
+  const schoolPhoto = schoolCoverForDeal(slug, nameZh, summaryZh);
+  if (schoolPhoto) return schoolPhoto;
+
+  if (purpose === "library") return "/campus/fju/fahy-library.jpg";
+  if (purpose === "sports") return "/campus/fju/photos/fitness.jpg";
+  if (purpose === "pool") return "/campus/fju/photos/pool.jpg";
+  if (purpose === "dorm") return "";
+  if (purpose === "software") return "/campus/fju/photos/computer-lab.jpg";
+  if (purpose === "wifi") return "";
+  if (purpose === "office") return "/campus/fju/photos/logos/microsoft365.png";
+  if (purpose === "health") return "/campus/fju/photos/clinic.jpg";
+  if (purpose === "counseling") return "";
+  if (purpose === "food") {
+    const key = dealKey(slug);
+    if (key === "freedge") return "/campus/fju/photos/fridge-share.jpg";
+    if (key === "dining" || /餐廳|飲食/.test(nameZh)) {
+      return "/offers/merchant/danbing-set.jpg";
+    }
+    return "";
+  }
+  if (purpose === "id") return "/campus/fju/photos/easycard.jpg";
+  return "";
+}
+
+function illustrationForPurpose(purpose: DealPurpose, categorySlug?: string) {
+  if (purpose === "library" || purpose === "learning") {
+    return "/illustrations/learning.jpg";
+  }
+  if (purpose === "software" || purpose === "wifi" || purpose === "office") {
+    return "/illustrations/tech.jpg";
+  }
+  if (purpose === "food") return "/illustrations/food.jpg";
+  if (purpose === "travel") return "/illustrations/travel.jpg";
+  if (purpose === "sports" || purpose === "pool") {
+    return "/illustrations/leisure.jpg";
+  }
+  if (categorySlug === "food") return "/illustrations/food.jpg";
+  if (categorySlug === "fashion") return "/illustrations/fashion.jpg";
+  if (categorySlug === "leisure") return "/illustrations/leisure.jpg";
+  if (categorySlug === "tech") return "/illustrations/tech.jpg";
+  if (categorySlug === "travel") return "/illustrations/travel.jpg";
+  if (categorySlug === "learning") return "/illustrations/learning.jpg";
+  return "/illustrations/life.jpg";
+}
+
+function isPlacePhoto(src: string) {
+  return (
+    src.includes("/campus/schools/") ||
+    /\/campus\/fju\/(gate|campus-|chapel|hero-plaza)/.test(src)
+  );
+}
+
+function isKnownTopicPhoto(src: string) {
+  return /clinic|hospital|easycard|computer-lab|fitness|pool|library|dorm|danbing|latte|pearl-milk|fridge|microsoft365|ieee|jstor|shelves|journals|hyread|endnote|ereader|newspaper|magazines|studio|discussion|edit-suite|stocks|photos\/lab|youbike|cinema|github-coding|headphones|thsrc-train|design-workspace|student-notes|laptop|laundry|tote-bag/.test(
+    src,
+  );
+}
+
+function coverFitsPurpose(src: string, purpose: DealPurpose) {
+  if (purpose === "library") {
+    return /library|shelves|fahy|kungpo|journal|ereader|magazine|newspaper|hyread|endnote|discussion|studio|edit-suite|stocks|photos\/lab|logos\/(ieee|jstor|sciencedirect|wos|turnitin|pubu)/.test(
+      src,
+    );
+  }
+  if (purpose === "sports") return /sports|fitness/.test(src);
+  if (purpose === "pool") return /pool/.test(src);
+  if (purpose === "dorm") return /dorm/.test(src);
+  if (purpose === "software") return /computer-lab|laptop|coding/.test(src);
+  if (purpose === "wifi") return /wifi|wireless/.test(src);
+  if (purpose === "office") {
+    return /microsoft365|computer-lab|student-notes/.test(src);
+  }
+  if (purpose === "health") return /clinic|hospital/.test(src);
+  if (purpose === "counseling") return /counsel|consult/.test(src);
+  if (purpose === "food") {
+    return /danbing|latte|pearl-milk|food|fridge/.test(src);
+  }
+  if (purpose === "id") return /easycard|id-card/.test(src);
+  if (purpose === "travel") return /thsrc|youbike|shuttle|bus|train/.test(src);
+  if (purpose === "learning") return /learning|classroom|english/.test(src);
+  if (isPlacePhoto(src) || isKnownTopicPhoto(src)) return false;
+  return true;
 }
 
 function isGenericCover(src: string) {
   return (
     src.startsWith("/illustrations/") ||
-    src.includes("/campus/fju/stickers/")
+    src.includes("/campus/fju/stickers/") ||
+    src.includes("/campus-deal-assets/")
   );
 }
 
@@ -120,18 +305,22 @@ export function resolveDealCover(opts: {
   slug: string;
   categorySlug?: string;
   coverImageUrl?: string;
+  nameZh?: string;
+  summaryZh?: string;
 }) {
+  const purpose = dealPurpose(opts.slug, opts.nameZh, opts.summaryZh);
   const cover = opts.coverImageUrl?.trim();
-  const schoolCover = schoolCoverForDeal(opts.slug);
-  if (schoolCover && (!cover || !isUsableCover(cover) || isGenericCover(cover))) {
-    return schoolCover;
+  if (
+    cover &&
+    isUsableCover(cover) &&
+    !isGenericCover(cover) &&
+    coverFitsPurpose(cover, purpose)
+  ) {
+    return cover;
   }
-  if (cover && isUsableCover(cover)) return cover;
   return (
-    dealCoverFallback[opts.slug] ||
-    schoolCover ||
-    categoryStickers[opts.categorySlug || ""] ||
-    DEFAULT_FALLBACK
+    photoForPurpose(opts.slug, purpose, opts.nameZh, opts.summaryZh) ||
+    illustrationForPurpose(purpose, opts.categorySlug)
   );
 }
 
@@ -140,6 +329,8 @@ export function categorySticker(slug: string) {
 }
 
 const containedCoverFragments = [
+  "/illustrations/",
+  "/campus-deal-assets/",
   "/campus/fju/stickers/",
   "/campus/fju/photos/logos/",
   "/campus/fju/photos/easycard.jpg",

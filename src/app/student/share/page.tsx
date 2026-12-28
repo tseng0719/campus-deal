@@ -9,7 +9,10 @@ export default async function ShareBenefitPage({
 }) {
   const query = await searchParams;
   const supabase = await createClient();
-  const [{ data: schools }, { data: offerCategories }, { data: campusCategories }] = await Promise.all([
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const [{ data: schools }, { data: offerCategories }, { data: campusCategories }, { data: profile }] = await Promise.all([
     supabase
       .from("universities")
       .select("id, name_zh, name_en")
@@ -18,6 +21,9 @@ export default async function ShareBenefitPage({
       .order("name_zh"),
     supabase.from("categories").select("id, name_zh, name_en").order("sort_order"),
     supabase.from("campus_explore_categories").select("id, name_zh, name_en").order("sort_order"),
+    user
+      ? supabase.from("profiles").select("university_id").eq("id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
   const map = (rows: { id: string; name_zh: string; name_en: string }[] | null) =>
     (rows ?? []).map((row) => ({ id: row.id, nameZh: row.name_zh, nameEn: row.name_en }));
@@ -28,7 +34,7 @@ export default async function ShareBenefitPage({
       <SubmissionEditor
         draft={{
           infoScope: query.scope === "campus" ? "campus" : "nationwide",
-          universityId: query.university ?? "",
+          universityId: query.university || profile?.university_id || "",
           offerCategoryId: "",
           campusCategoryId: "",
           nameZh: "",

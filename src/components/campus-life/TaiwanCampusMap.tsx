@@ -36,11 +36,17 @@ import {
 import type { University } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const OPEN_FILL = "#4d6a5c";
-const OPEN_FILL_HOVER = "#3f5b4e";
-const CLOSED_FILL = "#c5cdc3";
-const CLOSED_FILL_HOVER = "#b4bdb3";
-const STROKE = "#314d45";
+const OPEN_FILL = "#6d8f72";
+const OPEN_FILL_HOVER = "#58785d";
+const OPEN_FILL_TPE = "#5f8364";
+const OPEN_FILL_TPE_HOVER = "#4c6d52";
+const CLOSED_FILL = "#eadfcb";
+const CLOSED_FILL_HOVER = "#ddd0b8";
+const STROKE = "#4f675c";
+const OCEAN = "#c9dde3";
+const OPEN_LABEL = "#fff8ee";
+const CLOSED_LABEL = "#314d45";
+const MAP_CREAM = "#f7f1e4";
 
 type MapMode = "national" | "campus";
 
@@ -104,10 +110,10 @@ function prefersReducedMotion() {
 }
 
 function countyFill(code: string, hovered: boolean, selected: boolean) {
-  if (isOpenCounty(code)) {
-    return hovered || selected ? OPEN_FILL_HOVER : OPEN_FILL;
-  }
-  return hovered || selected ? CLOSED_FILL_HOVER : CLOSED_FILL;
+  const active = hovered || selected;
+  if (code === "TW-TPE") return active ? OPEN_FILL_TPE_HOVER : OPEN_FILL_TPE;
+  if (isOpenCounty(code)) return active ? OPEN_FILL_HOVER : OPEN_FILL;
+  return active ? CLOSED_FILL_HOVER : CLOSED_FILL;
 }
 
 function countyName(code: CountyCode, locale: "zh-TW" | "en") {
@@ -366,7 +372,10 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
 
   return (
     <section className="relative mt-10" aria-labelledby="campus-map-title">
-      <div className="relative overflow-hidden rounded-[2rem] bg-[#f3eee3] px-3 py-5 md:px-6 md:py-7">
+      <div
+        className="relative overflow-hidden rounded-[2rem] px-3 py-5 md:px-6 md:py-7"
+        style={{ background: MAP_CREAM }}
+      >
         <DecorLayer dual={mode === "campus"} />
         <div className="relative z-10">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -392,11 +401,17 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
 
           <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-brand-muted">
             <span className="inline-flex items-center gap-2">
-              <span className="h-3 w-3 rounded-sm" style={{ background: OPEN_FILL }} />
+              <span
+                className="h-3 w-3 rounded-sm border border-[#4f675c]/35"
+                style={{ background: OPEN_FILL }}
+              />
               {t.openLegend}
             </span>
             <span className="inline-flex items-center gap-2">
-              <span className="h-3 w-3 rounded-sm" style={{ background: CLOSED_FILL }} />
+              <span
+                className="h-3 w-3 rounded-sm border border-[#4f675c]/35"
+                style={{ background: CLOSED_FILL }}
+              />
               {t.closedLegend}
             </span>
             {hoveredName ? <span className="text-brand-deep">{hoveredName}</span> : null}
@@ -480,6 +495,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                   ? "h-[min(62vh,540px)] min-h-[320px]"
                   : "h-[min(74vh,720px)] min-h-[420px]",
               )}
+              style={{ background: OCEAN }}
             >
               {closedNotice ? (
                 <p
@@ -508,7 +524,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                       y={NATIONAL_VIEW.y}
                       width={NATIONAL_VIEW.w}
                       height={NATIONAL_VIEW.h}
-                      fill="#eef3ea"
+                      fill={OCEAN}
                     />
                     {(Object.keys(INSET_FRAMES) as CountyInsetId[]).map((insetId) => {
                       const frame = INSET_FRAMES[insetId];
@@ -524,8 +540,8 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                             width={frame.w}
                             height={frame.h}
                             rx="16"
-                            fill="#f7f3e8"
-                            stroke="#d5ddd4"
+                            fill="#fffaf2"
+                            stroke="#d8cbb8"
                           />
                         </g>
                       );
@@ -597,7 +613,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                               y={label.point.y}
                               textAnchor="middle"
                               dominantBaseline="middle"
-                              fill={isOpenCounty(code) ? "#f4f1e6" : "#314d45"}
+                              fill={isOpenCounty(code) ? OPEN_LABEL : CLOSED_LABEL}
                               fontSize={label.width > 40 ? 12 : 10}
                               pointerEvents="none"
                             >
@@ -614,7 +630,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                           key={`${insetId}-label`}
                           x={frame.x + 12}
                           y={frame.y + 16}
-                          fill="#5d6d66"
+                          fill="#5f6f67"
                           fontSize="11"
                           opacity={insetOpacity}
                           pointerEvents="none"
@@ -637,7 +653,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                                 x={item.label.point.x}
                                 y={item.label.point.y}
                                 textAnchor="middle"
-                                fill="#f4f1e6"
+                                fill={OPEN_LABEL}
                                 fontSize="11"
                                 pointerEvents="none"
                               >
@@ -668,7 +684,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                               onClick={() => zoomToCluster(cluster)}
                             >
                               <span
-                                className="campus-pin-enter flex h-11 w-11 items-center justify-center rounded-full bg-[#ffd84a] text-sm font-semibold text-[#7a2e22]"
+                                className="campus-pin-enter flex h-11 w-11 items-center justify-center rounded-full bg-brand-butter text-sm font-semibold text-brand-deep shadow-[0_0_0_2px_#fff8ee]"
                                 style={{
                                   ["--pin-delay" as string]: `${Math.min(index * 40, 250)}ms`,
                                 }}
@@ -711,10 +727,10 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                                 <Image
                                   src={
                                     selected
-                                      ? "/campus-map-assets/pins/pin-selected-vivid.png"
+                                      ? "/campus-map-assets/pins/pin-selected-ink.png"
                                       : open
-                                        ? "/campus-map-assets/pins/pin-default-vivid.png"
-                                        : "/campus-map-assets/pins/pin-inactive-warm.png"
+                                        ? "/campus-map-assets/pins/pin-default-terra.png"
+                                        : "/campus-map-assets/pins/pin-inactive-stone.png"
                                   }
                                   alt=""
                                   width={44}

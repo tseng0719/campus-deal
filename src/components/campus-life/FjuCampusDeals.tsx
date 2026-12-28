@@ -11,6 +11,7 @@ import {
   isContainedCover,
   resolveDealCover,
 } from "@/lib/campus-deal-media";
+import { illustrationForCategorySlug } from "@/lib/illustrations";
 import {
   localizeCampusCategory,
   localizeCampusDeal,
@@ -115,6 +116,8 @@ function DealEntry({
     slug: item.slug,
     categorySlug: item.categorySlug,
     coverImageUrl: item.coverImageUrl,
+    nameZh: item.nameZh,
+    summaryZh: item.summaryZh,
   });
   const libraryRecord =
     item.sourceKind === "official_library" ||
@@ -131,7 +134,7 @@ function DealEntry({
           <span className="relative aspect-[5/4] overflow-hidden organic-arch bg-brand-mint/20 md:min-h-[18rem]">
             <ImageWithFallback
               src={cover}
-              fallbackSrc={categorySticker(item.categorySlug || "life")}
+              fallbackSrc={illustrationForCategorySlug(item.categorySlug || "life")}
               alt=""
               fill
               className={
@@ -174,7 +177,7 @@ function DealEntry({
         <span className="relative aspect-square overflow-hidden rounded-full bg-brand-mint/20">
           <ImageWithFallback
             src={cover}
-            fallbackSrc={categorySticker(item.categorySlug || "life")}
+            fallbackSrc={illustrationForCategorySlug(item.categorySlug || "life")}
             alt=""
             fill
             className={

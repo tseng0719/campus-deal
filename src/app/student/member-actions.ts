@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { demoAccounts } from "@/lib/demo-accounts";
 import { updateOwnProfile } from "@/lib/student-status-write";
 import { createClient } from "@/lib/supabase/server";
 
@@ -80,6 +81,9 @@ export async function updateStudentProfile(formData: FormData) {
 export async function updateStudentPassword(formData: FormData) {
   const { error, supabase, user } = await requireStudent();
   if (error || !user) return { error: error ?? "請先登入" };
+  if (demoAccounts.some((account) => account.email === user.email)) {
+    return { error: "公開測試帳號無法修改密碼" };
+  }
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
   if (password.length < 8) return { error: "密碼至少 8 碼" };
@@ -173,19 +177,30 @@ export async function saveStudentSubmission(formData: FormData) {
   const { error, supabase, user } = await requireStudent();
   if (error || !user) return { error: error ?? "請先登入" };
   const input = submissionPayload(formData);
-  if (!input.name || !input.provider || !input.summary || !input.eligibility || !input.conditions || !input.howTo) {
-    return { error: "請填寫名稱、提供單位、內容、適用對象、條件與使用方式" };
+  if (!input.name) return { error: "請填寫資訊名稱" };
+  if (input.intent === "pending") {
+    if (!input.provider || !input.summary || !input.eligibility || !input.conditions || !input.howTo) {
+      return { error: "請填寫名稱、提供單位、內容、適用對象、條件與使用方式" };
+    }
+    if (input.scope === "campus" && !input.universityId) return { error: "校園資源請選擇學校" };
+    if (input.scope === "nationwide" && !input.offerCategoryId) return { error: "請選擇分類" };
+    if (input.scope === "campus" && !input.campusCategoryId) return { error: "請選擇分類" };
   }
-  if (input.scope === "campus" && !input.universityId) return { error: "校園資源請選擇學校" };
-  if (input.scope === "nationwide" && !input.offerCategoryId) return { error: "請選擇分類" };
-  if (input.scope === "campus" && !input.campusCategoryId) return { error: "請選擇分類" };
+  if (input.sourceUrl && !/^https?:\/\//i.test(input.sourceUrl)) {
+    return { error: "官方來源網址請以 http:// 或 https:// 開頭" };
+  }
+  if (!input.openEnded && input.startsOn && input.endsOn && input.endsOn < input.startsOn) {
+    return { error: "結束日期不能早於開始日期" };
+  }
 
   const id = String(formData.get("id") ?? "").trim();
   let existingProof = "";
+  let existingNameEn = "";
+  let existingSubcategory: string | null = null;
   if (id) {
     const { data: existing } = await supabase
       .from("campus_resource_submissions")
-      .select("proof_path, status")
+      .select("proof_path, status, name_en, subcategory_id, campus_category_id")
       .eq("id", id)
       .eq("submitter_id", user.id)
       .maybeSingle();
@@ -194,6 +209,10 @@ export async function saveStudentSubmission(formData: FormData) {
       return { error: "這則投稿目前不能修改" };
     }
     existingProof = existing.proof_path ?? "";
+    existingNameEn = existing.name_en ?? "";
+    if (input.scope === "campus" && existing.campus_category_id === input.campusCategoryId) {
+      existingSubcategory = existing.subcategory_id ?? null;
+    }
   }
 
   const stored = await storeProof(supabase, user.id, formData.get("proof"));
@@ -205,13 +224,13 @@ export async function saveStudentSubmission(formData: FormData) {
 
   const row = {
     info_scope: input.scope,
-    university_id: input.scope === "campus" ? input.universityId : null,
-    offer_category_id: input.scope === "nationwide" ? input.offerCategoryId : null,
-    campus_category_id: input.scope === "campus" ? input.campusCategoryId : null,
-    subcategory_id: input.subcategoryId || null,
+    university_id: input.scope === "campus" ? input.universityId || null : null,
+    offer_category_id: input.scope === "nationwide" ? input.offerCategoryId || null : null,
+    campus_category_id: input.scope === "campus" ? input.campusCategoryId || null : null,
+    subcategory_id: input.subcategoryId || existingSubcategory,
     submitter_id: user.id,
     name_zh: input.name,
-    name_en: input.nameEn,
+    name_en: input.nameEn || existingNameEn,
     provider_name: input.provider,
     summary_zh: input.summary,
     eligibility_zh: input.eligibility,
@@ -227,12 +246,20 @@ export async function saveStudentSubmission(formData: FormData) {
   };
 
   const result = id
-    ? await supabase.from("campus_resource_submissions").update(row).eq("id", id).eq("submitter_id", user.id)
-    : await supabase.from("campus_resource_submissions").insert(row);
-  if (result.error) return { error: result.error.message };
+    ? await supabase
+        .from("campus_resource_submissions")
+        .update(row)
+        .eq("id", id)
+        .eq("submitter_id", user.id)
+        .select("id")
+        .single()
+    : await supabase.from("campus_resource_submissions").insert(row).select("id").single();
+  if (result.error || !result.data) return { error: result.error?.message ?? "無法儲存投稿" };
   revalidatePath("/student/submissions");
+  revalidatePath(`/student/submissions/${result.data.id}`);
+  revalidatePath("/student", "layout");
   revalidatePath("/admin/submissions");
-  return { ok: true };
+  return { ok: true, id: result.data.id as string, proofPath };
 }
 
 export async function withdrawStudentSubmission(formData: FormData) {
@@ -244,8 +271,9 @@ export async function withdrawStudentSubmission(formData: FormData) {
     .update({ status: "withdrawn" })
     .eq("id", id)
     .eq("submitter_id", user.id)
-    .eq("status", "pending");
+    .in("status", ["draft", "pending", "revision_required", "rejected"]);
   if (updateError) return { error: updateError.message };
+  revalidatePath("/student");
   revalidatePath("/student/submissions");
   revalidatePath(`/student/submissions/${id}`);
   return { ok: true };
@@ -335,6 +363,19 @@ export async function markNotificationRead(formData: FormData) {
     .eq("id", id)
     .eq("user_id", user.id);
   if (updateError) return { error: updateError.message };
-  revalidatePath("/student/notifications");
+  revalidatePath("/student", "layout");
+  return { ok: true };
+}
+
+export async function markAllNotificationsRead() {
+  const { error, supabase, user } = await requireStudent();
+  if (error || !user) return { error: error ?? "請先登入" };
+  const { error: updateError } = await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("user_id", user.id)
+    .is("read_at", null);
+  if (updateError) return { error: updateError.message };
+  revalidatePath("/student", "layout");
   return { ok: true };
 }
