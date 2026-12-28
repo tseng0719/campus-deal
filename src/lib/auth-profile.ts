@@ -31,7 +31,7 @@ export async function loadAuthProfile(): Promise<AuthProfile | null> {
           .eq("id", data.university_id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
-    role === "student"
+    role === "student" || role === "merchant"
       ? supabase
           .from("notifications")
           .select("id", { count: "exact", head: true })

@@ -40,7 +40,7 @@ export function PopularOffers({ offers }: { offers: Offer[] }) {
             offer={lead}
             large
             shape="organic-arch"
-            className="aspect-[4/5] min-h-[16rem]"
+            className="aspect-[16/10] w-full sm:aspect-[4/5]"
           />
           <div>
             <p className="text-sm text-brand-teal">

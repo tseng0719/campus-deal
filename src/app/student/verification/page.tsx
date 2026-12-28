@@ -1,5 +1,6 @@
 import { VerificationPanel } from "@/components/student/VerificationPanel";
 import { DUAL_TAIPEI_REGIONS } from "@/lib/data/universities";
+import { verificationBucket } from "@/lib/roles";
 import { formatStudentTime } from "@/lib/student-format";
 import { loadStudentIdentity } from "@/lib/student-identity";
 import { createClient } from "@/lib/supabase/server";
@@ -25,7 +26,7 @@ export default async function StudentVerificationPage() {
   let proofUrl = "";
   if (identity?.latest?.documentPath) {
     const signed = await supabase.storage
-      .from("submission-proofs")
+      .from(verificationBucket(identity.latest.documentPath))
       .createSignedUrl(identity.latest.documentPath, 3600);
     proofUrl = signed.data?.signedUrl ?? "";
   }

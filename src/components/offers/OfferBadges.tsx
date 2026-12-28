@@ -21,10 +21,12 @@ export function OfferBadges({
           "page-chip",
           curated
             ? "bg-brand-mint/40 text-brand-deep"
-            : "bg-brand-butter/50 text-brand-deep",
+            : offer.dealType === "campus_partnership"
+              ? "bg-brand-peach/60 text-brand-deep"
+              : "bg-brand-butter/50 text-brand-deep",
         )}
       >
-        {sourceLabel(offer.sourceType, locale)}
+        {sourceLabel(offer.sourceType, locale, offer.dealType)}
       </span>
       <span className="page-chip bg-brand-sage/20 text-brand-deep">
         {redemptionLabel(offer.redemptionType, locale)}

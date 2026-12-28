@@ -25,7 +25,7 @@ export default async function StudentPage() {
   } = await supabase.auth.getUser();
   if (!user) return <StudentHome data={empty} />;
 
-  const [campusFav, offerFav, submissions, unread, notices, coupons, identity, profile] = await Promise.all([
+  const [campusFav, offerFav, submissions, unread, notices, coupons, identity, profile, announcement] = await Promise.all([
     supabase.from("campus_resource_favorites").select("item_id", { count: "exact", head: true }).eq("user_id", user.id),
     supabase.from("favorites").select("offer_id", { count: "exact", head: true }).eq("user_id", user.id),
     supabase
@@ -52,6 +52,13 @@ export default async function StudentPage() {
       .in("status", ["claimed", "used"]),
     loadStudentIdentity(user.id),
     supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("announcements")
+      .select("title, body")
+      .eq("is_published", true)
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const { data: school } = identity?.universityId
@@ -67,6 +74,13 @@ export default async function StudentPage() {
   const submissionRows = submissions.data ?? [];
 
   return (
+    <>
+    {announcement.data ? (
+      <div className="status-banner mb-6 text-sm">
+        <p className="font-medium">{announcement.data.title}</p>
+        <p className="mt-1 whitespace-pre-line">{announcement.data.body}</p>
+      </div>
+    ) : null}
     <StudentHome
       data={{
         name: profile.data?.display_name ?? "",
@@ -110,5 +124,6 @@ export default async function StudentPage() {
           .map((row) => ({ id: row.id, name: row.name_zh, status: row.status })),
       }}
     />
+    </>
   );
 }

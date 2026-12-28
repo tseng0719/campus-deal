@@ -1,34 +1,24 @@
-"use client";
+import { MerchantShell } from "@/components/merchant/MerchantShell";
+import { loadOwnMerchant } from "@/lib/data/deal-workflow";
+import { NOTICE_COLUMNS, toUnreadNotice, type NoticeRow } from "@/lib/notification-targets";
 
-import { usePathname } from "next/navigation";
-import { PortalShell } from "@/components/layout/PortalNav";
-import { useLocale } from "@/lib/i18n/LocaleProvider";
-
-export default function MerchantLayout({
+export default async function MerchantLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-  const { locale } = useLocale();
-  const en = locale === "en";
-  const links = [
-    { href: "/merchant", label: "Dashboard" },
-    { href: "/merchant/profile", label: en ? "Shop profile" : "商家資料" },
-    { href: "/merchant/offers", label: en ? "Offers" : "優惠活動" },
-    { href: "/merchant/offers/new", label: en ? "New offer" : "新增優惠" },
-    { href: "/merchant/redeem", label: en ? "Redeem" : "優惠核銷" },
-    { href: "/merchant/redemptions", label: en ? "Redemption history" : "核銷歷史" },
-    { href: "/merchant/analytics", label: en ? "Analytics" : "成效分析" },
-  ];
+  const { supabase, user } = await loadOwnMerchant();
+  const { data, count } = await supabase
+    .from("notifications")
+    .select(NOTICE_COLUMNS, { count: "exact" })
+    .eq("user_id", user.id)
+    .is("read_at", null)
+    .order("created_at", { ascending: false })
+    .limit(100);
 
   return (
-    <PortalShell
-      title={en ? "Merchant portal" : "商家管理後台"}
-      links={links}
-      activePath={pathname}
-    >
+    <MerchantShell unread={count ?? 0} notices={((data ?? []) as NoticeRow[]).map(toUnreadNotice)}>
       {children}
-    </PortalShell>
+    </MerchantShell>
   );
 }

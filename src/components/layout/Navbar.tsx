@@ -115,7 +115,12 @@ export function Navbar({ auth }: { auth: React.ReactNode }) {
                 </Link>
               );
             })}
-            <div className="mt-2 px-3 py-2" onClick={() => setOpen(false)}>
+            <div
+              className="mt-2 px-3 py-2"
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest("a")) setOpen(false);
+              }}
+            >
               {auth}
             </div>
           </nav>

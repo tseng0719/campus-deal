@@ -1,8 +1,10 @@
 import { upsertBrand } from "@/app/admin/actions";
 import { AdminForm } from "@/components/admin/AdminForm";
+import { requireSuperAdminPage } from "@/lib/admin-scope";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminBrandsPage() {
+  await requireSuperAdminPage("/admin/brands");
   const supabase = await createClient();
   const { data: brands } = await supabase
     .from("brands")

@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { notifyStudent, syncStudentProfileStatus } from "@/lib/student-status-write";
+import { workflowError } from "@/lib/roles";
+import { notifyStudent } from "@/lib/student-status-write";
 import { createClient } from "@/lib/supabase/server";
-import { createServiceClient, hasServiceRoleKey } from "@/lib/supabase/admin";
+import { hasWorkflowSchema } from "@/lib/workflow-schema";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -17,31 +18,6 @@ function revalidateStudentIdentity() {
   revalidatePath("/admin/members");
   revalidatePath("/admin");
   revalidatePath("/offers");
-}
-
-async function saveVerificationRow(input: {
-  userId: string;
-  existingId?: string;
-  payload: Record<string, unknown>;
-}) {
-  const supabase = await createClient();
-  const query = input.existingId
-    ? supabase.from("student_verifications").update(input.payload).eq("id", input.existingId).eq("user_id", input.userId)
-    : supabase.from("student_verifications").insert(input.payload);
-  const first = await query.select("id, status").maybeSingle();
-  if (!first.error && first.data) return { error: null as string | null, id: first.data.id };
-  if (!hasServiceRoleKey()) {
-    return { error: first.error?.message ?? "無法寫入驗證申請", id: "" };
-  }
-  const service = createServiceClient();
-  const retryQuery = input.existingId
-    ? service.from("student_verifications").update(input.payload).eq("id", input.existingId).eq("user_id", input.userId)
-    : service.from("student_verifications").insert(input.payload);
-  const retry = await retryQuery.select("id, status").maybeSingle();
-  if (retry.error || !retry.data) {
-    return { error: retry.error?.message ?? first.error?.message ?? "無法寫入驗證申請", id: "" };
-  }
-  return { error: null, id: retry.data.id };
 }
 
 export async function submitStudentVerification(formData: FormData) {
@@ -66,21 +42,25 @@ export async function submitStudentVerification(formData: FormData) {
 
   const { data: existing } = await supabase
     .from("student_verifications")
-    .select("id, status, document_path")
+    .select("id, status, document_path, university_id")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (existing?.status === "verified") return { error: "你已完成學生驗證" };
+  if (existing?.status === "pending" && existing.university_id !== universityId) {
+    return { error: "審核中不能更換學校，請等待審核結果" };
+  }
 
   let documentPath = "";
   const file = formData.get("document");
   if (file instanceof File && file.size > 0) {
     if (!IMAGE_TYPES.includes(file.type)) return { error: "證明圖片請使用 JPG、PNG 或 WebP" };
     if (file.size > 5_242_880) return { error: "證明圖片需小於 5MB" };
-    documentPath = `${user.id}/proofs/${crypto.randomUUID()}`;
+    const privateBucket = await hasWorkflowSchema();
+    documentPath = `${user.id}/${privateBucket ? "student-docs" : "proofs"}/${crypto.randomUUID()}`;
     const uploaded = await supabase.storage
-      .from("submission-proofs")
+      .from(privateBucket ? "student-docs" : "submission-proofs")
       .upload(documentPath, file, { contentType: file.type, upsert: false });
     if (uploaded.error) return { error: uploaded.error.message };
   }
@@ -100,26 +80,12 @@ export async function submitStudentVerification(formData: FormData) {
     reviewed_at: null,
   };
 
-  const saved = await saveVerificationRow({
-    userId: user.id,
-    existingId: existing && existing.status !== "verified" ? existing.id : undefined,
-    payload,
-  });
-  if (saved.error) return { error: saved.error };
-
-  const profilePending = await supabase
-    .from("profiles")
-    .update({ student_status: "pending", university_id: universityId })
-    .eq("id", user.id)
-    .select("id, student_status")
-    .maybeSingle();
-  if (profilePending.error || profilePending.data?.student_status !== "pending") {
-    const synced = await syncStudentProfileStatus({
-      userId: user.id,
-      status: "pending",
-      universityId,
-    });
-    void synced.error;
+  const query = existing
+    ? supabase.from("student_verifications").update(payload).eq("id", existing.id).eq("user_id", user.id)
+    : supabase.from("student_verifications").insert(payload);
+  const saved = await query.select("id").maybeSingle();
+  if (saved.error || !saved.data) {
+    return { error: workflowError(saved.error?.message ?? "無法寫入驗證申請") };
   }
 
   await notifyStudent({
@@ -127,8 +93,8 @@ export async function submitStudentVerification(formData: FormData) {
     kind: "verification_submitted",
     titleZh: "學生驗證已送出",
     titleEn: "Student verification submitted",
-    bodyZh: "管理員審核通過後，即可領取合作商家優惠券。",
-    bodyEn: "You can claim partner coupons after an admin approves your student status.",
+    bodyZh: "學校管理員審核通過後，即可領取需要學生身分的優惠券。",
+    bodyEn: "You can claim student coupons after your school admin approves your status.",
   });
 
   revalidateStudentIdentity();

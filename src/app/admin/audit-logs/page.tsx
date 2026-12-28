@@ -14,13 +14,15 @@ export default async function AdminAuditLogsPage({
   const params = await searchParams;
   const range = parseDateRange(params.from, params.to);
   const supabase = await createClient();
-  const { data: rows } = await supabase
+  let query = supabase
     .from("audit_logs")
     .select("id, actor_id, action, entity_type, entity_id, meta, created_at")
     .gte("created_at", range.fromIso)
     .lte("created_at", range.toIso)
     .order("created_at", { ascending: false })
     .limit(120);
+  if (scope.universityId) query = query.eq("actor_id", scope.userId);
+  const { data: rows } = await query;
 
   const actorIds = [...new Set((rows ?? []).map((row) => row.actor_id).filter(Boolean))];
   const { data: actors } = actorIds.length
@@ -32,7 +34,7 @@ export default async function AdminAuditLogsPage({
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl text-brand-deep">系統管理紀錄</h1>
+          <h1 className="font-serif text-3xl text-brand-deep">{scope.universityId ? "我的操作紀錄" : "系統管理紀錄"}</h1>
           <p className="mt-2 text-sm text-brand-deep/65">
             {range.from} 至 {range.to} 的後台操作
           </p>

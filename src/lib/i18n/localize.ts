@@ -565,7 +565,7 @@ export function localizeOffer(offer: Offer, locale: Locale) {
       locale === "en" && en?.terms?.length ? en.terms : offer.termsZh,
     brand: pickLocalized(locale, offer.brandNameZh ?? "", en?.brand) || offer.brandNameZh,
     discountLabel: pickLocalized(locale, offer.discountLabel, en?.discountLabel),
-    source: sourceLabel(offer.sourceType, locale),
+    source: sourceLabel(offer.sourceType, locale, offer.dealType),
     redemption: redemptionLabel(offer.redemptionType, locale),
   };
 }

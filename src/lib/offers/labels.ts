@@ -1,11 +1,9 @@
 import type { Locale } from "@/lib/i18n/config";
+import { dealTypeLabel, dealTypeOf } from "@/lib/offers/deal-type";
 import type { OfferSourceType, RedemptionType } from "@/lib/types";
 
-export function sourceLabel(source: OfferSourceType, locale: Locale = "zh-TW") {
-  if (locale === "en") {
-    return source === "admin_curated" ? "Official" : "Partner";
-  }
-  return source === "admin_curated" ? "官方資訊" : "合作優惠";
+export function sourceLabel(source: OfferSourceType, locale: Locale = "zh-TW", dealType?: string) {
+  return dealTypeLabel(dealTypeOf(source, dealType), locale === "en");
 }
 
 export function redemptionLabel(type: RedemptionType, locale: Locale = "zh-TW") {

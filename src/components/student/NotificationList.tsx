@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { markAllNotificationsRead, markNotificationRead } from "@/app/student/member-actions";
+import { markOwnNotificationsRead } from "@/app/notification-actions";
 import { EmptyState, FilterChips, secondaryButton, StudentHeading } from "@/components/student/StudentUi";
 import { notifyUnreadChanged } from "@/components/student/UnreadBadge";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
@@ -34,9 +34,7 @@ export function NotificationList({ rows }: { rows: Row[] }) {
   function markOne(id: string, href?: string) {
     setMessage("");
     startTransition(async () => {
-      const formData = new FormData();
-      formData.set("id", id);
-      const result = await markNotificationRead(formData);
+      const result = await markOwnNotificationsRead([id]);
       if (result.error) {
         setMessage(result.error);
         return;
@@ -50,7 +48,7 @@ export function NotificationList({ rows }: { rows: Row[] }) {
   function markAll() {
     setMessage("");
     startTransition(async () => {
-      const result = await markAllNotificationsRead();
+      const result = await markOwnNotificationsRead();
       if (result.error) {
         setMessage(result.error);
         return;

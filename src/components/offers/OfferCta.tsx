@@ -20,8 +20,10 @@ export function OfferCta({
   canClaim = false,
   studentRole = "",
   awaitingSync = false,
+  schoolEligible = true,
 }: {
   offer: Offer;
+  schoolEligible?: boolean;
   signedIn?: boolean;
   existingCode?: string;
   couponUsed?: boolean;
@@ -84,6 +86,12 @@ export function OfferCta({
               {locale === "en" ? "Verify student status" : "前往學生驗證"}
             </Link>
           </div>
+        ) : !schoolEligible ? (
+          <p className="rounded-[1.5rem] bg-brand-peach/40 px-4 py-3 text-sm text-brand-deep">
+            {locale === "en" ? "This offer is not available to your verified school." : "這則優惠不適用於你驗證的學校。"}
+          </p>
+        ) : offer.claimLimit > 0 && offer.claimedCount >= offer.claimLimit ? (
+          <p className="text-sm text-brand-deep/70">{locale === "en" ? "All coupons have been claimed." : "優惠券已領完。"}</p>
         ) : (
           <Button
             type="button"

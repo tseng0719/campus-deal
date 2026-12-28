@@ -4,6 +4,7 @@ import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/auth/actions";
+import { QueueBadge, queueTotal, resetAdminQueue, useAdminQueue } from "@/components/admin/AdminQueue";
 import {
   resetUnreadNotifications,
   UnreadBadge,
@@ -17,8 +18,12 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
   const { locale, t } = useLocale();
   const [profile, setProfile] = useState<AuthProfile | null>(initialProfile);
   const requestId = useRef(0);
-  const isStudent = profile?.role === "student";
-  const unread = useUnreadNotifications(profile?.unread ?? 0, isStudent);
+  const hasInbox = profile?.role === "student" || profile?.role === "merchant";
+  const unread = useUnreadNotifications(profile?.unread ?? 0, hasInbox);
+  const isAdmin = profile?.role === "admin";
+  const adminQueue = useAdminQueue(null, isAdmin);
+  const pending = queueTotal(adminQueue);
+  const pendingHref = adminQueue.find((item) => item.count > 0)?.href ?? "/admin";
 
   useEffect(() => {
     setProfile(initialProfile);
@@ -71,6 +76,7 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
       if (event === "SIGNED_OUT") {
         requestId.current += 1;
         resetUnreadNotifications();
+        resetAdminQueue();
         setProfile(null);
         return;
       }
@@ -112,9 +118,9 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
       <Link href={portal.href} className="min-w-0 max-w-[7.5rem] truncate text-sm font-medium text-brand-deep hover:text-brand-teal sm:max-w-none sm:text-base">
         {profile.displayName} · {portal.label}
       </Link>
-      {isStudent ? (
+      {hasInbox ? (
         <Link
-          href="/student/notifications"
+          href={`${portal.href}/notifications`}
           className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-brand-deep hover:bg-brand-sage/20"
           aria-label={
             locale === "en"
@@ -132,6 +138,24 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
             en={locale === "en"}
             className="absolute -right-1.5 -top-1"
           />
+        </Link>
+      ) : null}
+      {isAdmin ? (
+        <Link
+          href={pendingHref}
+          className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-brand-deep hover:bg-brand-sage/20"
+          aria-label={
+            locale === "en"
+              ? pending
+                ? `${pending} items to review`
+                : "No items to review"
+              : pending
+                ? `待處理通知，${pending} 件`
+                : "目前沒有待處理項目"
+          }
+        >
+          <Bell className="h-5 w-5" aria-hidden />
+          <QueueBadge count={pending} en={locale === "en"} className="absolute -right-1.5 -top-1" />
         </Link>
       ) : null}
       <form action={signOut} className="shrink-0 max-sm:[[data-auth-compact]_&]:hidden">

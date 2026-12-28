@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type AdminScope = {
@@ -34,4 +35,16 @@ export async function getAdminScope(): Promise<AdminScope | null> {
     schoolNameEn: school?.name_en ?? "",
     schoolSlug: school?.slug ?? "",
   };
+}
+
+export async function requireAdminPage(next = "/admin") {
+  const scope = await getAdminScope();
+  if (!scope) redirect(`/login?next=${next}`);
+  return scope;
+}
+
+export async function requireSuperAdminPage(next = "/admin") {
+  const scope = await requireAdminPage(next);
+  if (scope.universityId) redirect("/admin");
+  return scope;
 }

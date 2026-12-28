@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { resolveBenefitReport } from "@/app/admin/review-actions";
+import { notifyAdminQueueChanged } from "@/components/admin/AdminQueue";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 export type ManagedReport = {
@@ -40,6 +41,7 @@ export function ReportManager({ reports }: { reports: ManagedReport[] }) {
               className="mt-3 grid gap-2"
               action={async (formData) => {
                 const result = await resolveBenefitReport(formData);
+                notifyAdminQueueChanged();
                 setMessage(result.error ?? (en ? "Report updated." : "已更新回報。"));
               }}
             >

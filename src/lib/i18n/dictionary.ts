@@ -230,7 +230,7 @@ const zh: Dictionary = {
     "分享你的用券日常、店家推薦或社團活動提案。第二階段將開放會員投稿與收藏串連。",
   welcomeBack: "WELCOME BACK",
   loginTitle: "登入 Campus Deal",
-  loginDesc: "使用學生或商家帳號登入。管理員帳號僅能由平台建立，無法公開註冊。",
+  loginDesc: "使用學生、商家或管理員帳號登入。學校管理員需提出申請並經平台審核。",
   email: "電子郵件",
   password: "密碼",
   noAccount: "還沒有帳號？",
@@ -375,7 +375,7 @@ const en: Dictionary = {
   welcomeBack: "WELCOME BACK",
   loginTitle: "Log in to Campus Deal",
   loginDesc:
-    "Sign in with a student or merchant account. Admin accounts are created by the platform only.",
+    "Sign in with a student, merchant, or admin account. School admins must apply and be approved by the platform.",
   email: "Email",
   password: "Password",
   noAccount: "No account yet?",

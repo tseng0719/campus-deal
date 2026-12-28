@@ -206,6 +206,9 @@ export interface Offer {
   isNew?: boolean;
   isExpiringSoon?: boolean;
   sourceType: OfferSourceType;
+  dealType?: "official_curated" | "merchant_deal" | "campus_partnership";
+  partnershipUnit?: string;
+  merchantSlug?: string;
   contributionOrigin?: string;
   providerName?: string;
   sourceUrl?: string;

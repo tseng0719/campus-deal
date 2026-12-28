@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReviewForm } from "@/components/admin/ReviewForm";
-import { getAdminScope } from "@/lib/admin-scope";
+import { requireAdminPage } from "@/lib/admin-scope";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminSubmissionDetailPage({
@@ -13,12 +13,12 @@ export default async function AdminSubmissionDetailPage({
   const supabase = await createClient();
   const [{ data: row }, scope] = await Promise.all([
     supabase.from("campus_resource_submissions").select("*").eq("id", id).maybeSingle(),
-    getAdminScope(),
+    requireAdminPage("/admin/submissions"),
   ]);
   if (!row) notFound();
   if (
-    scope?.universityId &&
-    (row.info_scope === "nationwide" || row.university_id !== scope.universityId)
+    scope.universityId &&
+    (row.info_scope !== "campus" || row.university_id !== scope.universityId)
   ) {
     notFound();
   }
@@ -30,12 +30,12 @@ export default async function AdminSubmissionDetailPage({
       : Promise.resolve({ data: null }),
   ]);
   const needle = row.name_zh.replace(/[%_]/g, "").slice(0, 18);
+  let itemQuery = supabase.from("campus_explore_items").select("id, name_zh, status").ilike("name_zh", `%${needle}%`).limit(5);
+  if (scope.universityId) itemQuery = itemQuery.eq("university_id", scope.universityId);
   const [{ data: similarItems }, { data: similarOffers }] = await Promise.all([
-    needle
-      ? supabase.from("campus_explore_items").select("id, name_zh, status").ilike("name_zh", `%${needle}%`).limit(5)
-      : Promise.resolve({ data: [] }),
-    needle
-      ? supabase.from("offers").select("id, title, status").ilike("title", `%${needle}%`).limit(5)
+    needle ? itemQuery : Promise.resolve({ data: [] }),
+    needle && !scope.universityId
+      ? supabase.from("offers").select("id, title, status").eq("source_type", "admin_curated").ilike("title", `%${needle}%`).limit(5)
       : Promise.resolve({ data: [] }),
   ]);
   let proofUrl = "";

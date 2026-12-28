@@ -110,7 +110,7 @@ export async function reviewCampusSubmission(formData: FormData) {
   if (!user) return { error: "未登入" };
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role")
+    .select("role, university_id")
     .eq("id", user.id)
     .maybeSingle();
   if (profile?.role !== "admin") return { error: "需要管理員權限" };
@@ -123,9 +123,20 @@ export async function reviewCampusSubmission(formData: FormData) {
   const mergeOffer = String(formData.get("merge_offer_id") ?? "").trim();
   const { data: before } = await supabase
     .from("campus_resource_submissions")
-    .select("submitter_id, name_zh")
+    .select("submitter_id, name_zh, info_scope, university_id")
     .eq("id", id)
     .maybeSingle();
+  if (!before) return { error: "找不到投稿，或沒有審核權限" };
+  if (profile.university_id) {
+    if (before.info_scope !== "campus" || before.university_id !== profile.university_id) {
+      return { error: "只能審核本校的投稿" };
+    }
+    if (mergeOffer) return { error: "學校管理員不能合併到全站優惠" };
+    if (mergeItem) {
+      const { data: item } = await supabase.from("campus_explore_items").select("university_id").eq("id", mergeItem).maybeSingle();
+      if (item?.university_id !== profile.university_id) return { error: "只能合併到本校的校園福利" };
+    }
+  }
 
   const { error: reviewError } = await supabase.rpc("admin_review_submission", {
     p_id: id,
@@ -173,7 +184,7 @@ export async function reviewCampusReport(formData: FormData) {
   if (!user) return { error: "未登入" };
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role")
+    .select("role, university_id")
     .eq("id", user.id)
     .maybeSingle();
   if (profile?.role !== "admin") return { error: "需要管理員權限" };
@@ -185,6 +196,10 @@ export async function reviewCampusReport(formData: FormData) {
     .eq("id", id)
     .maybeSingle();
   if (!report) return { error: "找不到回報" };
+  if (profile.university_id) {
+    const { data: item } = await supabase.from("campus_explore_items").select("university_id").eq("id", report.item_id).maybeSingle();
+    if (item?.university_id !== profile.university_id) return { error: "只能處理本校的回報" };
+  }
   if (decision === "confirmed") {
     await supabase
       .from("campus_explore_items")

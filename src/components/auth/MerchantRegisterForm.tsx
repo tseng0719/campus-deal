@@ -24,8 +24,8 @@ export function MerchantRegisterForm({ categories }: { categories: CategoryOptio
       </h1>
       <p className="mt-3 text-sm leading-7 text-brand-deep/65">
         {en
-          ? "Submit your shop details. You can create offers after the platform approves the application."
-          : "填寫商家資料並提交申請，通過平台審核後即可建立與發布優惠。"}
+          ? "Submit your shop details once. After the platform approves the application, you can create offers for any school."
+          : "填寫商家資料並提交申請，由平台統一審核一次。通過後即可為各校學生建立優惠。"}
       </p>
 
       <AuthForm action={signUpMerchant} submitLabel={en ? "Submit application" : "提交合作申請"}>
@@ -81,7 +81,29 @@ export function MerchantRegisterForm({ categories }: { categories: CategoryOptio
           {en ? "About the shop" : "簡介"}
           <textarea
             name="description"
-            rows={4}
+            rows={3}
+            maxLength={600}
+            className="field-input"
+          />
+        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm">
+            {en ? "Contact person" : "聯絡人姓名"}
+            <input name="contact_name" required maxLength={60} className="field-input" />
+          </label>
+          <label className="block text-sm">
+            {en ? "Contact phone" : "聯絡電話"}
+            <input name="contact_phone" type="tel" required maxLength={40} className="field-input" />
+          </label>
+        </div>
+        <label className="block text-sm">
+          {en ? "Partnership proposal" : "合作申請說明"}
+          <textarea
+            name="application_note"
+            rows={3}
+            required
+            maxLength={600}
+            placeholder={en ? "What student offers would you like to provide?" : "請說明預計提供的學生優惠內容"}
             className="field-input"
           />
         </label>

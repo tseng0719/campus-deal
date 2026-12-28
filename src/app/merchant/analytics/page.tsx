@@ -1,35 +1,59 @@
-import { StatBlock } from "@/components/layout/PortalNav";
-import { createClient } from "@/lib/supabase/server";
+import { MerchantAnalytics, type AnalyticsCoupon, type AnalyticsOffer } from "@/components/merchant/MerchantAnalytics";
+import { loadOwnMerchant, one, taipeiDate } from "@/lib/data/deal-workflow";
+import { dealTypeOf } from "@/lib/offers/deal-type";
+
+const PAGE = 1000;
 
 export default async function MerchantAnalyticsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("id")
-    .eq("owner_id", user?.id ?? "")
-    .maybeSingle();
-  const { data: offers } = merchant
-    ? await supabase.from("offers").select("id").eq("merchant_id", merchant.id)
+  const { supabase, merchant } = await loadOwnMerchant();
+  const { data: offerRows } = merchant
+    ? await supabase
+        .from("offers")
+        .select("id, title, status, source_type, deal_type, stock_total, stock_remaining")
+        .eq("merchant_id", merchant.id)
+        .order("created_at", { ascending: false })
     : { data: [] };
-  const offerIds = (offers ?? []).map((row) => row.id);
-  const { data: coupons } = offerIds.length
-    ? await supabase.from("coupons").select("id, status").in("offer_id", offerIds)
-    : { data: [] };
-  const claimed = (coupons ?? []).length;
-  const used = (coupons ?? []).filter((row) => row.status === "used").length;
-  const rate = claimed ? Math.round((used / claimed) * 100) : 0;
+
+  const offers: AnalyticsOffer[] = (offerRows ?? []).map((row) => ({
+    id: row.id,
+    title: row.title,
+    status: row.status,
+    dealType: dealTypeOf(row.source_type, row.deal_type),
+    stockTotal: row.stock_total ?? 0,
+    stockRemaining: row.stock_remaining ?? 0,
+  }));
+
+  const coupons: AnalyticsCoupon[] = [];
+  if (offers.length) {
+    const ids = offers.map((offer) => offer.id);
+    for (let from = 0; ; from += PAGE) {
+      const { data } = await supabase
+        .from("coupons")
+        .select("id, offer_id, status, claimed_at, used_at, expires_at, redemptions(redeemed_at)")
+        .in("offer_id", ids)
+        .order("claimed_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, from + PAGE - 1);
+      for (const row of data ?? []) {
+        const redemption = one(row.redemptions as { redeemed_at: string } | { redeemed_at: string }[] | null);
+        const redeemedAt = redemption?.redeemed_at ?? row.used_at;
+        coupons.push({
+          offerId: row.offer_id,
+          status: row.status,
+          claimedOn: taipeiDate(row.claimed_at),
+          redeemedOn: row.status === "used" || redemption ? taipeiDate(redeemedAt ?? row.claimed_at) : "",
+          expiresOn: taipeiDate(row.expires_at),
+        });
+      }
+      if (!data || data.length < PAGE) break;
+    }
+  }
 
   return (
     <div>
       <h1 className="font-serif text-3xl text-brand-deep">優惠成效分析</h1>
-      <div className="mt-8 grid gap-6 sm:grid-cols-3">
-        <StatBlock label="總領取數" value={String(claimed)} />
-        <StatBlock label="總核銷數" value={String(used)} />
-        <StatBlock label="核銷率" value={`${rate}%`} />
-      </div>
+      <p className="mt-2 text-sm text-brand-muted">選擇期間、優惠與圖表方式，報表會即時更新。</p>
+      <MerchantAnalytics offers={offers} coupons={coupons} today={taipeiDate(new Date().toISOString())} />
     </div>
   );
 }

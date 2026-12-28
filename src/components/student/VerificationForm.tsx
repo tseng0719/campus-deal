@@ -53,9 +53,11 @@ export function VerificationForm({
     >
       <label className="block text-sm">
         {en ? "School" : "學校"}
+        {status === "pending" && universityId ? <input type="hidden" name="university_id" value={universityId} /> : null}
         <select
           name="university_id"
           required
+          disabled={status === "pending" && Boolean(universityId)}
           defaultValue={universityId}
           className="field-input"
         >
@@ -94,6 +96,11 @@ export function VerificationForm({
           required={!hasDocument}
           className="mt-1.5 block w-full text-sm"
         />
+        <span className="mt-1 block text-xs text-brand-deep/55">
+          {en
+            ? "Only you and the admins who review your school can see this document."
+            : "證明文件不會公開，只有你本人與負責審核的管理員可以查看。"}
+        </span>
         {hasDocument ? (
           <span className="mt-1 block text-xs text-brand-deep/55">
             {en ? "Leave empty to keep the current file." : "若不上傳新檔，會沿用目前的證明文件。"}

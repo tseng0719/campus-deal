@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { assignAdminSchool, upsertCampusExploreItem } from "@/app/admin/actions";
+import { upsertCampusExploreItem } from "@/app/admin/actions";
 import { AddressAutocomplete } from "@/components/admin/AddressAutocomplete";
 import { AdminForm } from "@/components/admin/AdminForm";
 import {
@@ -13,33 +13,36 @@ import {
   fetchExploreCategories,
 } from "@/lib/data/campus-explore";
 import { fetchUniversities } from "@/lib/data/universities";
-import { getAdminScope } from "@/lib/admin-scope";
+import { requireAdminPage } from "@/lib/admin-scope";
 import { hasGoogleMapsKey } from "@/lib/google-maps";
 import { mapTargetFor } from "@/lib/campus-explore-utils";
 
 export default async function AdminCampusExplorePage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string }>;
+  searchParams: Promise<{ edit?: string; school?: string }>;
 }) {
-  const { edit } = await searchParams;
-  const scope = await getAdminScope();
+  const { edit, school: requestedSchool } = await searchParams;
+  const scope = await requireAdminPage("/admin/campus-explore");
   const [universities, categories, items] = await Promise.all([
     fetchUniversities(),
     fetchExploreCategories(),
     fetchAdminExploreItems(),
   ]);
-  const visible = scope?.universityId
-    ? items.filter((item) => item.universityId === scope.universityId)
-    : items;
-  const editing = edit ? visible.find((item) => item.id === edit) ?? null : null;
+  const requested = items.find((item) => item.id === edit);
   const schoolId =
-    scope?.universityId ||
-    editing?.universityId ||
-    universities.find((u) => u.slug === "fju")?.id;
+    scope.universityId ||
+    requested?.universityId ||
+    universities.find((u) => u.id === requestedSchool)?.id ||
+    universities.find((u) => u.slug === "fju")?.id ||
+    universities[0]?.id ||
+    "";
+  const visible = items.filter((item) => item.universityId === schoolId);
+  const editing = edit ? visible.find((item) => item.id === edit) ?? null : null;
   const areas = schoolId ? await fetchExploreAreas(schoolId) : [];
   const placesEnabled = hasGoogleMapsKey();
-  const school = universities.find((u) => u.id === (editing?.universityId ?? schoolId));
+  const school = universities.find((u) => u.id === schoolId);
+  const superSchool = scope.universityId ? undefined : schoolId;
 
   const listItems: CampusDealListItem[] = visible.map((item) => ({
     id: item.id,
@@ -57,32 +60,36 @@ export default async function AdminCampusExplorePage({
     <div className="space-y-8">
       <div>
         <h1 className="font-serif text-3xl text-brand-ink">
-          {scope?.schoolName ? `${scope.schoolName}優惠` : "校園優惠管理"}
+          {scope.schoolName ? `${scope.schoolName}校園福利` : "全站校園福利管理"}
         </h1>
         <p className="mt-2 text-sm text-brand-muted">
-          {scope?.schoolName
-            ? `你是${scope.schoolName}的管理員。左邊選擇要修改的優惠，或按「＋ 新增」。`
-            : "請先選擇你負責的學校。選定後就不能改成其他學校。"}
+          {scope.universityId
+            ? `你是${scope.schoolName || "本校"}的管理員。左邊選擇要修改的福利，或按「＋ 新增」。`
+            : "選擇學校後，即可維護該校的校園福利。"}
         </p>
       </div>
 
-      {!scope?.universityId ? (
-        <AdminForm action={assignAdminSchool} submitLabel="成為這所學校的管理員">
-          <Field label="負責學校" required>
-            <select name="university_id" required className={inputClass}>
-              <option value="">請選擇</option>
+      {scope.universityId ? null : (
+        <form method="get" className="flex max-w-xl flex-wrap items-end gap-3">
+          <label className="min-w-60 flex-1 text-sm">
+            管理學校
+            <select key={schoolId} name="school" defaultValue={schoolId} className={inputClass}>
               {universities.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.nameZh}
                 </option>
               ))}
             </select>
-          </Field>
-        </AdminForm>
-      ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+          </label>
+          <button type="submit" className="bg-brand-deep px-4 py-2 text-sm text-brand-cream hover:bg-brand-teal">
+            切換
+          </button>
+        </form>
+      )}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
           <aside className="lg:sticky lg:top-4">
-            <CampusDealList items={listItems} activeId={editing?.id ?? null} />
+            <CampusDealList items={listItems} activeId={editing?.id ?? null} schoolId={superSchool} />
           </aside>
 
           <div className="min-w-0 space-y-5">
@@ -101,7 +108,10 @@ export default async function AdminCampusExplorePage({
                   </Link>
                 ) : null}
                 {editing ? (
-                  <Link href="/admin/campus-explore" className="text-brand-teal">
+                  <Link
+                    href={superSchool ? `/admin/campus-explore?school=${superSchool}` : "/admin/campus-explore"}
+                    className="text-brand-teal"
+                  >
                     改為新增
                   </Link>
                 ) : null}
@@ -109,7 +119,7 @@ export default async function AdminCampusExplorePage({
             </div>
 
             <AdminForm
-              key={editing?.id ?? "new"}
+              key={editing?.id ?? `new-${schoolId}`}
               action={upsertCampusExploreItem}
               submitLabel={editing ? "儲存修改" : "儲存校園優惠"}
               sticky
@@ -137,9 +147,8 @@ export default async function AdminCampusExplorePage({
               >
                 <Field label="適用學校" required>
                   <select
-                    name="university_id"
                     required
-                    defaultValue={editing?.universityId || scope.universityId || ""}
+                    defaultValue={schoolId}
                     disabled
                     className={`${inputClass} disabled:opacity-70`}
                   >
@@ -151,7 +160,7 @@ export default async function AdminCampusExplorePage({
                       </option>
                     ))}
                   </select>
-                  <input type="hidden" name="university_id" value={scope.universityId} />
+                  <input type="hidden" name="university_id" value={schoolId} />
                 </Field>
                 <Field label="分類" required>
                   <select
@@ -377,7 +386,6 @@ export default async function AdminCampusExplorePage({
             </AdminForm>
           </div>
         </div>
-      )}
     </div>
   );
 }

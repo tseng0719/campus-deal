@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { loadAdminDashboard } from "@/lib/admin-dashboard";
 import { parseDateRange, toCsv } from "@/lib/admin-range";
 import { getAdminScope } from "@/lib/admin-scope";
+import { dealTypeOf } from "@/lib/offers/deal-type";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
   const schoolId = scope.universityId;
 
   let csv = "";
-  let filename = `campus-deal-${kind}-${range.from}-${range.to}.csv`;
+  const filename = `campus-deal-${kind}-${range.from}-${range.to}.csv`;
 
   if (kind === "dashboard") {
     const data = await loadAdminDashboard(scope, range);
@@ -48,26 +49,32 @@ export async function GET(request: Request) {
       ...(data ?? []).map((row) => [row.id, row.name_zh, row.status, row.info_scope, row.provider_name, row.created_at]),
     ]);
   } else if (kind === "audit") {
-    const { data } = await supabase
+    let query = supabase
       .from("audit_logs")
       .select("id, actor_id, action, entity_type, entity_id, created_at")
       .gte("created_at", range.fromIso)
       .lte("created_at", range.toIso)
       .order("created_at", { ascending: false })
       .limit(500);
+    if (schoolId) query = query.eq("actor_id", scope.userId);
+    const { data } = await query;
     csv = toCsv([
       ["id", "actor_id", "action", "entity_type", "entity_id", "created_at"],
       ...(data ?? []).map((row) => [row.id, row.actor_id, row.action, row.entity_type, row.entity_id, row.created_at]),
     ]);
   } else if (kind === "offers") {
-    let query = supabase
-      .from("offers")
-      .select("id, title, status, source_type, created_at, claim_count")
-      .order("created_at", { ascending: false });
-    const { data } = await query;
+    if (schoolId) return NextResponse.json({ error: "只有最高管理員可以匯出全站優惠" }, { status: 403 });
+    const { data } = await supabase.from("offers").select("*").order("created_at", { ascending: false });
     csv = toCsv([
-      ["id", "title", "status", "source_type", "claim_count", "created_at"],
-      ...(data ?? []).map((row) => [row.id, row.title, row.status, row.source_type, row.claim_count, row.created_at]),
+      ["id", "title", "status", "deal_type", "claim_count", "created_at"],
+      ...(data ?? []).map((row) => [
+        row.id,
+        row.title,
+        row.status,
+        dealTypeOf(row.source_type, row.deal_type),
+        row.claim_count,
+        row.created_at,
+      ]),
     ]);
   } else {
     return NextResponse.json({ error: "不支援的匯出類型" }, { status: 400 });

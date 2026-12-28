@@ -10,13 +10,13 @@ async function requireAdmin() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "未登入" as const, supabase, user: null };
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const { data: profile } = await supabase.from("profiles").select("role, university_id").eq("id", user.id).maybeSingle();
   if (profile?.role !== "admin") return { error: "需要管理員權限" as const, supabase, user: null };
-  return { error: null, supabase, user };
+  return { error: null, supabase, user, schoolId: profile.university_id as string | null };
 }
 
 export async function resolveBenefitReport(formData: FormData) {
-  const { error, supabase, user } = await requireAdmin();
+  const { error, supabase, user, schoolId } = await requireAdmin();
   if (error || !user) return { error: error ?? "未登入" };
   const kind = String(formData.get("kind") ?? "");
   const id = String(formData.get("id") ?? "");
@@ -34,6 +34,14 @@ export async function resolveBenefitReport(formData: FormData) {
       .eq("id", id)
       .maybeSingle();
     if (!report) return { error: "找不到回報" };
+    if (schoolId) {
+      const { data: item } = await supabase
+        .from("campus_explore_items")
+        .select("university_id")
+        .eq("id", report.item_id)
+        .maybeSingle();
+      if (item?.university_id !== schoolId) return { error: "只能處理本校的回報" };
+    }
     if (sourceUrl) {
       await supabase.from("campus_explore_items").update({ source_url: sourceUrl }).eq("id", report.item_id);
     }
@@ -54,6 +62,7 @@ export async function resolveBenefitReport(formData: FormData) {
       .eq("id", id);
     if (updateError) return { error: updateError.message };
   } else {
+    if (schoolId) return { error: "只有最高管理員可以處理全站優惠回報" };
     const status = decision === "in_review" ? "reviewing" : decision;
     const { data: report } = await supabase.from("reports").select("offer_id").eq("id", id).maybeSingle();
     if (!report) return { error: "找不到回報" };

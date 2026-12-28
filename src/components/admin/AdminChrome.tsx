@@ -1,118 +1,105 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { PortalShell } from "@/components/layout/PortalNav";
+import { queueTotal, useAdminQueue, type AdminQueueItem } from "@/components/admin/AdminQueue";
+import { GroupedPortal, type NavGroup as AdminGroup, type NavItem as AdminItem } from "@/components/layout/GroupedPortal";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
-type AdminItem = { href: string; zh: string; en: string };
+const overview: AdminItem = { href: "/admin", zh: "總覽報表", en: "Overview" };
+const verifications: AdminItem = { href: "/admin/verifications", zh: "學生驗證", en: "Student verification" };
+const partnerships: AdminItem = { href: "/admin/partnerships", zh: "校級特約優惠", en: "Campus partnerships" };
+const submissions: AdminItem = {
+  href: "/admin/submissions",
+  zh: "學生投稿",
+  en: "Submissions",
+  match: ["/admin/submissions", "/admin/library-submissions"],
+};
+const reports: AdminItem = { href: "/admin/reports", zh: "問題回報", en: "Reports" };
+const benefits: AdminItem = { href: "/admin/campus-explore", zh: "校園福利", en: "Campus benefits" };
 
-const review: AdminItem[] = [
-  { href: "/admin/submissions", zh: "投稿", en: "Submissions" },
-  { href: "/admin/reports", zh: "回報", en: "Reports" },
-  { href: "/admin/verifications", zh: "學生身分", en: "Student ID" },
-  { href: "/admin/merchants", zh: "商家", en: "Merchants" },
-  { href: "/admin/offers", zh: "合作優惠", en: "Partner offers" },
-];
-
-const content: AdminItem[] = [
-  { href: "/admin/curated-offers", zh: "官方優惠", en: "Official offers" },
-  { href: "/admin/campus-explore", zh: "校園優惠", en: "Campus deals" },
-  { href: "/admin/brands", zh: "品牌", en: "Brands" },
-  { href: "/admin/announcements", zh: "公告", en: "Announcements" },
-];
-
-const settings: AdminItem[] = [
-  { href: "/admin/members", zh: "會員", en: "Members" },
-  { href: "/admin/universities", zh: "學校", en: "Schools" },
-  { href: "/admin/categories", zh: "分類", en: "Categories" },
-  { href: "/admin/audit-logs", zh: "紀錄", en: "Audit log" },
-];
-
-const sections = [
-  { href: "/admin", zh: "總覽", en: "Overview", items: [] as AdminItem[], match: [] as string[] },
+const superGroups: AdminGroup[] = [
   {
-    href: "/admin/submissions",
-    zh: "審核",
-    en: "Review",
-    items: review,
-    match: [...review.map((item) => item.href), "/admin/library-submissions"],
+    id: "review",
+    zh: "資格與優惠審核",
+    en: "Approvals",
+    items: [
+      verifications,
+      { href: "/admin/school-admins", zh: "學校管理員", en: "School admins" },
+      { href: "/admin/merchants", zh: "商家資格", en: "Merchants" },
+      { href: "/admin/offers", zh: "一般商家優惠", en: "Merchant deals" },
+      partnerships,
+    ],
   },
+  { id: "feedback", zh: "學生回饋", en: "Student feedback", items: [submissions, reports] },
   {
-    href: "/admin/curated-offers",
-    zh: "內容",
+    id: "content",
+    zh: "內容管理",
     en: "Content",
-    items: content,
-    match: content.map((item) => item.href),
+    items: [
+      { href: "/admin/curated-offers", zh: "官方整理優惠", en: "Official curated" },
+      { href: "/admin/brands", zh: "品牌", en: "Brands" },
+      benefits,
+      { href: "/admin/announcements", zh: "公告", en: "Announcements" },
+    ],
   },
   {
-    href: "/admin/members",
-    zh: "設定",
-    en: "Settings",
-    items: settings,
-    match: settings.map((item) => item.href),
+    id: "platform",
+    zh: "平台管理",
+    en: "Platform",
+    items: [
+      { href: "/admin/members", zh: "會員", en: "Members" },
+      { href: "/admin/universities", zh: "學校", en: "Schools" },
+      { href: "/admin/categories", zh: "分類", en: "Categories" },
+      { href: "/admin/audit-logs", zh: "操作紀錄", en: "Audit log" },
+    ],
   },
 ];
 
-function itemIsCurrent(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+const schoolGroups: AdminGroup[] = [
+  { id: "review", zh: "審核", en: "Approvals", items: [verifications, partnerships] },
+  { id: "feedback", zh: "學生回饋", en: "Student feedback", items: [submissions, reports] },
+  { id: "content", zh: "內容管理", en: "Content", items: [benefits] },
+  {
+    id: "platform",
+    zh: "管理",
+    en: "Manage",
+    items: [{ href: "/admin/audit-logs", zh: "我的操作紀錄", en: "My activity" }],
+  },
+];
 
 export function AdminChrome({
   children,
   schoolName,
   schoolNameEn,
+  isSchoolAdmin,
+  initialQueue,
 }: {
   children: React.ReactNode;
   schoolName: string;
   schoolNameEn: string;
+  isSchoolAdmin: boolean;
+  initialQueue: AdminQueueItem[];
 }) {
-  const pathname = usePathname();
   const { locale } = useLocale();
   const en = locale === "en";
-  const current =
-    pathname === "/admin"
-      ? sections[0]
-      : sections.find((section) => section.match.some((href) => itemIsCurrent(pathname, href)));
-  const title = schoolName
+  const queue = useAdminQueue(initialQueue);
+  const title = isSchoolAdmin
     ? en
       ? `${schoolNameEn || schoolName} admin`
-      : `${schoolName}管理員`
+      : `${schoolName || "學校"}管理員`
     : en
-      ? "Admin"
-      : "平台管理後台";
+      ? "Super admin"
+      : "最高管理員後台";
 
   return (
-    <PortalShell
+    <GroupedPortal
       title={title}
-      links={sections.map((section) => ({
-        href: section.href,
-        label: en ? section.en : section.zh,
-        match: section.match,
-      }))}
-      activePath={pathname}
+      home={overview}
+      groups={isSchoolAdmin ? schoolGroups : superGroups}
+      counts={Object.fromEntries(queue.map((item) => [item.href, item.count]))}
+      homeCount={queueTotal(queue)}
+      badgeLabel={(count) => (en ? `${count} items to review` : `${count} 件待處理`)}
     >
-      {current?.items.length ? (
-        <nav className="mb-6 flex gap-2 overflow-x-auto border-b border-brand-deep/10 pb-3">
-          {current.items.map((item) => {
-            const active = itemIsCurrent(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={
-                  active
-                    ? "shrink-0 bg-brand-sage/40 px-3 py-1.5 text-sm text-brand-deep"
-                    : "shrink-0 bg-brand-mint/30 px-3 py-1.5 text-sm text-brand-deep hover:bg-brand-mint/50"
-                }
-              >
-                {en ? item.en : item.zh}
-              </Link>
-            );
-          })}
-        </nav>
-      ) : null}
       {children}
-    </PortalShell>
+    </GroupedPortal>
   );
 }

@@ -1,5 +1,5 @@
 import { AdminReviewDashboard } from "@/components/admin/AdminReviewDashboard";
-import { getAdminScope } from "@/lib/admin-scope";
+import { requireAdminPage } from "@/lib/admin-scope";
 import { DUAL_TAIPEI_REGIONS } from "@/lib/data/universities";
 import { createClient } from "@/lib/supabase/server";
 
@@ -9,8 +9,8 @@ export default async function AdminSubmissionsPage({
   searchParams: Promise<{ status?: string; scope?: string; school?: string; category?: string; from?: string }>;
 }) {
   const filters = await searchParams;
-  const scope = await getAdminScope();
-  const schoolId = scope?.universityId ?? null;
+  const scope = await requireAdminPage("/admin/submissions");
+  const schoolId = scope.universityId;
   const supabase = await createClient();
   const statuses = ["pending", "approved", "revision_required", "rejected"] as const;
   const counts = await Promise.all(

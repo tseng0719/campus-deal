@@ -46,26 +46,10 @@ async function requireAdmin() {
   return { supabase, user, universityId: profile.university_id as string | null };
 }
 
-export async function assignAdminSchool(
-  _prev: AdminState,
-  formData: FormData,
-): Promise<AdminState> {
-  try {
-    const { supabase, user, universityId } = await requireAdmin();
-    if (universityId) return { error: "已經是這所學校的管理員" };
-    const nextSchool = String(formData.get("university_id") ?? "").trim();
-    if (!nextSchool) return { error: "請選擇學校" };
-    const { error } = await supabase
-      .from("profiles")
-      .update({ university_id: nextSchool })
-      .eq("id", user.id)
-      .is("university_id", null);
-    if (error) return { error: error.message };
-    revalidatePath("/admin");
-    return { success: "已設定為這所學校的管理員" };
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : "儲存失敗" };
-  }
+async function requireSuperAdmin() {
+  const result = await requireAdmin();
+  if (result.universityId) throw new Error("只有最高管理員可以執行這項操作");
+  return result;
 }
 
 export type AdminState = { error?: string; success?: string };
@@ -75,7 +59,7 @@ export async function upsertBrand(
   formData: FormData,
 ): Promise<AdminState> {
   try {
-    const { supabase, user } = await requireAdmin();
+    const { supabase, user } = await requireSuperAdmin();
     const id = String(formData.get("id") ?? "");
     const payload = {
       name_zh: String(formData.get("name_zh") ?? "").trim(),
@@ -116,7 +100,7 @@ export async function upsertCuratedOffer(
 ): Promise<AdminState> {
   let createdId: string | null = null;
   try {
-    const { supabase, user } = await requireAdmin();
+    const { supabase, user } = await requireSuperAdmin();
     const id = String(formData.get("id") ?? "").trim();
     const endsRaw = String(formData.get("ends_at") ?? "").trim();
     const verifiedRaw = String(formData.get("last_verified_at") ?? "").trim();
@@ -244,6 +228,76 @@ export async function upsertCuratedOffer(
   return { success: "官方優惠已儲存" };
 }
 
+export async function saveAnnouncement(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  try {
+    const { supabase, user } = await requireSuperAdmin();
+    const id = String(formData.get("id") ?? "").trim();
+    const title = String(formData.get("title") ?? "").trim();
+    const body = String(formData.get("body") ?? "").trim();
+    const published = formData.get("is_published") === "on";
+    if (!title || !body) return { error: "請填寫公告標題與內容" };
+    const now = new Date().toISOString();
+    const payload = { title, body, is_published: published, published_at: published ? now : null, updated_at: now };
+    const { data, error } = id
+      ? await supabase.from("announcements").update(payload).eq("id", id).select("id").maybeSingle()
+      : await supabase.from("announcements").insert({ ...payload, created_by: user.id }).select("id").maybeSingle();
+    if (error || !data) return { error: error?.message ?? "無法儲存公告" };
+    await writeAuditLog({ action: "save_announcement", entityType: "announcement", entityId: data.id, meta: { title, published } });
+    revalidatePath("/admin/announcements");
+    revalidatePath("/student");
+    return { success: "公告已儲存" };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "儲存失敗" };
+  }
+}
+
+export async function saveCategory(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  try {
+    const { supabase } = await requireSuperAdmin();
+    const id = String(formData.get("id") ?? "").trim();
+    const payload = {
+      name_zh: String(formData.get("name_zh") ?? "").trim(),
+      name_en: String(formData.get("name_en") ?? "").trim(),
+      description_zh: String(formData.get("description_zh") ?? "").trim(),
+      sort_order: Number(formData.get("sort_order") ?? 0) || 0,
+    };
+    if (!payload.name_zh) return { error: "請填寫分類名稱" };
+    const slug = toSlug(String(formData.get("slug") ?? ""));
+    if (!id && !slug) return { error: "請填寫英文代稱" };
+    const { data, error } = id
+      ? await supabase.from("categories").update(payload).eq("id", id).select("id").maybeSingle()
+      : await supabase.from("categories").insert({ ...payload, slug }).select("id").maybeSingle();
+    if (error || !data) return { error: error?.message ?? "無法儲存分類" };
+    await writeAuditLog({ action: "save_category", entityType: "category", entityId: data.id, meta: { name: payload.name_zh } });
+    revalidatePath("/admin/categories");
+    revalidatePath("/offers");
+    return { success: "分類已儲存" };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "儲存失敗" };
+  }
+}
+
+export async function saveUniversity(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  try {
+    const { supabase } = await requireSuperAdmin();
+    const id = String(formData.get("id") ?? "").trim();
+    const payload = {
+      name_zh: String(formData.get("name_zh") ?? "").trim(),
+      name_en: String(formData.get("name_en") ?? "").trim(),
+      email_domain: String(formData.get("email_domain") ?? "").trim(),
+      is_active: formData.get("is_active") === "on",
+    };
+    if (!id || !payload.name_zh) return { error: "請填寫學校名稱" };
+    const { data, error } = await supabase.from("universities").update(payload).eq("id", id).select("id").maybeSingle();
+    if (error || !data) return { error: error?.message ?? "無法儲存學校資料" };
+    await writeAuditLog({ action: "save_university", entityType: "university", entityId: data.id, meta: payload });
+    revalidatePath("/admin/universities");
+    return { success: "學校資料已儲存" };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "儲存失敗" };
+  }
+}
+
 export async function upsertCampusExploreItem(
   _prev: AdminState,
   formData: FormData,
@@ -340,11 +394,18 @@ export async function upsertCampusExploreItem(
       return { error: "公開上架前必須填寫折扣／學生專屬價格標示" };
     }
 
-    const { error } = id
-      ? await supabase.from("campus_explore_items").update(payload).eq("id", id)
-      : await supabase.from("campus_explore_items").insert({ ...payload, created_by: user.id });
+    const { data: saved, error } = id
+      ? await supabase.from("campus_explore_items").update(payload).eq("id", id).select("id").maybeSingle()
+      : await supabase.from("campus_explore_items").insert({ ...payload, created_by: user.id }).select("id").maybeSingle();
 
     if (error) return { error: error.message };
+    if (!saved) return { error: "找不到這筆校園福利，或沒有權限修改" };
+    await writeAuditLog({
+      action: id ? "update_campus_benefit" : "create_campus_benefit",
+      entityType: "campus_explore_item",
+      entityId: saved.id,
+      meta: { title: payload.name_zh, status, university_id: payload.university_id },
+    });
 
     const { data: school } = await supabase
       .from("universities")

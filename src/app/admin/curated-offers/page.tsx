@@ -7,6 +7,7 @@ import {
 } from "@/components/admin/CuratedOfferList";
 import { Field, FormSection, inputClass } from "@/components/admin/FormParts";
 import { TitleSlugFields } from "@/components/admin/TitleSlugFields";
+import { requireSuperAdminPage } from "@/lib/admin-scope";
 import { createClient } from "@/lib/supabase/server";
 
 function relationName(
@@ -25,6 +26,7 @@ export default async function AdminCuratedOffersPage({
 }: {
   searchParams: Promise<{ edit?: string }>;
 }) {
+  await requireSuperAdminPage("/admin/curated-offers");
   const { edit } = await searchParams;
   const supabase = await createClient();
   const [{ data: brands }, { data: categories }, { data: offers }, editingResult] =

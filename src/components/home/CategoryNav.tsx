@@ -12,19 +12,19 @@ export function CategoryNav() {
 
   return (
     <section className="bg-brand-cream">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 pb-12 pt-10 md:flex-row md:items-center md:gap-10 md:px-6 md:pb-16 md:pt-12">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-12 pt-10 md:px-6 md:pb-16 md:pt-12 lg:flex-row lg:items-center lg:gap-10">
         <div className="shrink-0">
           <h2 className="magazine-title text-3xl">{t.exploreOffers}</h2>
           <span className="magazine-underline" />
         </div>
-        <div className="flex min-w-0 flex-1 gap-5 overflow-x-auto pb-2 md:justify-between md:overflow-visible">
+        <div className="grid min-w-0 flex-1 grid-cols-4 gap-x-2 gap-y-5 sm:grid-cols-7 sm:gap-x-3">
           {categories.map((category) => (
             <Link
               key={category.id}
               href={`/offers?category=${category.slug}`}
-              className="group flex w-[5.4rem] shrink-0 flex-col items-center text-center md:w-auto"
+              className="group flex min-w-0 flex-col items-center text-center"
             >
-              <span className="relative mb-2 block h-[4.6rem] w-[4.6rem] md:h-20 md:w-20">
+              <span className="relative mb-2 block aspect-square w-full max-w-16 lg:max-w-20">
                 <Image
                   src={iconForCategorySlug(category.slug)}
                   alt=""

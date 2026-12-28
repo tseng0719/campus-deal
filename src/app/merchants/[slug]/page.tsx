@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { MerchantLocation } from "@/components/merchants/MerchantLocation";
 import { OfferCard } from "@/components/offers/OfferCard";
+import { merchantMapTarget } from "@/lib/merchant-location";
 import { fetchMerchantBySlug } from "@/lib/data/merchants";
 import { fetchPublishedOffers } from "@/lib/data/offers";
 
@@ -38,10 +40,12 @@ export default async function MerchantDetailPage({ params }: MerchantPageProps) 
         <p className="mt-4 max-w-2xl text-base leading-7 text-brand-muted">
           {merchant.descriptionZh || merchant.shortDescriptionZh}
         </p>
-        {merchant.address ? (
+        {merchant.address && !merchantMapTarget(merchant.address, merchant.city) ? (
           <p className="mt-3 text-sm font-semibold text-brand-teal">{merchant.address}</p>
         ) : null}
       </div>
+
+      <MerchantLocation name={merchant.nameZh} address={merchant.address ?? ""} city={merchant.city} />
 
       <h2 className="mt-12 font-serif text-2xl text-brand-deep">進行中優惠</h2>
       {offers.length ? (

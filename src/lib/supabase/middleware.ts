@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { schoolAdminCanOpen } from "@/lib/roles";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -41,24 +42,27 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (user && (needsAdmin || needsMerchant)) {
+  if (user && (needsAdmin || needsMerchant || needsStudent)) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, university_id")
       .eq("id", user.id)
       .maybeSingle();
 
-    if (needsAdmin && profile?.role !== "admin") {
+    const go = (path: string) => {
       const url = request.nextUrl.clone();
-      url.pathname = "/";
-      return NextResponse.redirect(url);
-    }
+      url.pathname = path;
+      url.search = "";
+      const response = NextResponse.redirect(url);
+      supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+      return response;
+    };
 
-    if (needsMerchant && profile?.role !== "merchant" && profile?.role !== "admin") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/";
-      return NextResponse.redirect(url);
-    }
+    if (needsAdmin && profile?.role !== "admin") return go("/");
+    if (needsAdmin && profile?.university_id && !schoolAdminCanOpen(pathname)) return go("/admin");
+    if (needsMerchant && profile?.role !== "merchant") return go("/");
+    if (needsStudent && profile?.role === "admin") return go("/admin");
+    if (needsStudent && profile?.role === "merchant") return go("/merchant");
   }
 
   return supabaseResponse;

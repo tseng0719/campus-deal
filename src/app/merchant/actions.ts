@@ -1,8 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { writeAuditLog } from "@/lib/audit";
-import { notifyStudent } from "@/lib/student-status-write";
+import { workflowError } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
 async function requireMerchant() {
@@ -12,7 +11,7 @@ async function requireMerchant() {
   } = await supabase.auth.getUser();
   if (!user) return { error: "請先登入" as const, supabase, user: null, merchant: null };
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profile?.role !== "merchant" && profile?.role !== "admin") {
+  if (profile?.role !== "merchant") {
     return { error: "需要商家權限" as const, supabase, user: null, merchant: null };
   }
   const { data: merchant } = await supabase
@@ -26,126 +25,150 @@ async function requireMerchant() {
   return { error: null, supabase, user, merchant };
 }
 
-function slugify(value: string) {
-  return (
-    value
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9\u4e00-\u9fff]+/gi, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 48) || "offer"
-  );
+function field(formData: FormData, name: string) {
+  return String(formData.get(name) ?? "").trim();
+}
+
+function revalidateOffers() {
+  revalidatePath("/merchant", "layout");
+  revalidatePath("/admin", "layout");
+  revalidatePath("/offers");
+  revalidatePath("/");
 }
 
 export async function saveMerchantProfile(formData: FormData) {
   const { error, supabase, merchant } = await requireMerchant();
   if (error || !merchant) return { error: error ?? "找不到商家資料" };
-  const { error: updateError } = await supabase
+  const description = field(formData, "description");
+  const { data, error: updateError } = await supabase
     .from("merchants")
     .update({
-      name: String(formData.get("name") ?? "").trim() || merchant.name,
-      address: String(formData.get("address") ?? "").trim(),
-      description: String(formData.get("description") ?? "").trim(),
-      short_description: String(formData.get("description") ?? "").trim().slice(0, 80),
+      name: field(formData, "name") || merchant.name,
+      address: field(formData, "address").slice(0, 200),
+      description,
+      short_description: description.slice(0, 80),
     })
-    .eq("id", merchant.id);
-  if (updateError) return { error: updateError.message };
+    .eq("id", merchant.id)
+    .select("id")
+    .maybeSingle();
+  if (updateError || !data) return { error: workflowError(updateError?.message ?? "無法儲存商家資料") };
   revalidatePath("/merchant/profile");
   revalidatePath("/merchants");
+  revalidatePath(`/merchants/${merchant.slug}`);
+  revalidatePath("/offers/[slug]", "page");
   return { ok: true };
 }
 
-export async function createMerchantOffer(formData: FormData) {
-  const { error, supabase, user, merchant } = await requireMerchant();
-  if (error || !merchant || !user) return { error: error ?? "找不到商家資料" };
-  if (merchant.status !== "approved") return { error: "商家尚未通過審核，不能建立優惠" };
+export async function resubmitMerchantApplication(formData: FormData) {
+  const { error, supabase, merchant } = await requireMerchant();
+  if (error || !merchant) return { error: error ?? "找不到商家資料" };
+  const contactName = field(formData, "contact_name");
+  const contactPhone = field(formData, "contact_phone");
+  const note = field(formData, "application_note");
+  if (!contactName || !contactPhone || !note) return { error: "請填寫聯絡人、電話與合作說明" };
+  const rpc = await supabase.rpc("resubmit_merchant_application", {
+    p_merchant_id: merchant.id,
+    p_contact_name: contactName,
+    p_contact_phone: contactPhone,
+    p_note: note,
+  });
+  if (rpc.error) return { error: workflowError(rpc.error.message) };
+  revalidatePath("/merchant", "layout");
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
 
-  const title = String(formData.get("title") ?? "").trim();
-  const discount = String(formData.get("discount_label") ?? "").trim();
-  const description = String(formData.get("description") ?? "").trim();
-  const categoryId = String(formData.get("category_id") ?? "").trim();
-  const starts = String(formData.get("starts_at") ?? "").trim();
-  const ends = String(formData.get("ends_at") ?? "").trim();
-  const stock = Number(formData.get("stock_total") ?? 0);
-  if (!title || !discount || !description || !categoryId || !starts || !ends || stock <= 0) {
-    return { error: "請完整填寫優惠資料與發放數量" };
+export async function saveMerchantOffer(formData: FormData) {
+  const { error, supabase, merchant } = await requireMerchant();
+  if (error || !merchant) return { error: error ?? "找不到商家資料" };
+  if (merchant.status !== "approved") return { error: "商家尚未通過合作資格審核，不能建立優惠" };
+
+  const offerId = field(formData, "offer_id") || null;
+  const dealType = field(formData, "deal_type");
+  if (dealType !== "merchant_deal" && dealType !== "campus_partnership") return { error: "請選擇優惠類型" };
+  const starts = field(formData, "starts_at");
+  const ends = field(formData, "ends_at");
+  const stock = Number(field(formData, "stock_total"));
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  if (!datePattern.test(starts) || !datePattern.test(ends)) return { error: "請設定活動期限" };
+  if (ends < starts) return { error: "結束日不能早於開始日" };
+  if (!Number.isInteger(stock) || stock <= 0) return { error: "發放數量需為正整數" };
+
+  const allSchools = dealType === "merchant_deal" && field(formData, "school_scope") === "all";
+  const schools = allSchools ? [] : [...new Set(formData.getAll("university_ids").map(String).filter(Boolean))];
+  if (!allSchools && !schools.length) {
+    return { error: dealType === "campus_partnership" ? "校級特約優惠至少要選擇一所合作學校" : "請至少選擇一所適用學校" };
   }
+  const partnershipUnit = dealType === "campus_partnership" ? field(formData, "partnership_unit") : "";
+  if (dealType === "campus_partnership" && !partnershipUnit) return { error: "請填寫合作的學校單位" };
 
-  const { data, error: insertError } = await supabase
-    .from("offers")
-    .insert({
-      merchant_id: merchant.id,
-      category_id: categoryId,
-      slug: `${slugify(title)}-${Date.now().toString(36)}`,
-      title,
-      subtitle: merchant.name,
-      description,
-      discount_label: discount,
-      terms: [],
+  const terms = field(formData, "terms")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 12);
+
+  const rpc = await supabase.rpc("save_merchant_offer", {
+    p_offer_id: offerId,
+    p_payload: {
+      deal_type: dealType,
+      title: field(formData, "title"),
+      discount_label: field(formData, "discount_label"),
+      description: field(formData, "description"),
+      partnership_unit: partnershipUnit,
+      category_id: field(formData, "category_id"),
       starts_at: `${starts}T00:00:00+08:00`,
       ends_at: `${ends}T23:59:59+08:00`,
       stock_total: stock,
-      stock_remaining: stock,
-      claim_count: 0,
-      status: "draft",
-      source_type: "merchant",
-      redemption_type: "platform_coupon",
-      eligibility: "已驗證的 Campus Deal 學生會員",
-      how_to_use: "領券後向店員出示核銷碼",
-      created_by: user.id,
-      provider_name: merchant.name,
-    })
-    .select("id")
-    .maybeSingle();
-  if (insertError) return { error: insertError.message };
-  await writeAuditLog({
-    action: "create_partner_offer_draft",
-    entityType: "offer",
-    entityId: data?.id ?? merchant.id,
-    meta: { title },
+      terms,
+    },
+    p_university_ids: schools,
+    p_submit: field(formData, "intent") !== "draft",
   });
-  revalidatePath("/merchant/offers");
-  revalidatePath("/admin/offers");
-  revalidatePath("/admin");
+  if (rpc.error) return { error: workflowError(rpc.error.message) };
+  revalidateOffers();
   return { ok: true };
 }
 
-export async function redeemCoupon(formData: FormData) {
+export async function archiveMerchantOffer(offerId: string) {
   const { error, supabase, merchant } = await requireMerchant();
   if (error || !merchant) return { error: error ?? "找不到商家資料" };
-  const code = String(formData.get("code") ?? "").trim();
-  if (!code) return { error: "請輸入核銷碼" };
-  const { error: rpcError } = await supabase.rpc("redeem_coupon", { p_code: code });
-  if (rpcError) {
-    const message = rpcError.message.toLowerCase();
-    if (message.includes("coupon_not_found")) return { error: "找不到這組核銷碼" };
-    if (message.includes("coupon_not_claimable")) return { error: "這張券已使用或無法核銷" };
-    if (message.includes("coupon_expired")) return { error: "這張券已過期" };
-    if (message.includes("not_merchant_owner")) return { error: "這張券不屬於你的店家" };
-    return { error: rpcError.message };
-  }
-  const { data: redeemed } = await supabase
-    .from("coupons")
-    .select("user_id, offers(title)")
-    .eq("code", code.toUpperCase())
-    .maybeSingle();
-  if (redeemed?.user_id) {
-    const offer = Array.isArray(redeemed.offers) ? redeemed.offers[0] : redeemed.offers;
-    const title = offer?.title || "優惠券";
-    await notifyStudent({
-      userId: redeemed.user_id,
-      kind: "coupon_redeemed",
-      titleZh: "優惠券已使用",
-      titleEn: "Coupon redeemed",
-      bodyZh: `「${title}」已完成核銷。`,
-      bodyEn: `Your coupon for "${title}" was redeemed.`,
-      href: "/student/coupons?view=used",
-    });
-  }
-  revalidatePath("/merchant/redeem");
-  revalidatePath("/merchant/redemptions");
-  revalidatePath("/merchant");
-  revalidatePath("/student/coupons");
+  const rpc = await supabase.rpc("archive_merchant_offer", { p_offer_id: offerId });
+  if (rpc.error) return { error: workflowError(rpc.error.message) };
+  revalidateOffers();
+  return { ok: true };
+}
+
+function couponError(message: string) {
+  const value = message.toLowerCase();
+  if (value.includes("coupon_not_found")) return "找不到這組核銷碼";
+  if (value.includes("coupon_not_claimable")) return "這張券已核銷或無法使用";
+  if (value.includes("coupon_expired")) return "這張券已過期";
+  if (value.includes("not_merchant_owner")) return "這張券不屬於你的店家";
+  return workflowError(message);
+}
+
+export type CouponPreview = { code: string; title: string; discount_label: string; expires_at: string };
+
+export async function previewCoupon(code: string): Promise<{ error?: string; coupon?: CouponPreview }> {
+  const { error, supabase, merchant } = await requireMerchant();
+  if (error || !merchant) return { error: error ?? "找不到商家資料" };
+  const value = code.trim().toUpperCase();
+  if (!value) return { error: "請輸入核銷碼" };
+  const rpc = await supabase.rpc("preview_coupon", { p_code: value });
+  if (rpc.error) return { error: couponError(rpc.error.message) };
+  return { coupon: rpc.data as CouponPreview };
+}
+
+export async function redeemCoupon(code: string) {
+  const { error, supabase, merchant } = await requireMerchant();
+  if (error || !merchant) return { error: error ?? "找不到商家資料" };
+  const value = code.trim().toUpperCase();
+  if (!value) return { error: "請輸入核銷碼" };
+  const { error: rpcError } = await supabase.rpc("redeem_coupon", { p_code: value });
+  if (rpcError) return { error: couponError(rpcError.message) };
+  revalidatePath("/merchant", "layout");
+  revalidatePath("/student", "layout");
   revalidatePath("/admin");
   return { ok: true };
 }

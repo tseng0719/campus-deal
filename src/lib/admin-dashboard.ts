@@ -133,7 +133,7 @@ export async function loadAdminDashboard(
     ).length +
     merchantRows.filter((row) => row.status === "pending" && inRange(row.created_at, range)).length +
     offerRows.filter(
-      (row) => row.source_type === "merchant" && row.status === "draft" && inRange(row.created_at, range),
+      (row) => row.source_type === "merchant" && row.status === "pending_review" && inRange(row.created_at, range),
     ).length;
 
   const categoryCounts = new Map<string, number>();
@@ -208,7 +208,7 @@ export async function loadAdminDashboard(
           key: "published-offers",
           labelZh: "期間發布優惠",
           labelEn: "Offers published",
-          value: publishedOffers + newCampus,
+          value: publishedOffers + publishedCampus,
           formulaZh: "選定日期內建立且目前公開的官方／合作／校園優惠",
           formulaEn: "Public official, partner, and campus deals created in the selected dates",
         },
@@ -217,8 +217,8 @@ export async function loadAdminDashboard(
           labelZh: "待審核件數",
           labelEn: "Pending reviews",
           value: pending,
-          formulaZh: "選定日期內仍待審的投稿、驗證、商家、合作優惠草稿與未結案回報",
-          formulaEn: "Pending submissions, verifications, merchants, partner drafts, and open reports created in the selected dates",
+          formulaZh: "選定日期內仍待審的投稿、驗證、商家、商家優惠與未結案回報",
+          formulaEn: "Pending submissions, verifications, merchants, merchant offers, and open reports created in the selected dates",
         },
         {
           key: "claims",

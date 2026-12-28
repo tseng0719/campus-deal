@@ -1,16 +1,10 @@
+import Link from "next/link";
 import { StatBlock } from "@/components/layout/PortalNav";
-import { createClient } from "@/lib/supabase/server";
+import { loadOwnMerchant } from "@/lib/data/deal-workflow";
+import { merchantStatusLabel } from "@/lib/offers/deal-type";
 
 export default async function MerchantDashboardPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("id, name, status")
-    .eq("owner_id", user?.id ?? "")
-    .maybeSingle();
+  const { supabase, merchant } = await loadOwnMerchant();
 
   const { data: offers } = merchant
     ? await supabase.from("offers").select("id, status, claim_count").eq("merchant_id", merchant.id)
@@ -22,18 +16,32 @@ export default async function MerchantDashboardPage() {
   const claimed = (coupons ?? []).length;
   const used = (coupons ?? []).filter((row) => row.status === "used").length;
   const live = (offers ?? []).filter((row) => row.status === "published").length;
+  const reviewing = (offers ?? []).filter((row) => row.status === "pending_review").length;
   const rate = claimed ? Math.round((used / claimed) * 100) : 0;
 
   return (
     <div>
       <h1 className="font-serif text-3xl text-brand-deep">商家 Dashboard</h1>
       <p className="mt-2 text-sm text-brand-deep/65">
-        {merchant?.name || "尚未建立商家"} · 審核狀態：{merchant?.status || "無"}
+        {merchant?.name || "尚未建立商家"} · 合作資格：{merchantStatusLabel(merchant?.status)}
       </p>
-      <div className="mt-8 grid gap-6 sm:grid-cols-3">
-        <StatBlock label="進行中優惠" value={String(live)} hint="狀態為 published 的合作優惠" />
+      {merchant && merchant.status !== "approved" ? (
+        <p className="status-banner mt-6 text-sm">
+          {merchant.status === "rejected"
+            ? "合作申請未通過。"
+            : merchant.status === "suspended"
+              ? "商家合作資格目前暫停中。"
+              : "合作申請審核中，通過後即可建立優惠。"}
+          <Link href="/merchant/profile" className="ml-2 underline underline-offset-4">
+            查看申請狀態
+          </Link>
+        </p>
+      ) : null}
+      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <StatBlock label="已上架優惠" value={String(live)} hint="通過審核並公開的優惠" />
+        <StatBlock label="審核中" value={String(reviewing)} hint="等待管理員審核的優惠" />
         <StatBlock label="領取數" value={String(claimed)} hint="學生成功領取的優惠券" />
-        <StatBlock label="核銷率" value={`${rate}%`} hint="已核銷張數 ÷ 已領取張數" />
+        <StatBlock label="核銷率" value={`${rate}%`} hint={`已核銷 ${used} 張`} />
       </div>
     </div>
   );

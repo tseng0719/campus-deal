@@ -37,9 +37,21 @@ export default async function OfferDetailPage({ params }: OfferDetailProps) {
         .maybeSingle()
     : { data: null };
   const identity = user ? await loadStudentIdentity(user.id) : null;
+  const { data: schools } = offer.universityIds.length
+    ? await supabase.from("universities").select("id, name_zh, name_en").in("id", offer.universityIds)
+    : { data: [] };
+  const { data: merchant } =
+    offer.sourceType === "merchant" && offer.merchantId
+      ? await supabase.from("merchants").select("name, address, city").eq("id", offer.merchantId).maybeSingle()
+      : { data: null };
+  const studentSchool =
+    identity?.latest?.status === "verified" ? identity.latest.universityId : identity?.universityId ?? "";
+  const schoolRestricted = offer.universityIds.length > 0 || offer.dealType === "campus_partnership";
   return (
     <OfferDetailView
       offer={offer}
+      schools={(schools ?? []).map((school) => ({ id: school.id, nameZh: school.name_zh, nameEn: school.name_en || school.name_zh }))}
+      schoolEligible={!schoolRestricted || offer.universityIds.includes(studentSchool)}
       saved={Boolean(saved)}
       signedIn={Boolean(user)}
       existingCode={coupon?.code ?? ""}
@@ -48,6 +60,7 @@ export default async function OfferDetailPage({ params }: OfferDetailProps) {
       canClaim={Boolean(identity?.canClaim)}
       studentRole={identity?.role ?? ""}
       awaitingSync={Boolean(identity?.awaitingSync)}
+      location={merchant?.address ? { name: merchant.name, address: merchant.address, city: merchant.city ?? "" } : null}
     />
   );
 }

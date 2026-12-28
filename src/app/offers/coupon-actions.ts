@@ -11,6 +11,7 @@ function mapClaimError(message: string) {
   if (value.includes("offer_unavailable")) return "這則優惠目前無法領取";
   if (value.includes("offer_not_in_period")) return "這則優惠不在活動期間";
   if (value.includes("out_of_stock")) return "優惠券已領完";
+  if (value.includes("school_not_eligible")) return "這則優惠不適用於你驗證的學校";
   if (value.includes("already_claimed")) return "你已經領過這張優惠券";
   return message;
 }
@@ -39,6 +40,7 @@ export async function claimCoupon(offerId: string) {
   revalidatePath("/student/coupons");
   revalidatePath("/student");
   revalidatePath("/admin");
+  revalidatePath("/merchant", "layout");
   revalidatePath("/offers");
   return { ok: true, code: (data as { code?: string } | null)?.code ?? "" };
 }

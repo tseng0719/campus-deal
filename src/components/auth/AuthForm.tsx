@@ -20,8 +20,13 @@ const authErrors: Record<string, string> = {
   "註冊失敗，請稍後再試": "Sign-up failed. Try again shortly.",
   "註冊成功！請至信箱完成驗證（若專案已啟用），或直接登入。":
     "Account created. Confirm your email if verification is on, or log in.",
-  "申請已送出，請等待平台審核。審核通過後即可建立優惠。":
-    "Application sent. You can create offers after it is approved.",
+  "申請已送出，將由平台統一審核。登入商家後台可查看審核進度，通過後即可建立優惠。":
+    "Application sent. Sign in to the merchant portal to track it. You can create offers after approval.",
+  "請選擇所屬學校": "Select your school",
+  "請選擇有效的學校": "Select a valid school",
+  "請完整填寫商家資料、聯絡人與合作說明": "Fill in the shop details, contact person, and proposal",
+  "商家申請功能尚未啟用，請稍後再試": "Merchant applications are not open yet",
+  "這個電子郵件已經註冊過": "This email is already registered",
 };
 
 function showAuthText(message: string, locale: "zh-TW" | "en") {

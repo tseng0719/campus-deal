@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MerchantLocation } from "@/components/merchants/MerchantLocation";
 import { OfferCard } from "@/components/offers/OfferCard";
 import { getCategory } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
@@ -47,6 +48,8 @@ export function MerchantDetailView({
           <p className="mt-4 text-base text-brand-deep/60">{merchant.address}</p>
         </div>
       </div>
+
+      <MerchantLocation name={m.name} address={merchant.address ?? ""} city={merchant.city} />
 
       <section className="pt-10">
         <h2 className="font-serif text-2xl text-brand-deep">{t.activeOffers}</h2>

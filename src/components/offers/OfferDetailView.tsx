@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { MerchantLocation } from "@/components/merchants/MerchantLocation";
 import { OfferBadges } from "@/components/offers/OfferBadges";
 import { OfferCta } from "@/components/offers/OfferCta";
 import { OfferStudentTools } from "@/components/offers/OfferStudentTools";
 import { OfferVisual } from "@/components/offers/OfferVisual";
-import { getCategory, getMerchant, universities } from "@/data/mock";
+import { getCategory } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { localizeCategoryName, localizeMerchant, localizeOffer } from "@/lib/i18n/localize";
-import { formatOfferPeriod } from "@/lib/offers/labels";
+import { localizeCategoryName, localizeOffer } from "@/lib/i18n/localize";
+import { dealTypeOf } from "@/lib/offers/deal-type";
+import { formatOfferPeriod, sourceLabel } from "@/lib/offers/labels";
 import type { Offer } from "@/lib/types";
 import { claimProgress, formatDate } from "@/lib/utils";
 
@@ -22,8 +24,14 @@ export function OfferDetailView({
   canClaim = false,
   studentRole = "",
   awaitingSync = false,
+  schools = [],
+  schoolEligible = true,
+  location = null,
 }: {
+  location?: { name: string; address: string; city: string } | null;
   offer: Offer;
+  schools?: { id: string; nameZh: string; nameEn: string }[];
+  schoolEligible?: boolean;
   saved?: boolean;
   signedIn?: boolean;
   existingCode?: string;
@@ -35,16 +43,28 @@ export function OfferDetailView({
 }) {
   const { locale, t } = useLocale();
   const localized = localizeOffer(offer, locale);
-  const merchant = offer.merchantId ? getMerchant(offer.merchantId) : null;
   const category = getCategory(offer.categoryId);
   const categoryName = category
     ? localizeCategoryName(category, locale)
     : offer.categoryNameZh;
   const brand = localized.brand || t.partnerMerchant;
-  const schools = universities.filter((u) =>
-    offer.universityIds.includes(u.id),
-  );
   const curated = offer.sourceType === "admin_curated";
+  const en = locale === "en";
+  const dealType = dealTypeOf(offer.sourceType, offer.dealType);
+  const schoolNames = schools.map((s) => (en ? s.nameEn : s.nameZh)).join(en ? ", " : "、");
+  const audience = curated
+    ? [localized.region, schoolNames || t.byOfficialEligibility].filter(Boolean).join(" · ")
+    : schoolNames || (en ? "All verified university students" : "所有已驗證的大學生");
+  const sourceNote =
+    dealType === "campus_partnership"
+      ? en
+        ? `Confirmed by the partner school${offer.partnershipUnit ? ` · ${offer.partnershipUnit}` : ""}`
+        : `已由合作學校確認${offer.partnershipUnit ? ` · 合作單位：${offer.partnershipUnit}` : ""}`
+      : dealType === "merchant_deal"
+        ? en
+          ? "Provided independently by the merchant and reviewed by the platform. Listing a school does not mean an official school partnership."
+          : "由商家自主提供、經平台審核。列出適用學校不代表取得該校的正式合作認證。"
+        : "";
   const progress =
     curated || offer.claimLimit <= 0
       ? null
@@ -90,14 +110,7 @@ export function OfferDetailView({
               <div className="py-4">
                 <dt className="text-sm font-semibold text-brand-teal">{t.regionSchools}</dt>
                 <dd className="mt-1 text-brand-ink">
-                  {localized.region}
-                  {schools.length
-                    ? ` · ${schools
-                        .map((s) => (locale === "en" ? s.nameEn : s.nameZh))
-                        .join(locale === "en" ? ", " : "、")}`
-                    : curated
-                      ? ` · ${t.byOfficialEligibility}`
-                      : ""}
+                  {audience}
                 </dd>
               </div>
               <div className="py-4">
@@ -109,7 +122,8 @@ export function OfferDetailView({
               <div className="py-4">
                 <dt className="text-sm font-semibold text-brand-teal">{t.offerSource}</dt>
                 <dd className="mt-1 text-brand-ink">
-                  {curated ? t.sourceOfficial : t.sourcePartner}
+                  {sourceLabel(offer.sourceType, locale, offer.dealType)}
+                  {sourceNote ? <span className="mt-1 block text-sm text-brand-muted">{sourceNote}</span> : null}
                 </dd>
               </div>
               <div className="py-4">
@@ -134,6 +148,7 @@ export function OfferDetailView({
                 </ul>
               </div>
             ) : null}
+            {location ? <MerchantLocation {...location} className="pt-4" /> : null}
             <OfferStudentTools
               offerId={offer.id}
               initialSaved={saved}
@@ -160,6 +175,7 @@ export function OfferDetailView({
               canClaim={canClaim}
               studentRole={studentRole}
               awaitingSync={awaitingSync}
+              schoolEligible={schoolEligible}
             />
           </div>
 
@@ -184,12 +200,12 @@ export function OfferDetailView({
             <p className="mt-6 text-sm leading-5 text-brand-muted">
               {t.curatedNoStock}
             </p>
-          ) : merchant ? (
+          ) : offer.merchantSlug ? (
             <Link
-              href={`/merchants/${merchant.slug}`}
+              href={`/merchants/${offer.merchantSlug}`}
               className="mt-8 block border-t border-brand-deep/10 pt-5 text-base text-brand-teal hover:text-brand-deep"
             >
-              {t.viewMerchant}: {localizeMerchant(merchant, locale).name} →
+              {t.viewMerchant}: {brand} →
             </Link>
           ) : null}
           </div>

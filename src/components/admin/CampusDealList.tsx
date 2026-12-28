@@ -25,10 +25,13 @@ const tabs: { key: Filter; label: string }[] = [
 export function CampusDealList({
   items,
   activeId,
+  schoolId,
 }: {
   items: CampusDealListItem[];
   activeId: string | null;
+  schoolId?: string;
 }) {
+  const schoolQuery = schoolId ? `school=${schoolId}` : "";
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -59,7 +62,7 @@ export function CampusDealList({
             現有優惠 <span className="text-sm text-brand-muted">{items.length}</span>
           </h2>
           <Link
-            href="/admin/campus-explore"
+            href={schoolQuery ? `/admin/campus-explore?${schoolQuery}` : "/admin/campus-explore"}
             className="bg-brand-deep px-3 py-1.5 text-sm text-brand-cream hover:bg-brand-teal"
           >
             ＋ 新增
@@ -99,7 +102,7 @@ export function CampusDealList({
           return (
             <li key={item.id}>
               <Link
-                href={`/admin/campus-explore?edit=${item.id}`}
+                href={`/admin/campus-explore?edit=${item.id}${schoolQuery ? `&${schoolQuery}` : ""}`}
                 aria-current={active ? "true" : undefined}
                 className={`block px-4 py-3 transition-colors ${
                   active

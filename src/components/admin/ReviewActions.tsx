@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notifyAdminQueueChanged } from "@/components/admin/AdminQueue";
 import { Button } from "@/components/ui/Button";
 
 export function ReviewActions({
@@ -12,7 +13,11 @@ export function ReviewActions({
   approveLabel,
   rejectLabel,
   requireRejectNote = false,
+  extra,
+  hideApprove = false,
 }: {
+  extra?: Record<string, string>;
+  hideApprove?: boolean;
   action: (formData: FormData) => Promise<{ error?: string; ok?: boolean }>;
   id: string;
   approveStatus: string;
@@ -35,11 +40,13 @@ export function ReviewActions({
     setMessage("");
     const formData = new FormData();
     formData.set("id", id);
+    for (const [key, value] of Object.entries(extra ?? {})) formData.set(key, value);
     formData.set("decision", status);
     formData.set("status", status);
     formData.set("note", note);
     const result = await action(formData);
     setPending(false);
+    notifyAdminQueueChanged();
     if (result.error) {
       setMessage(result.error);
       router.refresh();
@@ -59,11 +66,14 @@ export function ReviewActions({
         />
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" className="px-3 py-1.5 text-xs" onClick={() => void submit(approveStatus)}>
-          {pending ? "處理中…" : approveLabel}
-        </Button>
+        {hideApprove ? null : (
+          <Button type="button" disabled={pending} className="px-3 py-1.5 text-xs" onClick={() => void submit(approveStatus)}>
+            {pending ? "處理中…" : approveLabel}
+          </Button>
+        )}
         <Button
           type="button"
+          disabled={pending}
           variant="secondary"
           className="px-3 py-1.5 text-xs"
           onClick={() => void submit(rejectStatus)}

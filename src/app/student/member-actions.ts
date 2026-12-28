@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { demoAccounts } from "@/lib/demo-accounts";
-import { updateOwnProfile } from "@/lib/student-status-write";
+import { workflowError } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -62,17 +62,23 @@ export async function updateStudentProfile(formData: FormData) {
     avatarUrl = `${data.publicUrl}?v=${Date.now()}`;
   }
 
-  const patch: { display_name: string; university_id: string | null; avatar_url?: string } = {
+  const { data: current } = await supabase
+    .from("profiles")
+    .select("student_status, university_id")
+    .eq("id", user.id)
+    .maybeSingle();
+  const schoolLocked = current?.student_status === "verified" || current?.student_status === "pending";
+  if (schoolLocked && universityId && universityId !== current?.university_id) {
+    return { error: "驗證中或已驗證的學生不能自行更換學校" };
+  }
+
+  const patch: { display_name: string; university_id?: string | null; avatar_url?: string } = {
     display_name: displayName,
-    university_id: universityId || null,
   };
+  if (!schoolLocked) patch.university_id = universityId || null;
   if (avatarUrl) patch.avatar_url = avatarUrl;
-  const saved = await updateOwnProfile(
-    user.id,
-    patch,
-    supabase.from("profiles").update(patch).eq("id", user.id).select("id").maybeSingle(),
-  );
-  if (saved.error) return { error: saved.error };
+  const saved = await supabase.from("profiles").update(patch).eq("id", user.id).select("id").maybeSingle();
+  if (saved.error || !saved.data) return { error: workflowError(saved.error?.message ?? "無法更新會員資料") };
   revalidatePath("/student/profile");
   revalidatePath("/student");
   return { ok: true };

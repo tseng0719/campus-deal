@@ -2,6 +2,7 @@ import { ReviewActions } from "@/components/admin/ReviewActions";
 import { StatusSyncButton } from "@/components/admin/StatusSyncButton";
 import { reviewStudentVerification } from "@/app/admin/ops-actions";
 import { getAdminScope } from "@/lib/admin-scope";
+import { verificationBucket } from "@/lib/roles";
 import { studentStatusLabel, type StudentStatus } from "@/lib/student-status";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -44,7 +45,9 @@ export default async function AdminVerificationsPage() {
   const proofs = await Promise.all(
     ordered.map(async (row) => {
       if (!row.document_path) return [row.id, ""] as const;
-      const signed = await supabase.storage.from("submission-proofs").createSignedUrl(row.document_path, 3600);
+      const signed = await supabase.storage
+        .from(verificationBucket(row.document_path))
+        .createSignedUrl(row.document_path, 600);
       return [row.id, signed.data?.signedUrl ?? ""] as const;
     }),
   );
@@ -54,7 +57,8 @@ export default async function AdminVerificationsPage() {
     <div>
       <h1 className="font-serif text-3xl text-brand-deep">學生身分審核</h1>
       <p className="mt-2 text-sm text-brand-deep/65">
-        通過後會把學生帳號改為已驗證，才能領取合作商家優惠券。目前待審 {pendingCount} 件。
+        {scope.universityId ? `僅顯示${scope.schoolName || "本校"}的申請。` : "顯示全站各校的申請。"}
+        通過後學生才能領取需要學生身分的優惠券。目前待審 {pendingCount} 件。
       </p>
       <div className="mt-8 space-y-4">
         {ordered.map((row) => {
@@ -101,7 +105,23 @@ export default async function AdminVerificationsPage() {
                   />
                 </div>
               ) : (
-                <p className="mt-2 text-sm text-brand-deep/55">{row.review_note || "已審核"}</p>
+                <>
+                  <p className="mt-2 text-sm text-brand-deep/55">{row.review_note || "已審核"}</p>
+                  {!scope.universityId && row.status === "verified" ? (
+                    <div className="mt-3 max-w-md">
+                      <ReviewActions
+                        action={reviewStudentVerification}
+                        id={row.id}
+                        approveStatus="verified"
+                        rejectStatus="rejected"
+                        approveLabel="通過"
+                        rejectLabel="撤銷驗證"
+                        requireRejectNote
+                        hideApprove
+                      />
+                    </div>
+                  ) : null}
+                </>
               )}
               {needsSync ? <StatusSyncButton id={row.id} /> : null}
             </div>

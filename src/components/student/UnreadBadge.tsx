@@ -2,12 +2,15 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
+import { NOTICE_COLUMNS, toUnreadNotice, type NoticeRow, type UnreadNotice } from "@/lib/notification-targets";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 const EVENT = "campus-deal:notifications-changed";
+const EMPTY: UnreadNotice[] = [];
 
 let shared: number | null = null;
+let notices: UnreadNotice[] | null = null;
 let inflight: Promise<void> | null = null;
 let lastFetch = 0;
 const listeners = new Set<() => void>();
@@ -37,13 +40,18 @@ async function refresh(force = false) {
     } = await supabase.auth.getSession();
     const userId = session?.user.id;
     if (!userId) return;
-    const { count, error } = await supabase
+    const { data, count, error } = await supabase
       .from("notifications")
-      .select("id", { count: "exact", head: true })
+      .select(NOTICE_COLUMNS, { count: "exact" })
       .eq("user_id", userId)
-      .is("read_at", null);
+      .is("read_at", null)
+      .order("created_at", { ascending: false })
+      .limit(100);
     lastFetch = Date.now();
-    if (!error) emit(count ?? 0);
+    if (!error) {
+      notices = ((data ?? []) as NoticeRow[]).map(toUnreadNotice);
+      emit(count ?? notices.length);
+    }
   })().finally(() => {
     inflight = null;
   });
@@ -56,6 +64,7 @@ export function notifyUnreadChanged() {
 
 export function resetUnreadNotifications() {
   lastFetch = 0;
+  notices = null;
   emit(null);
 }
 
@@ -78,15 +87,28 @@ export function useUnreadNotifications(initial: number, enabled = true) {
     void refresh();
     const onChange = () => void refresh(true);
     const onFocus = () => void refresh();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 60_000);
     window.addEventListener(EVENT, onChange);
     window.addEventListener("focus", onFocus);
     return () => {
+      window.clearInterval(timer);
       window.removeEventListener(EVENT, onChange);
       window.removeEventListener("focus", onFocus);
     };
   }, [enabled, pathname]);
 
   if (!enabled) return 0;
+  return current ?? initial;
+}
+
+export function useUnreadNotices(initial: UnreadNotice[] = EMPTY) {
+  const current = useSyncExternalStore(
+    subscribe,
+    () => notices,
+    () => null,
+  );
   return current ?? initial;
 }
 

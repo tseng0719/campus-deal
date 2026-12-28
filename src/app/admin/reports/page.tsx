@@ -1,10 +1,10 @@
 import { ReportManager, type ManagedReport } from "@/components/admin/ReportManager";
-import { getAdminScope } from "@/lib/admin-scope";
+import { requireAdminPage } from "@/lib/admin-scope";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminReportsPage() {
-  const scope = await getAdminScope();
-  const schoolId = scope?.universityId ?? null;
+  const scope = await requireAdminPage("/admin/reports");
+  const schoolId = scope.universityId;
   const supabase = await createClient();
   let campusQuery = supabase
     .from("campus_resource_reports")
@@ -20,11 +20,13 @@ export default async function AdminReportsPage() {
   }
   const [{ data: campus }, { data: offers }] = await Promise.all([
     campusQuery,
-    supabase
-      .from("reports")
-      .select("id, reason, detail, status, created_at, offers(title, slug)")
-      .order("created_at", { ascending: false })
-      .limit(40),
+    schoolId
+      ? Promise.resolve({ data: [] })
+      : supabase
+          .from("reports")
+          .select("id, reason, detail, status, created_at, offers(title, slug)")
+          .order("created_at", { ascending: false })
+          .limit(40),
   ]);
 
   const campusRows: ManagedReport[] = (campus ?? []).map((row) => {

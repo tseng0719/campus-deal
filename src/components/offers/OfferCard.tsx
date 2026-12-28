@@ -38,22 +38,22 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
     return (
       <Link
         href={`/offers/${offer.slug}`}
-        className="group grid items-center gap-6 md:grid-cols-[1.05fr_0.95fr]"
+        className="group grid items-center gap-5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:gap-8"
       >
         <OfferVisual
           offer={offer}
           large
           shape="organic-blob"
-          className="aspect-[5/4] min-h-[16rem] md:min-h-[20rem]"
+          className="aspect-[16/10] w-full sm:aspect-[4/3]"
         />
-        <div className="flex flex-col justify-center">
+        <div className="flex min-w-0 flex-col justify-center">
           <OfferBadges offer={offer} className="mb-3" />
           <p className="text-sm text-brand-teal">
             <span className="whitespace-nowrap">{categoryName}</span>
             {" · "}
             <span className="whitespace-nowrap">{brand}</span>
           </p>
-          <h3 className="mt-2 font-wenkai text-3xl leading-snug text-brand-deep group-hover:text-brand-teal md:text-4xl">
+          <h3 className="mt-2 font-wenkai text-2xl leading-snug text-brand-deep group-hover:text-brand-teal md:text-3xl">
             {localized.title}
           </h3>
           <p className="mt-3 text-base leading-7 text-brand-muted">
@@ -80,10 +80,10 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
     return (
       <Link
         href={`/offers/${offer.slug}`}
-        className="group grid grid-cols-[6.5rem_1fr] items-center gap-4 border-b border-brand-deep/8 py-4 md:grid-cols-[7.5rem_1fr]"
+        className="group grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-4 border-b border-brand-deep/8 py-4 md:grid-cols-[6.5rem_minmax(0,1fr)]"
       >
-        <OfferVisual offer={offer} shape="rounded-full" className="aspect-square" />
-        <div>
+        <OfferVisual offer={offer} shape="rounded-full" className="aspect-square w-full" />
+        <div className="min-w-0">
           <p className="text-sm text-brand-teal">{brand}</p>
           <h3 className="mt-1 font-wenkai text-xl leading-snug text-brand-deep group-hover:text-brand-teal">
             {localized.title}

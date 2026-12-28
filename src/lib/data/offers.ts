@@ -1,4 +1,5 @@
 import { getCategory } from "@/data/mock";
+import { dealTypeOf } from "@/lib/offers/deal-type";
 import type { Brand, Offer, OfferSourceType, RedemptionType } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,7 +36,9 @@ type DbOffer = {
   last_verified_at: string | null;
   external_click_count: number;
   brands?: { name_zh: string; slug: string; kind: string } | null;
-  merchants?: { name: string; slug: string } | null;
+  deal_type?: string | null;
+  partnership_unit?: string | null;
+  merchants?: { name: string; slug: string; status?: string } | null;
   categories?: { slug: string; name_zh: string } | null;
 };
 
@@ -49,6 +52,20 @@ export type OfferFilters = {
   channel?: string;
   includeExpired?: boolean;
 };
+
+const OFFER_SELECT = "*, brands(name_zh, slug, kind), merchants(name, slug, status), categories(slug, name_zh)";
+
+function taipeiDay(value: string) {
+  return new Date(value).toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" });
+}
+
+function isPublic(row: DbOffer) {
+  return row.status === "published" && (!row.merchant_id || row.merchants?.status === "approved");
+}
+
+function approvedLink(link: { review_status?: string | null }) {
+  return !link.review_status || link.review_status === "approved";
+}
 
 function mapDbOffer(row: DbOffer, universityIds: string[] = []): Offer {
   const ends = row.ends_at;
@@ -84,8 +101,8 @@ function mapDbOffer(row: DbOffer, universityIds: string[] = []): Offer {
       : row.source_type === "admin_curated"
         ? "magazine"
         : "compact",
-    startsAt: row.starts_at.slice(0, 10),
-    endsAt: ends ? ends.slice(0, 10) : null,
+    startsAt: taipeiDay(row.starts_at),
+    endsAt: ends ? taipeiDay(ends) : null,
     claimLimit: row.stock_total,
     claimedCount: row.claim_count,
     universityIds,
@@ -95,6 +112,9 @@ function mapDbOffer(row: DbOffer, universityIds: string[] = []): Offer {
     isNew: false,
     isExpiringSoon: daysLeft !== null && daysLeft <= 20 && daysLeft >= 0,
     sourceType: row.source_type,
+    dealType: dealTypeOf(row.source_type, row.deal_type),
+    partnershipUnit: row.partnership_unit ?? "",
+    merchantSlug: row.merchants?.slug ?? "",
     sourceUrl: row.source_url,
     redemptionType: row.redemption_type,
     eligibilityZh: row.eligibility,
@@ -138,7 +158,12 @@ function applyFilters(list: Offer[], filters?: OfferFilters) {
     result = result.filter((o) => o.categorySlug === filters.category);
   }
   if (filters?.source) {
-    result = result.filter((o) => o.sourceType === filters.source);
+    const source = filters.source;
+    result = result.filter((o) =>
+      source === "merchant_deal" || source === "campus_partnership"
+        ? dealTypeOf(o.sourceType, o.dealType) === source
+        : o.sourceType === source,
+    );
   }
   if (filters?.redemption) {
     result = result.filter((o) => o.redemptionType === filters.redemption);
@@ -156,7 +181,7 @@ function applyFilters(list: Offer[], filters?: OfferFilters) {
     result = result.filter(
       (o) =>
         o.universityIds.includes(filters.university!) ||
-        o.universityIds.length === 0,
+        (o.universityIds.length === 0 && o.dealType !== "campus_partnership"),
     );
   }
   if (filters?.q) {
@@ -178,35 +203,29 @@ export async function fetchPublishedOffers(
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("offers")
-      .select(
-        "*, brands(name_zh, slug, kind), merchants(name, slug), categories(slug, name_zh)",
-      )
+      .select(OFFER_SELECT)
       .eq("status", "published")
       .order("last_verified_at", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false });
 
     if (error) return [];
-    if (!data?.length) return [];
+    const rows = ((data ?? []) as unknown as DbOffer[]).filter(isPublic);
+    if (!rows.length) return [];
 
-    const offerIds = data.map((row) => row.id);
+    const offerIds = rows.map((row) => row.id);
     const { data: links } = await supabase
       .from("offer_universities")
-      .select("offer_id, university_id")
+      .select("*")
       .in("offer_id", offerIds);
 
     const universityMap = new Map<string, string[]>();
-    for (const link of links ?? []) {
+    for (const link of (links ?? []).filter(approvedLink)) {
       const current = universityMap.get(link.offer_id) ?? [];
       current.push(link.university_id);
       universityMap.set(link.offer_id, current);
     }
 
-    const list = data.map((row) =>
-      mapDbOffer(
-        row as unknown as DbOffer,
-        universityMap.get(row.id) ?? [],
-      ),
-    );
+    const list = rows.map((row) => mapDbOffer(row, universityMap.get(row.id) ?? []));
     return applyFilters(list, filters);
   } catch {
     return [];
@@ -218,22 +237,21 @@ export async function fetchOfferBySlug(slug: string): Promise<Offer | null> {
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("offers")
-      .select("*, brands(name_zh, slug, kind), merchants(name, slug), categories(slug, name_zh)")
+      .select(OFFER_SELECT)
       .eq("slug", slug)
       .eq("status", "published")
       .maybeSingle();
 
     if (error || !data) return null;
+    const row = data as unknown as DbOffer;
+    if (!isPublic(row)) return null;
 
     const { data: links } = await supabase
       .from("offer_universities")
-      .select("university_id")
-      .eq("offer_id", data.id);
+      .select("*")
+      .eq("offer_id", row.id);
 
-    return mapDbOffer(
-      data as unknown as DbOffer,
-      (links ?? []).map((l) => l.university_id),
-    );
+    return mapDbOffer(row, (links ?? []).filter(approvedLink).map((l) => l.university_id));
   } catch {
     return null;
   }

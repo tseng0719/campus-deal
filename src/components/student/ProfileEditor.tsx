@@ -65,6 +65,7 @@ export function ProfileEditor({
     }
   });
   const verified = studentStatus === "verified" && !awaitingSync;
+  const schoolLocked = studentStatus === "verified" || studentStatus === "pending";
   const avatar = preview || avatarUrl;
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -140,7 +141,7 @@ export function ProfileEditor({
         </label>
         <label className="block text-sm">
           {en ? "School" : "就讀學校"}
-          <select name="university_id" defaultValue={universityId} className={field}>
+          <select name="university_id" defaultValue={universityId} disabled={schoolLocked} className={field}>
             <option value="">{en ? "Not set" : "尚未選擇"}</option>
             {schools.map((school) => (
               <option key={school.id} value={school.id}>
@@ -149,7 +150,13 @@ export function ProfileEditor({
             ))}
           </select>
           <span className="mt-1 block text-xs text-brand-muted">
-            {en ? "Used to personalize your home page." : "用於個人化首頁內容。"}
+            {schoolLocked
+              ? en
+                ? "Your school is locked while verification is pending or approved."
+                : "驗證中或已驗證時，就讀學校會鎖定。"
+              : en
+                ? "Used to personalize your home page."
+                : "用於個人化首頁內容。"}
           </span>
         </label>
         <div className="flex items-center gap-3">
