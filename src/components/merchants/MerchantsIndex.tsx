@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { localizeMerchant, localizePlace } from "@/lib/i18n/localize";
+import { localizeMerchant, localizePlace, merchantInitials } from "@/lib/i18n/localize";
 import type { Merchant } from "@/lib/types";
 
 export function MerchantsIndex({ merchants }: { merchants: Merchant[] }) {
@@ -37,7 +37,7 @@ export function MerchantsIndex({ merchants }: { merchants: Merchant[] }) {
                     <div
                       className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-sage/40 font-serif text-xl text-brand-deep"
                     >
-                      {merchant.logoInitials}
+                      {merchantInitials(merchant, locale)}
                     </div>
                   )}
                   <div>

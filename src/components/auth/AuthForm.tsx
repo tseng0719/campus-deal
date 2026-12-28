@@ -4,6 +4,8 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/Button";
 import type { AuthState } from "@/app/auth/actions";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
+import { workflowError } from "@/lib/roles";
 
 type AuthFormProps = {
   action: (prev: AuthState, formData: FormData) => Promise<AuthState>;
@@ -41,15 +43,22 @@ const authErrors: Record<string, string> = {
   "重設連結已失效，請重新申請": "This reset link has expired. Request a new one.",
   "新密碼不能和舊密碼相同": "The new password must be different from the old one",
   "密碼已更新。": "Password updated.",
+  "請先登入會員帳號": "Sign in with a member account first",
+  "目前的帳號身分不能申請學校管理員": "This account type cannot apply to be a school admin",
+  "公開測試帳號不能申請學校管理員": "The public demo account cannot apply to be a school admin",
+  "請完整填寫學校、姓名、單位職稱與聯絡方式": "Fill in the school, name, unit and title, and contact",
+  "申請已送出，將由平台最高管理員審核。": "Application sent. The super admin will review it.",
+  "Invalid login credentials": "Email or password is incorrect",
+  "Email not confirmed": "Confirm your email before logging in",
 };
 
 function showAuthText(message: string, locale: "zh-TW" | "en") {
   if (locale !== "en") return message;
   if (authErrors[message]) return authErrors[message];
   if (message.startsWith("帳號已建立，但商家資料寫入失敗：")) {
-    return `The account was created, but the shop profile failed to save: ${message.split("：").slice(1).join("：")}`;
+    return `The account was created, but the shop profile failed to save: ${presentText("en", message.split("：").slice(1).join("："))}`;
   }
-  return message;
+  return presentText("en", workflowError(message, true));
 }
 
 export function AuthForm({ action, children, submitLabel }: AuthFormProps) {

@@ -10,6 +10,7 @@ import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import { getCategory } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeCategoryName, localizeOffer } from "@/lib/i18n/localize";
+import { presentText } from "@/lib/i18n/to-english";
 import { dealTypeOf } from "@/lib/offers/deal-type";
 import { formatOfferPeriod, sourceLabel } from "@/lib/offers/labels";
 import type { Offer } from "@/lib/types";
@@ -47,19 +48,19 @@ export function OfferDetailView({
   const category = getCategory(offer.categoryId);
   const categoryName = category
     ? localizeCategoryName(category, locale)
-    : offer.categoryNameZh;
+    : presentText(locale, offer.categoryNameZh);
   const brand = localized.brand || t.partnerMerchant;
   const curated = offer.sourceType === "admin_curated";
   const en = locale === "en";
   const dealType = dealTypeOf(offer.sourceType, offer.dealType);
-  const schoolNames = schools.map((s) => (en ? s.nameEn : s.nameZh)).join(en ? ", " : "、");
+  const schoolNames = schools.map((s) => presentText(locale, s.nameZh, s.nameEn)).join(en ? ", " : "、");
   const audience = curated
     ? [localized.region, schoolNames || t.byOfficialEligibility].filter(Boolean).join(" · ")
     : schoolNames || (en ? "All verified university students" : "所有已驗證的大學生");
   const sourceNote =
     dealType === "campus_partnership"
       ? en
-        ? `Confirmed by the partner school${offer.partnershipUnit ? ` · ${offer.partnershipUnit}` : ""}`
+        ? `Confirmed by the partner school${offer.partnershipUnit ? ` · ${presentText(locale, offer.partnershipUnit)}` : ""}`
         : `已由合作學校確認${offer.partnershipUnit ? ` · 合作單位：${offer.partnershipUnit}` : ""}`
       : dealType === "merchant_deal"
         ? en
@@ -131,7 +132,7 @@ export function OfferDetailView({
                 <dt className="text-sm font-semibold text-brand-teal">{t.lastVerified}</dt>
                 <dd className="mt-1 text-brand-ink">
                   {offer.lastVerifiedAt
-                    ? formatDate(offer.lastVerifiedAt)
+                    ? formatDate(offer.lastVerifiedAt, locale)
                     : curated
                       ? t.pendingVerify
                       : "—"}

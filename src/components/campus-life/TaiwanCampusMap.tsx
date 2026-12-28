@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getCampusCoord } from "@/lib/campus-coords";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizePlace } from "@/lib/i18n/localize";
+import { presentText } from "@/lib/i18n/to-english";
 import {
   campusMapRegionFor,
   COUNTY_LABELS,
@@ -299,7 +300,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
     setClusterFocus(null);
     const region = campusMapRegionFor(code);
     if (!region || !prepared || !data) {
-      setClosedNotice(`${feature.properties.name}：${t.closed}`);
+      setClosedNotice(`${countyName(code, locale)}: ${t.closed}`);
       if (mode === "national") setActiveRegion(null);
       return;
     }
@@ -366,9 +367,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
   const showPins = mode === "campus" && pinsReady;
   const regionCodes = activeRegion?.codes ?? [];
   const insetOpacity = mode === "national" && viewBox.w > 500 ? 1 : 0;
-  const hoveredName = hovered
-    ? data?.features.find((feature) => feature.properties.code === hovered)?.properties.name
-    : null;
+  const hoveredName = hovered ? countyName(hovered, locale) : null;
 
   return (
     <section className="relative mt-10" aria-labelledby="campus-map-title">
@@ -564,7 +563,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                               className="cursor-pointer outline-none"
                               tabIndex={0}
                               role="button"
-                              aria-label={feature.properties.name}
+                              aria-label={countyName(code, locale)}
                               aria-pressed={selectedCounty === code}
                               onMouseEnter={() => setHovered(code)}
                               onMouseLeave={() => setHovered(null)}
@@ -589,7 +588,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                               className="cursor-pointer outline-none"
                               tabIndex={mode === "national" ? 0 : -1}
                               role="button"
-                              aria-label={`${feature.properties.name} ${
+                              aria-label={`${countyName(code, locale)} ${
                                 locale === "en"
                                   ? INSET_META[inset.insetId].labelEn
                                   : INSET_META[inset.insetId].labelZh
@@ -657,7 +656,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                                 fontSize="11"
                                 pointerEvents="none"
                               >
-                                {item.feature.properties.name}
+                                {countyName(item.feature.properties.code, locale)}
                               </text>
                             ) : null,
                           )
@@ -710,11 +709,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                               type="button"
                               className="campus-pin absolute z-20 -translate-x-1/2 -translate-y-full"
                               style={{ left: pinPoint.left, top: pinPoint.top }}
-                              aria-label={
-                                locale === "en"
-                                  ? pin.university.nameEn
-                                  : pin.university.nameZh
-                              }
+                              aria-label={presentText(locale, pin.university.nameZh, pin.university.nameEn)}
                               aria-pressed={selected}
                               onClick={() => setSelectedSlug(pin.university.slug ?? null)}
                             >
@@ -777,7 +772,7 @@ export function TaiwanCampusMap({ universities }: { universities: University[] }
                           : "bg-white/70 hover:bg-white",
                       )}
                     >
-                      {locale === "en" ? pin.university.nameEn : pin.university.nameZh}
+                      {presentText(locale, pin.university.nameZh, pin.university.nameEn)}
                     </button>
                   </li>
                 ))}
@@ -827,14 +822,14 @@ function SchoolPanel({
           <option value="">{pickSchool}</option>
           {schools.map((item) => (
             <option key={item.id} value={item.slug ?? ""}>
-              {locale === "en" ? item.nameEn : item.nameZh}
+              {presentText(locale, item.nameZh, item.nameEn)}
             </option>
           ))}
         </select>
       </div>
     );
   }
-  const name = locale === "en" ? school.nameEn : school.nameZh;
+  const name = presentText(locale, school.nameZh, school.nameEn);
   return (
     <div className="campus-school-panel px-5 py-5">
       <div className="relative mx-auto h-28 w-48">
@@ -851,7 +846,7 @@ function SchoolPanel({
       <p className="mt-2 text-sm text-brand-muted">
         {localizePlace(school.city, locale)}
         {school.areaLabelZh
-          ? ` · ${locale === "en" ? school.areaLabelEn || school.areaLabelZh : school.areaLabelZh}`
+          ? ` · ${presentText(locale, school.areaLabelZh, school.areaLabelEn)}`
           : ""}
       </p>
       {school.exploreOpen && school.slug ? (

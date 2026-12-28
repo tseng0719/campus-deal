@@ -4,6 +4,7 @@ import { useState } from "react";
 import { resolveBenefitReport } from "@/app/admin/review-actions";
 import { notifyAdminQueueChanged } from "@/components/admin/AdminQueue";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 export type ManagedReport = {
   id: string;
@@ -27,11 +28,11 @@ export function ReportManager({ reports }: { reports: ManagedReport[] }) {
       <ul className="mt-8 space-y-6">
         {reports.map((report) => (
           <li key={`${report.kind}-${report.id}`} className="border-t border-brand-deep/15 pt-4 text-sm">
-            <p className="font-serif text-lg">{report.title}</p>
+            <p className="font-serif text-lg">{presentText(locale, report.title)}</p>
             <p className="mt-1 text-brand-deep/60">
-              {report.createdAt} · {report.reason} · {report.status}
+              {report.createdAt} · {presentText(locale, report.reason)} · {presentText(locale, report.status)}
             </p>
-            <p className="mt-1">{report.detail}</p>
+            <p className="mt-1">{presentText(locale, report.detail)}</p>
             {report.href ? (
               <a href={report.href} className="text-brand-teal">
                 {en ? "Open the public record" : "查看公開資料"}
@@ -42,7 +43,7 @@ export function ReportManager({ reports }: { reports: ManagedReport[] }) {
               action={async (formData) => {
                 const result = await resolveBenefitReport(formData);
                 notifyAdminQueueChanged();
-                setMessage(result.error ?? (en ? "Report updated." : "已更新回報。"));
+                setMessage(result.error ? presentText(locale, result.error) : en ? "Report updated." : "已更新回報。");
               }}
             >
               <input type="hidden" name="kind" value={report.kind} />

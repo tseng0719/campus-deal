@@ -4,6 +4,7 @@ import Link from "next/link";
 import { primaryButton, secondaryButton } from "@/components/student/StudentUi";
 import { UnreadBadge, useUnreadNotifications } from "@/components/student/UnreadBadge";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 import { studentFacingHint, studentFacingLabel, type StudentStatus } from "@/lib/student-status";
 
 export type StudentHomeData = {
@@ -25,8 +26,8 @@ export type StudentHomeData = {
     read: boolean;
     createdAt: string;
   }[];
-  expiring: { id: string; title: string; until: string }[];
-  attention: { id: string; name: string; status: string }[];
+  expiring: { id: string; title: string; titleEn?: string; until: string }[];
+  attention: { id: string; name: string; nameEn?: string; status: string }[];
 };
 
 export function StudentHome({ data }: { data: StudentHomeData }) {
@@ -52,7 +53,7 @@ export function StudentHome({ data }: { data: StudentHomeData }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="magazine-title text-3xl">
-            {en ? `Welcome back${data.name ? `, ${data.name}` : ""}` : `嗨${data.name ? `，${data.name}` : "，歡迎回來"}`}
+            {en ? `Welcome back${data.name ? `, ${presentText("en", data.name)}` : ""}` : `嗨${data.name ? `，${data.name}` : "，歡迎回來"}`}
           </h1>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-brand-muted">
             <span className={`page-chip ${verified ? "bg-brand-sage/30 text-brand-deep" : "bg-brand-peach/50 text-brand-deep"}`}>
@@ -61,7 +62,7 @@ export function StudentHome({ data }: { data: StudentHomeData }) {
             </span>
             {data.school ? (
               <Link href={data.school.href} className="text-brand-teal hover:underline">
-                {en ? data.school.nameEn || data.school.nameZh : data.school.nameZh} →
+                {en ? presentText("en", data.school.nameZh, data.school.nameEn) : data.school.nameZh} →
               </Link>
             ) : (
               <Link href="/student/profile" className="text-brand-teal hover:underline">
@@ -112,7 +113,7 @@ export function StudentHome({ data }: { data: StudentHomeData }) {
             {data.expiring.map((item) => (
               <li key={item.id}>
                 <Link href="/student/coupons" className="flex flex-wrap justify-between gap-2 py-3 hover:text-brand-teal">
-                  <span>{en ? `Coupon expiring: ${item.title}` : `優惠券即將到期：${item.title}`}</span>
+                  <span>{en ? `Coupon expiring: ${presentText(locale, item.title, item.titleEn)}` : `優惠券即將到期：${item.title}`}</span>
                   <span className="text-brand-muted">{item.until}</span>
                 </Link>
               </li>
@@ -123,7 +124,7 @@ export function StudentHome({ data }: { data: StudentHomeData }) {
                   href={`/student/submissions/${item.id}`}
                   className="flex flex-wrap justify-between gap-2 py-3 hover:text-brand-teal"
                 >
-                  <span>{item.name}</span>
+                  <span>{presentText(locale, item.name, item.nameEn)}</span>
                   <span className="text-brand-muted">
                     {item.status === "draft"
                       ? en
@@ -158,13 +159,13 @@ export function StudentHome({ data }: { data: StudentHomeData }) {
                   <span className="flex items-center gap-2">
                     {!notice.read ? <span className="h-2 w-2 shrink-0 rounded-full bg-brand-coral" aria-hidden /> : null}
                     <span className={notice.read ? "text-brand-deep/70" : "font-semibold text-brand-deep"}>
-                      {en ? notice.titleEn || notice.titleZh : notice.titleZh}
+                      {presentText(locale, notice.titleZh, notice.titleEn)}
                     </span>
                     <span className="ml-auto shrink-0 text-xs text-brand-muted">{notice.createdAt}</span>
                   </span>
-                  {(en ? notice.bodyEn || notice.bodyZh : notice.bodyZh) ? (
+                  {presentText(locale, notice.bodyZh, notice.bodyEn) ? (
                     <span className="mt-1 block truncate text-brand-muted">
-                      {en ? notice.bodyEn || notice.bodyZh : notice.bodyZh}
+                      {presentText(locale, notice.bodyZh, notice.bodyEn)}
                     </span>
                   ) : null}
                 </Link>

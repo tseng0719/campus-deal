@@ -5,6 +5,7 @@ import {
   fetchUniversities,
   fetchUniversityRegions,
 } from "@/lib/data/universities";
+import { getRequestLocale, tx } from "@/lib/i18n/server";
 
 type OffersPageProps = {
   searchParams: Promise<{
@@ -18,9 +19,10 @@ type OffersPageProps = {
   }>;
 };
 
-export const metadata = {
-  title: "Explore Deals / 探索優惠",
-};
+export async function generateMetadata() {
+  const locale = await getRequestLocale();
+  return { title: tx(locale, "探索優惠", "Explore Deals") };
+}
 
 export default async function OffersPage({ searchParams }: OffersPageProps) {
   const params = await searchParams;

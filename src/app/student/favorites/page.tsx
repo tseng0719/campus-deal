@@ -1,8 +1,12 @@
 import { FavoritesBoard, type FavoriteCard } from "@/components/student/FavoritesBoard";
+import { offerEnglishDiscount, offerEnglishTitle } from "@/lib/i18n/localize";
+import { getRequestLocale } from "@/lib/i18n/server";
+import { presentText } from "@/lib/i18n/to-english";
 import { daysLeft, hasPassed } from "@/lib/student-format";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function StudentFavoritesPage() {
+  const locale = await getRequestLocale();
   const supabase = await createClient();
   const {
     data: { user },
@@ -19,7 +23,7 @@ export default async function StudentFavoritesPage() {
     supabase
       .from("favorites")
       .select(
-        "offer_id, offers(slug, title, status, ends_at, provider_name, discount_label, categories(name_zh, name_en))",
+        "offer_id, offers(slug, title, title_en, status, ends_at, provider_name, discount_label, discount_label_en, categories(name_zh, name_en))",
       )
       .eq("user_id", user.id),
   ]);
@@ -61,10 +65,12 @@ export default async function StudentFavoritesPage() {
       | {
           slug?: string;
           title?: string;
+          title_en?: string;
           status?: string;
           ends_at?: string | null;
           provider_name?: string;
           discount_label?: string;
+          discount_label_en?: string;
           categories?: { name_zh?: string; name_en?: string } | { name_zh?: string; name_en?: string }[] | null;
         }
       | null;
@@ -78,14 +84,14 @@ export default async function StudentFavoritesPage() {
         id: favorite.offer_id as string,
         href: `/offers/${raw.slug}`,
         name: raw.title || "",
-        nameEn: raw.title || "",
+        nameEn: offerEnglishTitle(raw.slug, raw.title_en),
         category: category?.name_zh || "",
         categoryEn: category?.name_en || "",
         school: "",
         schoolEn: "",
         expired: raw.status === "expired" || raw.status === "archived" || ended,
         expiringSoon: !ended && left !== null && left <= 7,
-        discount: raw.discount_label || "",
+        discount: presentText(locale, raw.discount_label || "", offerEnglishDiscount(raw.slug, raw.discount_label_en)),
       },
     ];
   });

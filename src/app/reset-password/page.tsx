@@ -1,7 +1,11 @@
 import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
+import { getRequestLocale, tx } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Reset password / 重設密碼" };
+export async function generateMetadata() {
+  const locale = await getRequestLocale();
+  return { title: tx(locale, "重設密碼", "Reset password") };
+}
 
 export default async function ResetPasswordPage() {
   const supabase = await createClient();

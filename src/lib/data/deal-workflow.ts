@@ -5,15 +5,18 @@ import { dealTypeOf, type DealType } from "@/lib/offers/deal-type";
 import { adminHref } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
-export type WorkflowSchool = { id: string; name: string; status: string };
+export type WorkflowSchool = { id: string; name: string; nameEn: string; status: string };
 export type WorkflowReview = { universityId: string | null; decision: string; note: string; createdAt: string };
 
 export type WorkflowOffer = {
   id: string;
   slug: string;
   title: string;
+  titleEn: string;
   description: string;
+  descriptionEn: string;
   discountLabel: string;
+  discountLabelEn: string;
   categoryId: string;
   terms: string[];
   status: string;
@@ -25,6 +28,7 @@ export type WorkflowOffer = {
   stockRemaining: number;
   claimCount: number;
   merchantName: string;
+  merchantSlug: string;
   submittedAt: string;
   photoUrl: string;
   schools: WorkflowSchool[];
@@ -35,8 +39,11 @@ type OfferRow = {
   id: string;
   slug: string;
   title: string;
+  title_en?: string | null;
   description: string | null;
+  description_en?: string | null;
   discount_label: string;
+  discount_label_en?: string | null;
   category_id: string | null;
   terms: string[] | null;
   status: string;
@@ -50,7 +57,7 @@ type OfferRow = {
   claim_count: number | null;
   provider_name: string | null;
   submitted_at?: string | null;
-  merchants?: { name: string } | { name: string }[] | null;
+  merchants?: { name: string; slug?: string } | { name: string; slug?: string }[] | null;
 };
 
 export function one<T>(value: T | T[] | null | undefined): T | null {
@@ -66,7 +73,7 @@ export async function loadWorkflowOffers(filter: {
   const supabase = await createClient();
   let query = supabase
     .from("offers")
-    .select("*, merchants(name)")
+    .select("*, merchants(name, slug)")
     .eq("source_type", "merchant")
     .order("updated_at", { ascending: false });
   if (filter.merchantId) query = query.eq("merchant_id", filter.merchantId);
@@ -79,7 +86,7 @@ export async function loadWorkflowOffers(filter: {
   const ids = rows.map((row) => row.id);
 
   const [{ data: links }, { data: reviews }, photo] = await Promise.all([
-    supabase.from("offer_universities").select("*, universities(name_zh)").in("offer_id", ids),
+    supabase.from("offer_universities").select("*, universities(name_zh, name_en)").in("offer_id", ids),
     supabase
       .from("offer_reviews")
       .select("offer_id, university_id, decision, note, created_at")
@@ -92,8 +99,11 @@ export async function loadWorkflowOffers(filter: {
     id: row.id,
     slug: row.slug,
     title: row.title,
+    titleEn: row.title_en ?? "",
     description: row.description ?? "",
+    descriptionEn: row.description_en ?? "",
     discountLabel: row.discount_label,
+    discountLabelEn: row.discount_label_en ?? "",
     categoryId: row.category_id ?? "",
     terms: row.terms ?? [],
     status: row.status,
@@ -105,13 +115,15 @@ export async function loadWorkflowOffers(filter: {
     stockRemaining: row.stock_remaining,
     claimCount: row.claim_count ?? 0,
     merchantName: one(row.merchants)?.name || row.provider_name || "合作商家",
+    merchantSlug: one(row.merchants)?.slug ?? "",
     submittedAt: row.submitted_at ?? "",
     photoUrl: photo("offer", row.id),
     schools: (links ?? [])
       .filter((link) => link.offer_id === row.id)
       .map((link) => ({
         id: link.university_id as string,
-        name: one(link.universities as { name_zh: string } | { name_zh: string }[] | null)?.name_zh ?? "學校",
+        name: one(link.universities as { name_zh: string; name_en?: string } | { name_zh: string; name_en?: string }[] | null)?.name_zh ?? "學校",
+        nameEn: one(link.universities as { name_zh: string; name_en?: string } | { name_zh: string; name_en?: string }[] | null)?.name_en ?? "",
         status: (link.review_status as string | undefined) ?? "approved",
       })),
     reviews: (reviews ?? [])

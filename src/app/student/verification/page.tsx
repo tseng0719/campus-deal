@@ -1,5 +1,7 @@
 import { VerificationPanel } from "@/components/student/VerificationPanel";
 import { DUAL_TAIPEI_REGIONS } from "@/lib/data/universities";
+import { getRequestLocale } from "@/lib/i18n/server";
+import { presentText } from "@/lib/i18n/to-english";
 import { verificationBucket } from "@/lib/roles";
 import { formatStudentTime } from "@/lib/student-format";
 import { loadStudentIdentity } from "@/lib/student-identity";
@@ -12,6 +14,7 @@ export default async function StudentVerificationPage() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/student/verification");
+  const locale = await getRequestLocale();
 
   const [identity, { data: schools }] = await Promise.all([
     loadStudentIdentity(user.id),
@@ -36,7 +39,7 @@ export default async function StudentVerificationPage() {
       status={identity?.status ?? "unverified"}
       awaitingSync={Boolean(identity?.awaitingSync)}
       canClaim={Boolean(identity?.canClaim)}
-      reviewNote={identity?.latest?.reviewNote ?? ""}
+      reviewNote={presentText(locale, identity?.latest?.reviewNote ?? "")}
       submittedAt={formatStudentTime(identity?.latest?.createdAt)}
       proofUrl={proofUrl}
       universityId={identity?.latest?.universityId || identity?.universityId || ""}

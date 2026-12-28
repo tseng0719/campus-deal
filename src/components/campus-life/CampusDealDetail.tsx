@@ -18,6 +18,7 @@ import { CampusMap } from "@/components/ui/CampusMap";
 import { mapsUrl, mapTargetFor } from "@/lib/campus-explore-utils";
 import { localizeCampusDeal } from "@/lib/i18n/localize";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 import type { CampusExploreItem, University } from "@/lib/types";
 
 type CampusDealDetailProps = {
@@ -86,11 +87,8 @@ export function CampusDealDetail({
     item.sourceKind === "official_library" ||
     item.sourceKind === "student_submission";
   const title = libraryRecord ? L.name : L.brand || L.name;
-  const otherName = locale === "en" ? item.nameZh : item.nameEn;
-  const topic =
-    locale === "en"
-      ? item.subcategoryNameEn || item.subcategoryNameZh
-      : item.subcategoryNameZh;
+  const otherName = locale === "en" ? "" : item.nameEn;
+  const topic = presentText(locale, item.subcategoryNameZh, item.subcategoryNameEn);
   const cover = resolveDealCover({
     slug: item.slug,
     categorySlug: item.categorySlug,
@@ -113,7 +111,7 @@ export function CampusDealDetail({
             href={`/campus-life/${uniSlug}`}
             className="font-semibold text-brand-teal hover:underline"
           >
-            {locale === "en" ? university.nameEn : university.nameZh}
+            {presentText(locale, university.nameZh, university.nameEn)}
           </Link>
           <span className="mx-2">/</span>
           <span className="text-brand-ink">{title}</span>
@@ -256,7 +254,7 @@ export function CampusDealDetail({
             <div className="mt-4 overflow-hidden">
               <CampusMap
                 target={mapTarget}
-                title={`${t.mapTitle}：${title}`}
+                title={`${t.mapTitle}${locale === "en" ? ": " : "："}${title}`}
                 className="h-[280px] md:h-[380px]"
               />
             </div>

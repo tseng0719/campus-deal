@@ -6,7 +6,27 @@ import { submitStudentVerification } from "@/app/student/verification-actions";
 import { notifyUnreadChanged } from "@/components/student/UnreadBadge";
 import { Button } from "@/components/ui/Button";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
+import { workflowError } from "@/lib/roles";
 import type { StudentStatus } from "@/lib/student-status";
+
+const verifyErrors: Record<string, string> = {
+  "請先登入": "Please sign in",
+  "只有學生可以提交身分驗證": "Only students can submit verification",
+  "你已完成學生驗證": "Your student status is already verified",
+  "請選擇學校": "Select a school",
+  "請填寫學號": "Enter your student ID",
+  "審核中不能更換學校，請等待審核結果": "You cannot change school while the application is in review",
+  "證明圖片請使用 JPG、PNG 或 WebP": "Use a JPG, PNG, or WebP proof image",
+  "證明圖片需小於 5MB": "The proof image must be under 5MB",
+  "請上傳學生證或在學證明": "Upload a student ID or enrollment proof",
+  "無法寫入驗證申請": "Could not save the verification request",
+};
+
+function showVerifyError(message: string, en: boolean) {
+  if (!en) return message;
+  return verifyErrors[message] ?? presentText("en", workflowError(message, true));
+}
 
 export function VerificationForm({
   universityId,
@@ -42,7 +62,7 @@ export function VerificationForm({
         void submitStudentVerification(formData).then((result) => {
           setPending(false);
           if (result.error) {
-            setMessage(result.error);
+            setMessage(showVerifyError(result.error, en));
             return;
           }
           setMessage(en ? "Submitted. Please wait for admin review." : "已送出，請等待管理員審核。");
@@ -64,7 +84,7 @@ export function VerificationForm({
           <option value="">{en ? "Select a school" : "請選擇"}</option>
           {schools.map((school) => (
             <option key={school.id} value={school.id}>
-              {school.name}
+              {presentText(locale, school.name)}
             </option>
           ))}
         </select>

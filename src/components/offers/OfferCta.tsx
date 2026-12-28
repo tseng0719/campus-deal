@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeOffer } from "@/lib/i18n/localize";
+import { presentText } from "@/lib/i18n/to-english";
 import { studentFacingHint, studentFacingLabel, type StudentStatus } from "@/lib/student-status";
 import type { Offer } from "@/lib/types";
 
@@ -103,7 +104,7 @@ export function OfferCta({
               void claimCoupon(offer.id).then((result) => {
                 setClaiming(false);
                 if (result.error) {
-                  setClaimMessage(result.error);
+                  setClaimMessage(presentText(locale, result.error));
                   return;
                 }
                 setClaimedCode(result.code || "");

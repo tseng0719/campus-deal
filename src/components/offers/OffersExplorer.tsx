@@ -9,6 +9,7 @@ import { categories } from "@/data/mock";
 import { tReplace } from "@/lib/i18n/dictionary";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeCategoryName, localizePlace } from "@/lib/i18n/localize";
+import { presentText } from "@/lib/i18n/to-english";
 import { dealTypeLabel } from "@/lib/offers/deal-type";
 import type { Offer, University } from "@/lib/types";
 
@@ -116,7 +117,7 @@ export function OffersExplorer({
           <option value="">{locale === "en" ? "All schools" : "全部學校"}</option>
           {universities.map((u) => (
             <option key={u.id} value={u.id}>
-              {locale === "en" ? u.nameEn || u.nameZh : u.nameZh}
+              {locale === "en" ? presentText("en", u.nameZh, u.nameEn) : u.nameZh}
             </option>
           ))}
         </FilterSelect>

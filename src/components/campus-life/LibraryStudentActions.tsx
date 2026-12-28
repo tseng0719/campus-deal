@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { reportCampusResource, toggleCampusFavorite } from "@/app/campus-life/actions";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
+import { workflowError } from "@/lib/roles";
 import type { CampusExploreSubcategory } from "@/lib/types";
 
 const copy = {
@@ -66,11 +68,15 @@ const actionErrors: Record<string, string> = {
   "請先登入": "Please sign in",
   "請填寫資源名稱與官方來源網址": "Add the resource name and an official URL",
   "請填寫回報說明": "Add a short note about what changed",
+  "請先在會員資料設定就讀學校，才能投稿校園資源": "Set your school in your profile before submitting a campus resource",
+  "無法送出投稿": "Could not submit this resource",
+  "證明圖片請使用 JPG、PNG 或 WebP": "Use a JPG, PNG, or WebP proof image",
+  "證明圖片需小於 5MB": "The proof image must be under 5MB",
 };
 
 function showMessage(message: string, locale: "zh-TW" | "en") {
   if (locale !== "en") return message;
-  return actionErrors[message] ?? message;
+  return actionErrors[message] ?? presentText("en", workflowError(message, true));
 }
 
 export function FavoriteButton({

@@ -8,6 +8,8 @@ import { notifyUnreadChanged } from "@/components/student/UnreadBadge";
 import { compressPhoto, PhotoField, setInputFile } from "@/components/ui/PhotoField";
 import { CONTENT_PHOTO_TYPES } from "@/lib/content-photo-url";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
+import { workflowError } from "@/lib/roles";
 
 type Option = { id: string; nameZh: string; nameEn: string };
 
@@ -33,6 +35,34 @@ export type SubmissionDraft = {
 };
 
 const field = "field-input mt-1 text-sm";
+
+const saveErrors: Record<string, string> = {
+  "請先以學生身分登入": "Sign in with a student account first",
+  "只有學生帳號可以管理會員資料": "Only student accounts can manage this",
+  "請先登入": "Please sign in",
+  "請填寫資訊名稱": "Enter a name",
+  "請先在會員資料設定就讀學校，才能投稿校園資源": "Set your school in your profile before submitting a campus resource",
+  "請填寫名稱、提供單位、內容、適用對象、條件與使用方式": "Fill in the name, provider, content, eligibility, conditions, and how to use it",
+  "請選擇分類": "Choose a category",
+  "官方來源網址請以 http:// 或 https:// 開頭": "The official URL must start with http:// or https://",
+  "結束日期不能早於開始日期": "The end date cannot be before the start date",
+  "找不到這則投稿": "Submission not found",
+  "這則投稿目前不能修改": "This submission cannot be edited right now",
+  "請提供官方網址，或上傳證明圖片": "Add an official URL or upload a proof image",
+  "無法儲存投稿": "Could not save the submission",
+  "證明圖片請使用 JPG、PNG 或 WebP": "Use a JPG, PNG, or WebP proof image",
+  "證明圖片需小於 5MB": "The proof image must be under 5MB",
+  "照片請使用 JPG、PNG 或 WebP": "Use a JPG, PNG, or WebP photo",
+  "照片檔案太大，請換一張較小的照片": "This photo is too large. Try a smaller one",
+  "無法讀取這張照片，請改用 JPG、PNG 或 WebP": "This photo could not be read. Use a JPG, PNG, or WebP file",
+  "內容已儲存，但照片上傳失敗，請重新編輯並上傳照片": "The details were saved, but the photo upload failed. Edit again and upload the photo",
+};
+
+function showSaveError(message: string, en: boolean) {
+  if (!en) return message;
+  if (message.startsWith("照片功能尚未啟用")) return "Photo uploads are not enabled yet";
+  return saveErrors[message] ?? presentText("en", workflowError(message, true));
+}
 
 export function ShareIntro() {
   const { locale } = useLocale();
@@ -71,7 +101,7 @@ export function SubmissionEditor({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [done, setDone] = useState(false);
-  const name = (option: Option) => (en ? option.nameEn || option.nameZh : option.nameZh);
+  const name = (option: Option) => (en ? presentText("en", option.nameZh, option.nameEn) : option.nameZh);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,7 +121,7 @@ export function SubmissionEditor({
         setProofPath(result.proofPath ?? "");
       }
       setDone(false);
-      setMessage(result.error ?? (en ? "Could not save." : "無法儲存。"));
+      setMessage(result.error ? showSaveError(result.error, en) : en ? "Could not save." : "無法儲存。");
       return;
     }
     setId(result.id);

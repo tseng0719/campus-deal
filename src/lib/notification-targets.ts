@@ -37,8 +37,8 @@ export function toUnreadNotice(row: NoticeRow): UnreadNotice {
     id: row.id,
     target: notificationTarget(row.kind, row.href),
     titleZh: row.title_zh ?? "",
-    titleEn: row.title_en || row.title_zh || "",
+    titleEn: row.title_en || "",
     bodyZh: row.body_zh ?? "",
-    bodyEn: row.body_en || row.body_zh || "",
+    bodyEn: row.body_en || "",
   };
 }

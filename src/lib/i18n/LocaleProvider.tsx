@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -19,25 +20,50 @@ type LocaleContextValue = {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 const STORAGE_KEY = "campus-deal-locale";
+const COOKIE_KEY = "campus-deal-locale";
 
-export function LocaleProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(defaultLocale);
+function persistLocale(locale: Locale) {
+  window.localStorage.setItem(STORAGE_KEY, locale);
+  document.cookie = `${COOKIE_KEY}=${locale};path=/;max-age=31536000;samesite=lax`;
+}
+
+export function LocaleProvider({
+  children,
+  initialLocale = defaultLocale,
+}: {
+  children: React.ReactNode;
+  initialLocale?: Locale;
+}) {
+  const router = useRouter();
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+
+  useEffect(() => {
+    setLocaleState(initialLocale);
+  }, [initialLocale]);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY) as Locale | null;
-    if (saved === "zh-TW" || saved === "en") {
+    if ((saved === "zh-TW" || saved === "en") && saved !== locale) {
+      persistLocale(saved);
       setLocaleState(saved);
+      router.refresh();
+      return;
     }
-  }, []);
+    persistLocale(locale);
+  }, [locale, router]);
 
   useEffect(() => {
     document.documentElement.lang = locale === "en" ? "en" : "zh-TW";
-    window.localStorage.setItem(STORAGE_KEY, locale);
   }, [locale]);
 
-  const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-  }, []);
+  const setLocale = useCallback(
+    (next: Locale) => {
+      persistLocale(next);
+      setLocaleState(next);
+      router.refresh();
+    },
+    [router],
+  );
 
   const value = useMemo(
     () => ({
@@ -48,9 +74,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     [locale, setLocale],
   );
 
-  return (
-    <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
-  );
+  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
 
 export function useLocale() {

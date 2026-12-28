@@ -6,6 +6,7 @@ import { markOwnNotificationsRead } from "@/app/notification-actions";
 import { EmptyState, FilterChips, secondaryButton, StudentHeading } from "@/components/student/StudentUi";
 import { notifyUnreadChanged } from "@/components/student/UnreadBadge";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 type Row = {
   id: string;
@@ -36,7 +37,7 @@ export function NotificationList({ rows }: { rows: Row[] }) {
     startTransition(async () => {
       const result = await markOwnNotificationsRead([id]);
       if (result.error) {
-        setMessage(result.error);
+        setMessage(locale === "en" && result.error === "請先登入" ? "Please sign in" : presentText(locale, result.error));
         return;
       }
       setReadIds((current) => new Set(current).add(id));
@@ -50,7 +51,7 @@ export function NotificationList({ rows }: { rows: Row[] }) {
     startTransition(async () => {
       const result = await markOwnNotificationsRead();
       if (result.error) {
-        setMessage(result.error);
+        setMessage(locale === "en" && result.error === "請先登入" ? "Please sign in" : presentText(locale, result.error));
         return;
       }
       setReadIds(new Set(rows.map((row) => row.id)));
@@ -89,12 +90,12 @@ export function NotificationList({ rows }: { rows: Row[] }) {
           ]}
         />
       ) : null}
-      {message ? <p className="mt-4 text-sm text-brand-coral">{message}</p> : null}
+      {message ? <p className="mt-4 text-sm text-brand-coral">{presentText(locale, message)}</p> : null}
       {visible.length ? (
         <ul className="mt-5 space-y-2">
           {visible.map((row) => {
             const read = isRead(row);
-            const body = en ? row.bodyEn || row.bodyZh : row.bodyZh;
+            const body = presentText(locale, row.bodyZh, row.bodyEn);
             return (
               <li
                 key={row.id}
@@ -103,7 +104,7 @@ export function NotificationList({ rows }: { rows: Row[] }) {
                 <div className="flex flex-wrap items-center gap-2">
                   {!read ? <span className="h-2 w-2 rounded-full bg-brand-coral" aria-hidden /> : null}
                   <p className={`font-serif text-lg ${read ? "text-brand-deep/70" : "text-brand-deep"}`}>
-                    {en ? row.titleEn || row.titleZh : row.titleZh}
+                    {presentText(locale, row.titleZh, row.titleEn)}
                   </p>
                   {!read ? <span className="sr-only">{en ? "Unread" : "未讀"}</span> : null}
                   <span className="ml-auto text-xs text-brand-muted">{row.createdAt}</span>

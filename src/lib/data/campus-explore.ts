@@ -293,7 +293,7 @@ export async function searchPublishedExploreItems(
         item: mapItem(row as unknown as DbItem),
         universitySlug: uni.slug,
         universityNameZh: uni.name_zh,
-        universityNameEn: uni.name_en || uni.name_zh,
+        universityNameEn: uni.name_en || "",
       };
     });
   } catch {

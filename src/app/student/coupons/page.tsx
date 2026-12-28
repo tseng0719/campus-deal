@@ -1,4 +1,5 @@
 import { CouponList } from "@/components/student/CouponList";
+import { offerEnglishDiscount, offerEnglishTitle } from "@/lib/i18n/localize";
 import { daysLeft, formatStudentDate, formatStudentTime, hasPassed } from "@/lib/student-format";
 import { loadStudentIdentity } from "@/lib/student-identity";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +18,7 @@ export default async function StudentCouponsPage({
     user
       ? supabase
           .from("coupons")
-          .select("id, code, status, expires_at, used_at, claimed_at, offers(title, slug, status, terms, discount_label)")
+          .select("id, code, status, expires_at, used_at, claimed_at, offers(title, title_en, slug, status, terms, discount_label, discount_label_en)")
           .eq("user_id", user.id)
           .order("claimed_at", { ascending: false })
       : Promise.resolve({ data: [] }),
@@ -37,8 +38,10 @@ export default async function StudentCouponsPage({
         return {
           id: row.id,
           title: offer?.title || "",
+          titleEn: offerEnglishTitle(offer?.slug, offer?.title_en),
           href: offer?.slug && offer.status === "published" ? `/offers/${offer.slug}` : "",
           discount: offer?.discount_label || "",
+          discountEn: offerEnglishDiscount(offer?.slug, offer?.discount_label_en),
           code: row.code,
           status: expired && row.status === "claimed" ? "expired" : row.status,
           until: formatStudentDate(row.expires_at),

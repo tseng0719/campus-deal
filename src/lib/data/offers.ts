@@ -96,7 +96,7 @@ function mapDbOffer(row: DbOffer, universityIds: string[] = []): Offer {
     categoryNameZh: row.categories?.name_zh,
     categorySlug: row.categories?.slug,
     titleZh: row.title,
-    titleEn: row.title_en || row.title,
+    titleEn: row.title_en || "",
     summaryZh: row.subtitle || row.description.slice(0, 80),
     summaryEn: row.subtitle_en || "",
     descriptionZh: row.description,

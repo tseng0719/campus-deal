@@ -9,7 +9,8 @@ import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getMerchant } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { localizeOffer, localizePlace } from "@/lib/i18n/localize";
+import { localizeMerchant, localizeOffer, localizePlace, merchantInitials } from "@/lib/i18n/localize";
+import { presentText } from "@/lib/i18n/to-english";
 import type { Merchant, Offer, University } from "@/lib/types";
 
 export function PopularOffers({ offers }: { offers: Offer[] }) {
@@ -63,7 +64,7 @@ export function PopularOffers({ offers }: { offers: Offer[] }) {
             const localized = localizeOffer(offer, locale);
             const brand =
               localized.brand ||
-              (offer.merchantId ? getMerchant(offer.merchantId)?.nameZh : undefined) ||
+              presentText(locale, offer.merchantId ? getMerchant(offer.merchantId)?.nameZh : undefined) ||
               t.partnerMerchant;
             return (
               <Link
@@ -154,12 +155,12 @@ export function CampusLifePreview({
                   {localizePlace(university.region || university.city, locale)}
                 </p>
                 <h3 className="mt-1 font-wenkai text-2xl leading-snug text-brand-deep">
-                  {locale === "en" ? university.nameEn : university.nameZh}
+                  {presentText(locale, university.nameZh, university.nameEn)}
                 </h3>
                 <p className="mt-2 text-sm text-brand-muted">
                   {openCampus
                     ? locale === "en"
-                      ? university.areaLabelEn || t.campusHubExplore
+                      ? presentText(locale, university.areaLabelZh, university.areaLabelEn) || t.campusHubExplore
                       : university.areaLabelZh || t.campusHubExplore
                     : locale === "en"
                       ? "Not open yet"
@@ -210,16 +211,16 @@ export function FeaturedMerchants({ merchants }: { merchants: Merchant[] }) {
                 <ContentPhoto src={merchant.coverImage} alt="" className="h-14 w-14 rounded-full" sizes="56px" />
               ) : (
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-sage/30 font-serif text-lg text-brand-deep">
-                  {merchant.logoInitials}
+                  {merchantInitials(merchant, locale)}
                 </div>
               )}
               <div>
                 <h3 className="font-wenkai text-2xl text-brand-deep group-hover:text-brand-teal">
-                  {locale === "en" ? merchant.nameEn : merchant.nameZh}
+                  {localizeMerchant(merchant, locale).name}
                 </h3>
-                <p className="text-sm text-brand-muted">{merchant.city}</p>
+                <p className="text-sm text-brand-muted">{localizePlace(merchant.city, locale)}</p>
                 <p className="mt-2 text-base leading-7 text-brand-muted">
-                  {merchant.shortDescriptionZh}
+                  {localizeMerchant(merchant, locale).short}
                 </p>
                 <p className="mt-2 text-sm text-brand-coral">
                   {merchant.offerCount} {t.activeOffers}

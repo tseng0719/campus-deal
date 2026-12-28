@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/config";
+import { presentList, presentText, toEnglish } from "@/lib/i18n/to-english";
 import type {
   CampusExploreCategory,
   CampusExploreItem,
@@ -49,7 +50,7 @@ const placeEn: Record<string, string> = {
 export function localizePlace(name: string | null | undefined, locale: Locale) {
   const value = name?.trim() ?? "";
   if (!value || locale !== "en") return value;
-  return placeEn[value] ?? value;
+  return placeEn[value] ?? toEnglish(value);
 }
 
 export function pickLocalized(
@@ -57,8 +58,7 @@ export function pickLocalized(
   zh: string,
   en?: string | null,
 ) {
-  if (locale === "en" && en && en.trim()) return en;
-  return zh;
+  return presentText(locale, zh, en);
 }
 
 const offerEnBySlug: Record<
@@ -100,6 +100,7 @@ const offerEnBySlug: Record<
     region: "Taiwan",
     brand: "Spotify",
     discountLabel: "NT$88 / month",
+    terms: ["Official student verification required", "Prices and plan details follow the official site"],
   },
   "apple-music-student": {
     title: "Apple Music Student plan",
@@ -111,6 +112,7 @@ const offerEnBySlug: Record<
     region: "Taiwan",
     brand: "Apple",
     discountLabel: "NT$90 / month",
+    terms: ["Must meet official student eligibility", "Plan details follow the official Apple site"],
   },
   "microsoft-365-education": {
     title: "Microsoft 365 Education",
@@ -122,6 +124,7 @@ const offerEnBySlug: Record<
     region: "Taiwan",
     brand: "Microsoft",
     discountLabel: "Free education plan (A1)",
+    terms: ["Must belong to an eligible educational institution", "Available services follow the official notice"],
   },
   "adobe-cc-student": {
     title: "Adobe Creative Cloud student offer",
@@ -133,6 +136,7 @@ const offerEnBySlug: Record<
     region: "Taiwan",
     brand: "Adobe",
     discountLabel: "NT$704 / month, year 1",
+    terms: ["Renewal pricing must be confirmed separately", "Eligibility follows Adobe’s official rules"],
   },
   "github-student-pack": {
     title: "GitHub Student Developer Pack",
@@ -144,6 +148,7 @@ const offerEnBySlug: Record<
     region: "Global / per official notice",
     brand: "GitHub",
     discountLabel: "Student developer pack",
+    terms: ["GitHub Education verification required", "Included resources may change"],
   },
   "thsrc-university-discount": {
     title: "THSRC university student discount",
@@ -155,6 +160,7 @@ const offerEnBySlug: Record<
     region: "Taiwan",
     brand: "THSRC",
     discountLabel: "Selected-train fares",
+    terms: ["Eligible trains follow the official notice", "Must meet university student eligibility rules"],
   },
   "vscinemas-xinyi-student": {
     title: "Vieshow Cinemas Xinyi student ticket",
@@ -166,6 +172,7 @@ const offerEnBySlug: Record<
     region: "Taipei Xinyi",
     brand: "Vieshow Cinemas",
     discountLabel: "Student ticket",
+    terms: ["Required ID must be shown", "Prices follow the official notice"],
   },
   "jetbrains-student-license": {
     title: "JetBrains student license",
@@ -177,6 +184,61 @@ const offerEnBySlug: Record<
     region: "Global / per official notice",
     brand: "JetBrains",
     discountLabel: "Free education license",
+    terms: ["Non-commercial use only", "Official eligibility review required"],
+  },
+  "demo-partner-drink": {
+    title: "NT$15 off weekday lattes",
+    summary: "Weekday latte NT$15 off",
+    description:
+      "Verified Campus Deal student members can claim a latte coupon before 14:00, Monday to Friday. Order a hot or iced latte, show the redemption code before paying, and take NT$15 off. Oat milk is available for an extra charge.",
+    eligibility: "Verified Campus Deal student members",
+    howToUse: "Claim the coupon, then show the redemption code to staff",
+    region: "All verified university students",
+    brand: "Shiguang Daily Cafe",
+    discountLabel: "NT$15 off latte",
+    terms: [
+      "Verified Campus Deal student members only",
+      "Monday to Friday before 14:00",
+      "One claim per account, one coupon per visit",
+      "Cannot be combined with other in-store discounts",
+      "Dine-in or takeaway only; delivery platforms are excluded",
+    ],
+  },
+  "demo-partner-review": {
+    title: "NT$30 off brunch sets",
+    summary: "Brunch set NT$30 off",
+    description:
+      "The weekday set before 11:00 includes an egg crepe, ham and cheese, and black tea. Verified students can take NT$30 off after claiming the coupon. The set may vary with daily ingredients.",
+    eligibility: "Verified Campus Deal student members",
+    howToUse: "Claim the coupon, then show the redemption code to staff",
+    region: "All verified university students",
+    brand: "Shiguang Daily Cafe",
+    discountLabel: "NT$30 off the set",
+    terms: [
+      "Verified Campus Deal student members only",
+      "Dine-in Monday to Friday before 11:00",
+      "One claim per account",
+      "Cannot be combined with other set-meal discounts",
+      "Not valid on weekends or public holidays",
+    ],
+  },
+  "deal-573d9907da51": {
+    title: "Finals-week Americano refill half price",
+    summary: "Half-price Americano refill during finals week",
+    description:
+      "Study seats are open during finals week. After ordering an Americano, verified students can refill once the same day at half price. Seating is first come, first served.",
+    eligibility: "University students with verified student status",
+    howToUse: "Claim the coupon, then show the redemption code to staff",
+    region: "All verified university students",
+    brand: "Shiguang Daily Cafe",
+    discountLabel: "Half-price refill",
+    terms: [
+      "Verified Campus Deal student members only",
+      "Dine-in only; order an Americano first",
+      "One refill the same day",
+      "One claim per account",
+      "Seats are for about two hours; please share a table when full",
+    ],
   },
   "bean-weekday-latte": {
     title: "Weekday pour-over latte: 2nd cup half off",
@@ -246,6 +308,17 @@ const categoryEn: Record<string, string> = {
   sports: "Sports & Recreation",
 };
 
+const categoryDescEn: Record<string, string> = {
+  food: "Coffee, brunch, late-night bites, and nearby campus restaurants",
+  fashion: "Outfits, curated goods, and everyday supplies",
+  leisure: "Movies, exhibitions, sports, and weekend events",
+  tech: "Software subscriptions, accessories, and study tools",
+  travel: "Public transit, car rental, and holiday travel",
+  life: "Laundry, haircuts, study, and daily convenience",
+  lifestyle: "Laundry, haircuts, study, and daily convenience",
+  learning: "Developer tools, education software, and learning",
+};
+
 const campusDealEnBySlug: Record<
   string,
   Partial<{
@@ -290,6 +363,8 @@ const campusDealEnBySlug: Record<
     howToUse:
       "Set your password on the campus Office 365 page, then sign in at office.com with studentID@cloud.fju.edu.tw.",
     period: "Valid while enrolled; removed about 30 days after leaving",
+    openHours: "Year-round while enrolled",
+    address: "Online service (account questions go to the IT Center website)",
   },
   "fju-campus-software": {
     name: "Campus Software & Microsoft Licensing",
@@ -304,6 +379,8 @@ const campusDealEnBySlug: Record<
     howToUse:
       "Sign in to the campus software portal with LDAP; follow IT Center guides for Microsoft activation.",
     period: "Per each software lease / license term",
+    openHours: "Per IT Center hours and license period",
+    address: "Online service (IT Center)",
   },
   "fju-fitness-center": {
     name: "Wende Fitness Center",
@@ -334,6 +411,8 @@ const campusDealEnBySlug: Record<
     howToUse:
       "Check in at the pool desk; Year 1 show ID, others pay and register as required.",
     period: "Per PE Office fee rules and semester notices",
+    openHours: "Ask the pool desk or follow PE Office notices",
+    address: "FJU Swimming Pool, No. 510 Zhongzheng Rd, Xinzhuang Dist, New Taipei City",
   },
   "fju-clinic": {
     name: "FJU Clinic Registration Discount",
@@ -346,6 +425,7 @@ const campusDealEnBySlug: Record<
     eligibility: "Holders of a valid FJU student ID",
     howToUse: "Present your student ID when registering at the clinic desk.",
     period: "Per clinic and university notices",
+    openHours: "Per clinic hours",
     address: "Guoxi Hall 1F, Fu Jen Catholic University",
   },
   "fju-english-reward": {
@@ -361,6 +441,8 @@ const campusDealEnBySlug: Record<
     howToUse:
       "After qualifying, apply via the Bilingual Education Center / official process.",
     period: "Subject to program funding and current notices",
+    openHours: "Per each round and application notice",
+    address: "Online / on-campus application (per notice)",
   },
   "fju-super-easycard": {
     name: "Super EasyCard Student ID",
@@ -374,6 +456,8 @@ const campusDealEnBySlug: Record<
     howToUse:
       "Activate the EasyCard student ID per campus notices, then spend at partner outlets or claim new-student offers.",
     period: "Per university and EasyCard notices",
+    openHours: "Per campus and EasyCard notices",
+    address: "No. 510 Zhongzheng Rd, Xinzhuang Dist, New Taipei City (student ID services follow campus notices)",
   },
   "fju-campus-convenience": {
     name: "Campus Convenience Store Discount",
@@ -434,9 +518,15 @@ export function localizeCampusCategory(
   locale: Locale,
 ) {
   if (locale === "en") {
-    return category.nameEn || categoryEn[category.slug] || category.nameZh;
+    return presentText(locale, category.nameZh, category.nameEn || categoryEn[category.slug]);
   }
   return category.nameZh;
+}
+
+export function campusDealEnglishName(slug?: string | null, nameEn?: string | null) {
+  const english = (nameEn ?? "").trim();
+  if (english && !/[\u3400-\u9fff]/.test(english)) return english;
+  return (slug && campusDealEnBySlug[slug]?.name) || "";
 }
 
 export function localizeCampusDeal(item: CampusExploreItem, locale: Locale) {
@@ -509,6 +599,12 @@ const merchantEn: Record<string, { name: string; short: string; description: str
     description:
       "Campus-area laundry and seasonal cleaning services for everyday dorm life.",
   },
+  "demo-store": {
+    name: "Shiguang Daily Cafe",
+    short: "An everyday cafe a short walk from Fu Jen University Station",
+    description:
+      "An everyday cafe about a five-minute walk from Fu Jen University Station. Weekdays bring pour-over coffee, lattes, and simple brunch, and students are welcome to sit with a laptop. Show a Campus Deal student coupon to use the current offer. It cannot be combined with other discounts.",
+  },
 };
 
 const storyEn: Record<string, { title: string; excerpt: string }> = {
@@ -529,11 +625,29 @@ const storyEn: Record<string, { title: string; excerpt: string }> = {
   },
 };
 
+export function categoryEnglishDescription(slug?: string | null) {
+  return (slug && categoryDescEn[slug]) || "";
+}
+
 export function localizeCategoryName(category: Category, locale: Locale) {
   if (locale === "en") {
-    return categoryEn[category.slug] ?? category.nameEn ?? category.nameZh;
+    return presentText(locale, category.nameZh, categoryEn[category.slug] ?? category.nameEn);
   }
   return category.nameZh;
+}
+
+export function merchantInitials(merchant: Merchant, locale: Locale) {
+  if (locale !== "en") return merchant.logoInitials || merchant.nameZh.slice(0, 2);
+  const name = localizeMerchant(merchant, locale).name;
+  const words = name.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  return (words[0] || name).slice(0, 2).toUpperCase();
+}
+
+export function merchantEnglishName(slug?: string | null, nameEn?: string | null) {
+  const english = (nameEn ?? "").trim();
+  if (english && !/[\u3400-\u9fff]/.test(english)) return english;
+  return (slug && merchantEn[slug]?.name) || "";
 }
 
 export function localizeMerchant(merchant: Merchant, locale: Locale) {
@@ -546,10 +660,22 @@ export function localizeMerchant(merchant: Merchant, locale: Locale) {
   }
   const en = merchantEn[merchant.slug];
   return {
-    name: en?.name ?? merchant.nameEn ?? merchant.nameZh,
-    short: en?.short ?? merchant.shortDescriptionZh,
-    description: en?.description ?? merchant.descriptionZh,
+    name: presentText(locale, merchant.nameZh, en?.name ?? merchant.nameEn),
+    short: presentText(locale, merchant.shortDescriptionZh, en?.short),
+    description: presentText(locale, merchant.descriptionZh, en?.description),
   };
+}
+
+export function offerEnglishTitle(slug?: string | null, titleEn?: string | null) {
+  const english = (titleEn ?? "").trim();
+  if (english && !/[\u3400-\u9fff]/.test(english)) return english;
+  return (slug && offerEnBySlug[slug]?.title) || "";
+}
+
+export function offerEnglishDiscount(slug?: string | null, discountEn?: string | null) {
+  const english = (discountEn ?? "").trim();
+  if (english && !/[\u3400-\u9fff]/.test(english)) return english;
+  return (slug && offerEnBySlug[slug]?.discountLabel) || "";
 }
 
 export function localizeOffer(offer: Offer, locale: Locale) {
@@ -561,9 +687,8 @@ export function localizeOffer(offer: Offer, locale: Locale) {
     eligibility: pickLocalized(locale, offer.eligibilityZh, offer.eligibilityEn || en?.eligibility),
     howToUse: pickLocalized(locale, offer.howToUseZh, offer.howToUseEn || en?.howToUse),
     region: pickLocalized(locale, offer.regionNoteZh, en?.region),
-    terms:
-      locale === "en" && en?.terms?.length ? en.terms : offer.termsZh,
-    brand: pickLocalized(locale, offer.brandNameZh ?? "", en?.brand) || offer.brandNameZh,
+    terms: presentList(locale, offer.termsZh, en?.terms),
+    brand: pickLocalized(locale, offer.brandNameZh ?? "", en?.brand) || presentText(locale, offer.brandNameZh),
     discountLabel: pickLocalized(locale, offer.discountLabel, offer.discountLabelEn || en?.discountLabel),
     source: sourceLabel(offer.sourceType, locale, offer.dealType),
     redemption: redemptionLabel(offer.redemptionType, locale),
@@ -579,7 +704,7 @@ export function localizeStory(
   }
   const en = storyEn[story.id];
   return {
-    title: en?.title ?? story.titleZh,
-    excerpt: en?.excerpt ?? story.excerptZh,
+    title: presentText(locale, story.titleZh, en?.title),
+    excerpt: presentText(locale, story.excerptZh, en?.excerpt),
   };
 }

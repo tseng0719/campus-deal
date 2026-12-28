@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 const statusLabel = {
   pending: { zh: "待審核", en: "Pending" },
   approved: { zh: "已通過", en: "Approved" },
   revision_required: { zh: "待補充", en: "Needs revision" },
   rejected: { zh: "已拒絕", en: "Rejected" },
+  draft: { zh: "草稿", en: "Draft" },
+  withdrawn: { zh: "已撤回", en: "Withdrawn" },
 } as const;
 
 export function AdminReviewDashboard({
@@ -40,13 +43,13 @@ export function AdminReviewDashboard({
   const [columns, setColumns] = useState({ type: true, school: true, status: true, created: true });
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const list = rows.filter((row) => !needle || `${row.name} ${row.provider} ${row.school}`.toLowerCase().includes(needle));
+    const list = rows.filter((row) => !needle || `${row.name} ${row.provider} ${row.school} ${presentText(locale, row.name)} ${presentText(locale, row.provider)} ${presentText(locale, row.school)}`.toLowerCase().includes(needle));
     return [...list].sort((a, b) => {
-      if (sort === "name") return a.name.localeCompare(b.name, "zh-Hant");
+      if (sort === "name") return presentText(locale, a.name).localeCompare(presentText(locale, b.name), locale === "en" ? "en" : "zh-Hant");
       if (sort === "status") return a.status.localeCompare(b.status);
       return b.createdAt.localeCompare(a.createdAt);
     });
-  }, [rows, query, sort]);
+  }, [rows, query, sort, locale]);
 
   return (
     <div>
@@ -96,7 +99,7 @@ export function AdminReviewDashboard({
             <select name="school" defaultValue={filters.school ?? ""} className="field-input field-inline text-sm">
               <option value="">{en ? "All schools" : "所有學校"}</option>
               {schools.map((school) => (
-                <option key={school.id} value={school.id}>{school.name}</option>
+                <option key={school.id} value={school.id}>{presentText(locale, school.name)}</option>
               ))}
             </select>
           </>
@@ -104,7 +107,7 @@ export function AdminReviewDashboard({
         <select name="category" defaultValue={filters.category ?? ""} className="field-input field-inline text-sm">
           <option value="">{en ? "All categories" : "所有分類"}</option>
           {categories.map((category) => (
-            <option key={category.id} value={category.id}>{category.name}</option>
+            <option key={category.id} value={category.id}>{presentText(locale, category.name)}</option>
           ))}
         </select>
         <input name="from" type="date" defaultValue={filters.from ?? ""} className="field-input field-inline text-sm" />
@@ -163,11 +166,11 @@ export function AdminReviewDashboard({
             {visible.map((row) => (
               <tr key={row.id} className="border-t border-brand-deep/10">
                 <td className="py-3">
-                  <Link href={`${listHref}/${row.id}`} className="text-brand-teal">{row.name}</Link>
-                  <div className="text-xs text-brand-deep/45">{row.provider}</div>
+                  <Link href={`${listHref}/${row.id}`} className="text-brand-teal">{presentText(locale, row.name)}</Link>
+                  <div className="text-xs text-brand-deep/45">{presentText(locale, row.provider)}</div>
                 </td>
                 {columns.type ? <td>{row.scope === "nationwide" ? (en ? "Nationwide" : "全台") : en ? "Campus" : "校園"}</td> : null}
-                {columns.school ? <td>{row.school || "—"}</td> : null}
+                {columns.school ? <td>{presentText(locale, row.school) || "—"}</td> : null}
                 {columns.status ? <td>{label(row.status)}</td> : null}
                 {columns.created ? <td>{row.createdAt}</td> : null}
               </tr>

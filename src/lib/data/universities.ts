@@ -30,7 +30,7 @@ function mapUniversity(row: DbUniversity): University {
   return {
     id: row.id,
     nameZh: row.name_zh,
-    nameEn: row.name_en || row.name_zh,
+    nameEn: row.name_en || "",
     city: row.city || row.region || "",
     region: row.region || row.city || "",
     schoolType: row.school_type || "university",

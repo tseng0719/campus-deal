@@ -1,6 +1,8 @@
 import { AdminReviewDashboard } from "@/components/admin/AdminReviewDashboard";
 import { requireAdminPage } from "@/lib/admin-scope";
 import { DUAL_TAIPEI_REGIONS } from "@/lib/data/universities";
+import { getRequestLocale } from "@/lib/i18n/server";
+import { presentText } from "@/lib/i18n/to-english";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminSubmissionsPage({
@@ -10,6 +12,7 @@ export default async function AdminSubmissionsPage({
 }) {
   const filters = await searchParams;
   const scope = await requireAdminPage("/admin/submissions");
+  const locale = await getRequestLocale();
   const schoolId = scope.universityId;
   const supabase = await createClient();
   const statuses = ["pending", "approved", "revision_required", "rejected"] as const;
@@ -43,7 +46,7 @@ export default async function AdminSubmissionsPage({
 
   let query = supabase
     .from("campus_resource_submissions")
-    .select("id, name_zh, status, info_scope, created_at, provider_name, universities(name_zh)")
+    .select("id, name_zh, name_en, status, info_scope, created_at, provider_name, universities(name_zh, name_en)")
     .order("created_at", { ascending: false })
     .limit(80);
   if (filters.status) query = query.eq("status", filters.status);
@@ -61,14 +64,14 @@ export default async function AdminSubmissionsPage({
     query,
     supabase
       .from("universities")
-      .select("id, name_zh")
+      .select("id, name_zh, name_en")
       .eq("is_active", true)
       .in("region", [...DUAL_TAIPEI_REGIONS])
       .order("name_zh"),
     schoolId
       ? Promise.resolve({ data: [] as { id: string; name_zh: string }[] })
-      : supabase.from("categories").select("id, name_zh").order("sort_order"),
-    supabase.from("campus_explore_categories").select("id, name_zh").order("sort_order"),
+      : supabase.from("categories").select("id, name_zh, name_en").order("sort_order"),
+    supabase.from("campus_explore_categories").select("id, name_zh, name_en").order("sort_order"),
   ]);
   return (
     <AdminReviewDashboard
@@ -79,19 +82,25 @@ export default async function AdminSubmissionsPage({
       schemaNotice={Boolean(error)}
       schools={(schools ?? [])
         .filter((school) => !schoolId || school.id === schoolId)
-        .map((school) => ({ id: school.id, name: school.name_zh }))}
+        .map((school) => ({ id: school.id, name: presentText(locale, school.name_zh, school.name_en) }))}
       categories={[
-        ...(offerCategories ?? []).map((category) => ({ id: category.id, name: category.name_zh })),
-        ...(campusCategories ?? []).map((category) => ({ id: category.id, name: category.name_zh })),
+        ...(offerCategories ?? []).map((category) => ({
+          id: category.id,
+          name: presentText(locale, category.name_zh, "name_en" in category ? String(category.name_en ?? "") : ""),
+        })),
+        ...(campusCategories ?? []).map((category) => ({
+          id: category.id,
+          name: presentText(locale, category.name_zh, category.name_en),
+        })),
       ]}
       rows={(rows ?? []).map((row) => {
         const school = Array.isArray(row.universities) ? row.universities[0] : row.universities;
         return {
           id: row.id,
-          name: row.name_zh,
-          provider: row.provider_name ?? "",
+          name: presentText(locale, row.name_zh, row.name_en),
+          provider: presentText(locale, row.provider_name ?? ""),
           scope: row.info_scope,
-          school: school?.name_zh || "",
+          school: presentText(locale, school?.name_zh || "", school && "name_en" in school ? school.name_en : ""),
           status: row.status,
           createdAt: row.created_at?.slice(0, 16)?.replace("T", " ") ?? "",
         };

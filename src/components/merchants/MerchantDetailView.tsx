@@ -6,7 +6,8 @@ import { OfferCard } from "@/components/offers/OfferCard";
 import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import { getCategory } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { localizeCategoryName, localizeMerchant, localizePlace } from "@/lib/i18n/localize";
+import { localizeCategoryName, localizeMerchant, localizePlace, merchantInitials } from "@/lib/i18n/localize";
+import { presentText } from "@/lib/i18n/to-english";
 import type { Merchant, Offer } from "@/lib/types";
 
 export function MerchantDetailView({
@@ -38,7 +39,7 @@ export function MerchantDetailView({
             className="flex h-24 w-24 items-center justify-center font-serif text-3xl text-brand-cream"
             style={{ backgroundColor: merchant.accent }}
           >
-            {merchant.logoInitials}
+            {merchantInitials(merchant, locale)}
           </div>
         )}
         <div>
@@ -50,7 +51,7 @@ export function MerchantDetailView({
           <p className="mt-3 max-w-2xl text-base leading-7 text-brand-deep/70 md:text-lg">
             {m.description}
           </p>
-          <p className="mt-4 text-base text-brand-deep/60">{merchant.address}</p>
+          <p className="mt-4 text-base text-brand-deep/60">{presentText(locale, merchant.address)}</p>
         </div>
       </div>
 

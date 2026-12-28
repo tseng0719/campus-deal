@@ -8,6 +8,8 @@ import {
 } from "@/lib/data/campus-explore";
 import { fetchPublishedOffers } from "@/lib/data/offers";
 import { fetchUniversityBySlug } from "@/lib/data/universities";
+import { getRequestLocale, tx } from "@/lib/i18n/server";
+import { presentText } from "@/lib/i18n/to-english";
 import { createClient } from "@/lib/supabase/server";
 import { ResourceSubmissionForm } from "@/components/campus-life/LibraryStudentActions";
 import type { CampusExploreItem } from "@/lib/types";
@@ -64,9 +66,10 @@ function matchesQuery(item: CampusExploreItem, q: string) {
 export async function generateMetadata({ params }: CampusHubPageProps) {
   const { slug } = await params;
   const university = await fetchUniversityBySlug(slug);
+  const locale = await getRequestLocale();
   return {
     title: university
-      ? `${university.nameZh}｜校園優惠`
+      ? `${presentText(locale, university.nameZh, university.nameEn)} | ${tx(locale, "校園優惠", "Campus Deals")}`
       : "Campus Deals",
   };
 }
@@ -79,6 +82,7 @@ export default async function CampusHubPage({
   const filters = await searchParams;
   const university = await fetchUniversityBySlug(slug);
   if (!university) notFound();
+  const locale = await getRequestLocale();
 
   if (!university.exploreOpen) {
     return (
@@ -86,16 +90,20 @@ export default async function CampusHubPage({
         <div className="px-6 py-12 text-center">
         <p className="page-chip bg-brand-butter text-brand-deep">COMING SOON</p>
         <h1 className="mt-3 font-serif text-4xl text-brand-ink">
-          {university.nameZh}
+          {presentText(locale, university.nameZh, university.nameEn)}
         </h1>
         <p className="mt-4 text-lg text-brand-muted">
-          此校校園優惠尚未開放。我們不會為了上線而建立虛構優惠或合作關係。
+          {tx(
+            locale,
+            "此校校園優惠尚未開放。我們不會為了上線而建立虛構優惠或合作關係。",
+            "Campus deals for this school are not open yet. We will not invent deals or partnerships just to go live.",
+          )}
         </p>
         <Link
           href="/campus-life"
           className="mt-8 inline-flex rounded-full bg-brand-deep px-5 py-3 text-brand-cream"
         >
-          回到校園優惠
+          {tx(locale, "回到校園優惠", "Back to campus deals")}
         </Link>
         </div>
       </div>

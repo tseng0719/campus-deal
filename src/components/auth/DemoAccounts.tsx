@@ -97,7 +97,9 @@ export function DemoAccounts() {
                     <p className="text-base font-semibold text-brand-deep">{t.roles[account.role]}</p>
                     <p className="mt-0.5 break-all text-brand-deep/85">{account.email}</p>
                     <p className="text-brand-deep/85">
-                      {t.password}：{account.password}
+                      {t.password}
+                      {locale === "en" ? ": " : "："}
+                      {account.password}
                     </p>
                   </div>
                   <button

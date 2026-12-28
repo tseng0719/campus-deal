@@ -4,7 +4,22 @@ import { ReviewForm } from "@/components/admin/ReviewForm";
 import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import { requireAdminPage } from "@/lib/admin-scope";
 import { loadPhoto } from "@/lib/content-photos";
+import { getRequestLocale, tx } from "@/lib/i18n/server";
+import { presentText } from "@/lib/i18n/to-english";
+import { offerStatusLabel } from "@/lib/offers/deal-type";
 import { createClient } from "@/lib/supabase/server";
+
+const submissionStatusLabel = {
+  pending: { zh: "待審核", en: "Pending" },
+  approved: { zh: "已通過", en: "Approved" },
+  revision_required: { zh: "待補充", en: "Needs revision" },
+  rejected: { zh: "已拒絕", en: "Rejected" },
+} as const;
+
+function submissionLabel(status: string, en: boolean) {
+  const pair = submissionStatusLabel[status as keyof typeof submissionStatusLabel];
+  return pair ? pair[en ? "en" : "zh"] : status;
+}
 
 export default async function AdminSubmissionDetailPage({
   params,
@@ -12,6 +27,8 @@ export default async function AdminSubmissionDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const locale = await getRequestLocale();
+  const en = locale === "en";
   const supabase = await createClient();
   const [{ data: row }, scope] = await Promise.all([
     supabase.from("campus_resource_submissions").select("*").eq("id", id).maybeSingle(),
@@ -33,11 +50,11 @@ export default async function AdminSubmissionDetailPage({
     supabase.from("profiles").select("display_name").eq("id", row.submitter_id).maybeSingle(),
     supabase.from("submission_reviews").select("id, decision, note, created_at").eq("submission_id", id).order("created_at"),
     row.university_id
-      ? supabase.from("universities").select("name_zh").eq("id", row.university_id).maybeSingle()
+      ? supabase.from("universities").select("name_zh, name_en").eq("id", row.university_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
   const needle = row.name_zh.replace(/[%_]/g, "").slice(0, 18);
-  let itemQuery = supabase.from("campus_explore_items").select("id, name_zh, status").ilike("name_zh", `%${needle}%`).limit(5);
+  let itemQuery = supabase.from("campus_explore_items").select("id, name_zh, name_en, status").ilike("name_zh", `%${needle}%`).limit(5);
   if (scope.universityId) itemQuery = itemQuery.eq("university_id", scope.universityId);
   else if (row.university_id) itemQuery = itemQuery.eq("university_id", row.university_id);
   const [{ data: similarItems }, { data: similarOffers }] = await Promise.all([
@@ -57,53 +74,54 @@ export default async function AdminSubmissionDetailPage({
     const signed = await supabase.storage.from("submission-proofs").createSignedUrl(row.proof_path, 3600);
     proofUrl = signed.data?.signedUrl ?? "";
   }
+  const title = presentText(locale, row.name_zh, row.name_en);
 
   return (
     <div className="max-w-3xl">
-      <Link href={listHref} className="text-sm text-brand-teal">← 回到列表</Link>
-      <h1 className="mt-3 font-serif text-3xl text-brand-deep">{row.name_zh}</h1>
+      <Link href={listHref} className="text-sm text-brand-teal">{tx(locale, "← 回到列表", "← Back to list")}</Link>
+      <h1 className="mt-3 font-serif text-3xl text-brand-deep">{title}</h1>
       <p className="mt-2 text-sm text-brand-deep/60">
-        {author?.display_name || "學生"} · {school?.name_zh || (row.info_scope === "nationwide" ? "全台" : "未填學校")} · {row.status}
+        {presentText(locale, author?.display_name) || tx(locale, "學生", "Student")} · {presentText(locale, school?.name_zh, school?.name_en) || (row.info_scope === "nationwide" ? tx(locale, "全台", "Nationwide") : tx(locale, "未填學校", "School not listed"))} · {submissionLabel(row.status, en)}
       </p>
       {scope.role === "super_admin" && row.info_scope === "campus" ? (
-        <p className="mt-4 text-sm text-brand-deep/70">這則校級投稿由該校管理員審核。</p>
+        <p className="mt-4 text-sm text-brand-deep/70">{tx(locale, "這則校級投稿由該校管理員審核。", "This campus submission is reviewed by that school's admin.")}</p>
       ) : null}
-      <ContentPhoto src={photoUrl} alt={row.name_zh} className="mt-6 aspect-[16/9] w-full max-w-md" sizes="448px" />
+      <ContentPhoto src={photoUrl} alt={title} className="mt-6 aspect-[16/9] w-full max-w-md" sizes="448px" />
       {editHref && (row.published_offer_id ? scope.role === "super_admin" : true) ? (
         <Link href={editHref} className="mt-4 inline-block text-sm text-brand-teal underline underline-offset-4">
-          編輯已公開的內容與照片
+          {tx(locale, "編輯已公開的內容與照片", "Edit the published content and photo")}
         </Link>
       ) : null}
       <dl className="mt-6 space-y-2 text-sm">
-        <div><dt className="text-brand-deep/45">提供單位</dt><dd>{row.provider_name}</dd></div>
-        <div><dt className="text-brand-deep/45">內容</dt><dd>{row.summary_zh}</dd></div>
-        <div><dt className="text-brand-deep/45">適用對象</dt><dd>{row.eligibility_zh}</dd></div>
-        <div><dt className="text-brand-deep/45">使用條件</dt><dd>{row.conditions_zh}</dd></div>
-        <div><dt className="text-brand-deep/45">使用方式</dt><dd>{row.how_to_use_zh}</dd></div>
-        <div><dt className="text-brand-deep/45">期間</dt><dd>{row.starts_on || "—"} ～ {row.open_ended ? "無固定期限" : row.ends_on || "—"}</dd></div>
+        <div><dt className="text-brand-deep/45">{tx(locale, "提供單位", "Provider")}</dt><dd>{presentText(locale, row.provider_name)}</dd></div>
+        <div><dt className="text-brand-deep/45">{tx(locale, "內容", "Details")}</dt><dd>{presentText(locale, row.summary_zh, row.summary_en)}</dd></div>
+        <div><dt className="text-brand-deep/45">{tx(locale, "適用對象", "Eligibility")}</dt><dd>{presentText(locale, row.eligibility_zh, row.eligibility_en)}</dd></div>
+        <div><dt className="text-brand-deep/45">{tx(locale, "使用條件", "Conditions")}</dt><dd>{presentText(locale, row.conditions_zh, row.conditions_en)}</dd></div>
+        <div><dt className="text-brand-deep/45">{tx(locale, "使用方式", "How to use")}</dt><dd>{presentText(locale, row.how_to_use_zh, row.how_to_use_en)}</dd></div>
+        <div><dt className="text-brand-deep/45">{tx(locale, "期間", "Period")}</dt><dd>{row.starts_on || "—"} ～ {row.open_ended ? tx(locale, "無固定期限", "No fixed end date") : row.ends_on || "—"}</dd></div>
         <div>
-          <dt className="text-brand-deep/45">官方來源</dt>
-          <dd>{row.source_url ? <a className="text-brand-teal" href={row.source_url}>{row.source_url}</a> : "未提供網址"}</dd>
+          <dt className="text-brand-deep/45">{tx(locale, "官方來源", "Official source")}</dt>
+          <dd>{row.source_url ? <a className="text-brand-teal" href={row.source_url}>{row.source_url}</a> : tx(locale, "未提供網址", "No URL provided")}</dd>
         </div>
-        <div><dt className="text-brand-deep/45">時間</dt><dd>投稿 {row.created_at?.slice(0, 16)?.replace("T", " ")} · 更新 {row.updated_at?.slice(0, 16)?.replace("T", " ")}</dd></div>
+        <div><dt className="text-brand-deep/45">{tx(locale, "時間", "Dates")}</dt><dd>{tx(locale, "投稿", "Submitted")} {row.created_at?.slice(0, 16)?.replace("T", " ")} · {tx(locale, "更新", "Updated")} {row.updated_at?.slice(0, 16)?.replace("T", " ")}</dd></div>
       </dl>
-      {proofUrl ? <a className="mt-4 inline-block text-sm text-brand-teal" href={proofUrl}>查看證明圖片</a> : null}
-      <h2 className="mt-8 font-serif text-2xl">可能重複</h2>
+      {proofUrl ? <a className="mt-4 inline-block text-sm text-brand-teal" href={proofUrl}>{tx(locale, "查看證明圖片", "View proof image")}</a> : null}
+      <h2 className="mt-8 font-serif text-2xl">{tx(locale, "可能重複", "Possible duplicates")}</h2>
       <ul className="mt-2 text-sm">
         {(similarItems ?? []).map((item) => (
-          <li key={item.id}>校園：{item.name_zh}（{item.status}）</li>
+          <li key={item.id}>{tx(locale, "校園：", "Campus: ")}{presentText(locale, item.name_zh, item.name_en)}{en ? ` (${offerStatusLabel(item.status, en)})` : `（${offerStatusLabel(item.status, en)}）`}</li>
         ))}
         {(similarOffers ?? []).map((item) => (
-          <li key={item.id}>全台：{item.title}（{item.status}）</li>
+          <li key={item.id}>{tx(locale, "全台：", "Nationwide: ")}{presentText(locale, item.title)}{en ? ` (${offerStatusLabel(item.status, en)})` : `（${offerStatusLabel(item.status, en)}）`}</li>
         ))}
-        {!similarItems?.length && !similarOffers?.length ? <li>沒有名稱相近的已存在資料。</li> : null}
+        {!similarItems?.length && !similarOffers?.length ? <li>{tx(locale, "沒有名稱相近的已存在資料。", "No similar existing records.")}</li> : null}
       </ul>
-      <h2 className="mt-8 font-serif text-2xl">審核紀錄</h2>
+      <h2 className="mt-8 font-serif text-2xl">{tx(locale, "審核紀錄", "Review history")}</h2>
       <ul className="mt-2 text-sm">
         {(reviews ?? []).map((review) => (
-          <li key={review.id}>{review.created_at?.slice(0, 16)?.replace("T", " ")} · {review.decision} · {review.note}</li>
+          <li key={review.id}>{review.created_at?.slice(0, 16)?.replace("T", " ")} · {submissionLabel(review.decision, en)} · {presentText(locale, review.note)}</li>
         ))}
-        {!reviews?.length ? <li>尚無審核紀錄。</li> : null}
+        {!reviews?.length ? <li>{tx(locale, "尚無審核紀錄。", "No review history yet.")}</li> : null}
       </ul>
       {canReview ? <ReviewForm id={row.id} /> : null}
     </div>

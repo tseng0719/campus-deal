@@ -1,5 +1,6 @@
 import { AnnouncementBanner } from "@/components/student/AnnouncementBanner";
 import { StudentHome, type StudentHomeData } from "@/components/student/StudentHome";
+import { offerEnglishTitle } from "@/lib/i18n/localize";
 import { loadPhoto } from "@/lib/content-photos";
 import { cleanNotificationBody, daysLeft, formatStudentDate, formatStudentTime, hasPassed } from "@/lib/student-format";
 import { loadStudentIdentity } from "@/lib/student-identity";
@@ -32,7 +33,7 @@ export default async function StudentPage() {
     supabase.from("favorites").select("offer_id", { count: "exact", head: true }).eq("user_id", user.id),
     supabase
       .from("campus_resource_submissions")
-      .select("id, name_zh, status")
+      .select("id, name_zh, name_en, status")
       .eq("submitter_id", user.id)
       .in("status", ["pending", "revision_required", "draft"])
       .order("created_at", { ascending: false }),
@@ -49,7 +50,7 @@ export default async function StudentPage() {
       .limit(3),
     supabase
       .from("coupons")
-      .select("id, status, expires_at, offers(title)")
+      .select("id, status, expires_at, offers(title, title_en, slug)")
       .eq("user_id", user.id)
       .in("status", ["claimed", "used"]),
     loadStudentIdentity(user.id),
@@ -133,12 +134,17 @@ export default async function StudentPage() {
           .slice(0, 3)
           .map((row) => {
             const offer = Array.isArray(row.offers) ? row.offers[0] : row.offers;
-            return { id: row.id, title: offer?.title ?? "", until: formatStudentDate(row.expires_at) };
+            return {
+              id: row.id,
+              title: offer?.title ?? "",
+              titleEn: offerEnglishTitle(offer?.slug, offer?.title_en),
+              until: formatStudentDate(row.expires_at),
+            };
           }),
         attention: submissionRows
           .filter((row) => row.status !== "pending")
           .slice(0, 3)
-          .map((row) => ({ id: row.id, name: row.name_zh, status: row.status })),
+          .map((row) => ({ id: row.id, name: row.name_zh, nameEn: row.name_en ?? "", status: row.status })),
       }}
     />
     </>

@@ -13,6 +13,7 @@ import {
 import type { AuthProfile } from "@/lib/auth-profile";
 import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 import { isAdminRole, normalizeRole, portalHome } from "@/lib/roles";
 
 export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | null }) {
@@ -108,7 +109,7 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
           href: portalHome(profile.role),
           label: profile.schoolName
             ? locale === "en"
-              ? `${profile.schoolNameEn || profile.schoolName} admin`
+              ? `${presentText(locale, profile.schoolName, profile.schoolNameEn)} admin`
               : `${profile.schoolName}管理員`
             : t.adminPortal,
         }
@@ -119,7 +120,9 @@ export function AuthStatus({ initialProfile }: { initialProfile: AuthProfile | n
   return (
     <div className="flex min-w-0 items-center gap-2 sm:gap-3">
       <Link href={portal.href} className="min-w-0 max-w-[7.5rem] truncate text-sm font-medium text-brand-deep hover:text-brand-teal sm:max-w-none sm:text-base">
-        {profile.displayName === portal.label ? portal.label : `${profile.displayName} · ${portal.label}`}
+        {presentText(locale, profile.displayName) === portal.label
+          ? portal.label
+          : `${presentText(locale, profile.displayName)} · ${portal.label}`}
       </Link>
       {hasInbox ? (
         <Link

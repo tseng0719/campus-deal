@@ -5,6 +5,7 @@ import {
   reviewCampusSubmission,
 } from "@/app/campus-life/actions";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 type Submission = {
   id: string;
@@ -48,12 +49,12 @@ export function LibraryReviewBoard({
         <ul className="mt-4 space-y-4">
           {submissions.map((item) => (
             <li key={item.id} className="border-t border-brand-deep/15 pt-3 text-sm">
-              <p className="font-serif text-lg">{item.name_zh}</p>
-              <p className="text-brand-deep/70">{item.summary_zh}</p>
+              <p className="font-serif text-lg">{presentText(locale, item.name_zh)}</p>
+              <p className="text-brand-deep/70">{presentText(locale, item.summary_zh)}</p>
               <a href={item.source_url} className="text-brand-teal" target="_blank" rel="noreferrer">
                 {en ? "Source" : "來源"}
               </a>
-              <p className="mt-1 text-brand-deep/50">{item.status}</p>
+              <p className="mt-1 text-brand-deep/50">{presentText(locale, item.status)}</p>
               {item.status === "pending" ? (
                 <div className="mt-2 flex gap-3">
                   <form action={async (formData) => { await reviewCampusSubmission(formData); }}>
@@ -81,8 +82,8 @@ export function LibraryReviewBoard({
         <ul className="mt-4 space-y-4">
           {reports.map((report) => (
             <li key={report.id} className="border-t border-brand-deep/15 pt-3 text-sm">
-              <p>{report.reason}</p>
-              <p className="text-brand-deep/50">{report.status}</p>
+              <p>{presentText(locale, report.reason)}</p>
+              <p className="text-brand-deep/50">{presentText(locale, report.status)}</p>
               {report.status === "open" ? (
                 <div className="mt-2 flex gap-3">
                   <form action={async (formData) => { await reviewCampusReport(formData); }}>

@@ -2,6 +2,8 @@ import { ReviewActions } from "@/components/admin/ReviewActions";
 import { StatusSyncButton } from "@/components/admin/StatusSyncButton";
 import { reviewStudentVerification } from "@/app/admin/ops-actions";
 import { getAdminScope } from "@/lib/admin-scope";
+import { getRequestLocale, tx } from "@/lib/i18n/server";
+import { presentText } from "@/lib/i18n/to-english";
 import { verificationBucket } from "@/lib/roles";
 import { studentStatusLabel, type StudentStatus } from "@/lib/student-status";
 import { createClient } from "@/lib/supabase/server";
@@ -15,6 +17,7 @@ function asStatus(value: string | null | undefined): StudentStatus {
 export default async function AdminVerificationsPage() {
   const scope = await getAdminScope();
   if (!scope) redirect("/login?next=/admin/verifications");
+  const locale = await getRequestLocale();
   const supabase = await createClient();
   let query = supabase
     .from("student_verifications")
@@ -35,11 +38,11 @@ export default async function AdminVerificationsPage() {
       ? supabase.from("profiles").select("id, display_name, student_status").in("id", userIds)
       : Promise.resolve({ data: [] }),
     schoolIds.length
-      ? supabase.from("universities").select("id, name_zh").in("id", schoolIds)
+      ? supabase.from("universities").select("id, name_zh, name_en").in("id", schoolIds)
       : Promise.resolve({ data: [] }),
   ]);
   const profileMap = new Map((profiles ?? []).map((row) => [row.id, row]));
-  const schoolMap = new Map((schools ?? []).map((row) => [row.id, row.name_zh]));
+  const schoolMap = new Map((schools ?? []).map((row) => [row.id, presentText(locale, row.name_zh, row.name_en)]));
   const pendingCount = ordered.filter((row) => row.status === "pending").length;
 
   const proofs = await Promise.all(
@@ -55,10 +58,14 @@ export default async function AdminVerificationsPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-3xl text-brand-deep">學生身分審核</h1>
+      <h1 className="font-serif text-3xl text-brand-deep">{tx(locale, "學生身分審核", "Student verification")}</h1>
       <p className="mt-2 text-sm text-brand-deep/65">
-        {scope.universityId ? `僅顯示${scope.schoolName || "本校"}的申請。` : "顯示全站各校的申請。"}
-        通過後學生才能領取需要學生身分的優惠券。目前待審 {pendingCount} 件。
+        {scope.universityId
+          ? tx(locale, `僅顯示${scope.schoolName || "本校"}的申請。`, `Showing applications for ${presentText(locale, scope.schoolName) || "this school"}. `)
+          : tx(locale, "顯示全站各校的申請。", "Showing applications from every school. ")}
+        {tx(locale, "通過後學生才能領取需要學生身分的優惠券。目前待審 ", "Students can claim coupons that require student status after approval. Pending: ")}
+        {pendingCount}
+        {tx(locale, " 件。", ".")}
       </p>
       <div className="mt-8 space-y-4">
         {ordered.map((row) => {
@@ -70,27 +77,28 @@ export default async function AdminVerificationsPage() {
           return (
             <div key={row.id} className="border-t border-brand-deep/15 py-4">
               <p className="font-serif text-lg text-brand-deep">
-                {profile?.display_name || "學生"} · {schoolMap.get(row.university_id) || "未填學校"}
+                {presentText(locale, profile?.display_name) || tx(locale, "學生", "Student")} · {schoolMap.get(row.university_id) || tx(locale, "未填學校", "School not listed")}
               </p>
               <p className="mt-1 text-sm text-brand-deep/65">
-                申請狀態 {studentStatusLabel(asStatus(row.status))} · 帳號狀態{" "}
-                {studentStatusLabel(asStatus(profile?.student_status))}
-                {row.student_id_number ? ` · 學號 ${row.student_id_number}` : ""}
+                {tx(locale, "申請狀態 ", "Application ")}
+                {studentStatusLabel(asStatus(row.status), locale)} · {tx(locale, "帳號狀態", "Account")}{" "}
+                {studentStatusLabel(asStatus(profile?.student_status), locale)}
+                {row.student_id_number ? ` · ${tx(locale, "學號", "Student ID")} ${row.student_id_number}` : ""}
               </p>
               <p className="mt-1 text-xs text-brand-deep/45">
-                送出 {row.created_at?.slice(0, 16)?.replace("T", " ") || "—"}
+                {tx(locale, "送出 ", "Submitted ")}{row.created_at?.slice(0, 16)?.replace("T", " ") || "—"}
               </p>
-              {row.note ? <p className="mt-1 text-sm text-brand-deep/70">{row.note}</p> : null}
+              {row.note ? <p className="mt-1 text-sm text-brand-deep/70">{presentText(locale, row.note)}</p> : null}
               {proofUrl ? (
                 <div className="mt-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={proofUrl} alt="學生證明文件" className="max-h-56 border border-brand-deep/10 object-contain" />
+                  <img src={proofUrl} alt={tx(locale, "學生證明文件", "Student proof document")} className="max-h-56 border border-brand-deep/10 object-contain" />
                   <a href={proofUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm text-brand-teal">
-                    另開證明文件
+                    {tx(locale, "另開證明文件", "Open proof document")}
                   </a>
                 </div>
               ) : (
-                <p className="mt-2 text-sm text-brand-deep/55">尚未上傳證明文件</p>
+                <p className="mt-2 text-sm text-brand-deep/55">{tx(locale, "尚未上傳證明文件", "No proof document uploaded")}</p>
               )}
               {row.status === "pending" ? (
                 <div className="mt-3 max-w-md">
@@ -99,14 +107,14 @@ export default async function AdminVerificationsPage() {
                     id={row.id}
                     approveStatus="verified"
                     rejectStatus="rejected"
-                    approveLabel="通過"
-                    rejectLabel="退回"
+                    approveLabel={tx(locale, "通過", "Approve")}
+                    rejectLabel={tx(locale, "退回", "Send back")}
                     requireRejectNote
                   />
                 </div>
               ) : (
                 <>
-                  <p className="mt-2 text-sm text-brand-deep/55">{row.review_note || "已審核"}</p>
+                  <p className="mt-2 text-sm text-brand-deep/55">{presentText(locale, row.review_note) || tx(locale, "已審核", "Reviewed")}</p>
                   {!scope.universityId && row.status === "verified" ? (
                     <div className="mt-3 max-w-md">
                       <ReviewActions
@@ -114,8 +122,8 @@ export default async function AdminVerificationsPage() {
                         id={row.id}
                         approveStatus="verified"
                         rejectStatus="rejected"
-                        approveLabel="通過"
-                        rejectLabel="撤銷驗證"
+                        approveLabel={tx(locale, "通過", "Approve")}
+                        rejectLabel={tx(locale, "撤銷驗證", "Revoke verification")}
                         requireRejectNote
                         hideApprove
                       />
@@ -127,7 +135,7 @@ export default async function AdminVerificationsPage() {
             </div>
           );
         })}
-        {!ordered.length ? <p className="text-sm text-brand-deep/55">目前沒有學生驗證申請。</p> : null}
+        {!ordered.length ? <p className="text-sm text-brand-deep/55">{tx(locale, "目前沒有學生驗證申請。", "There are no student verification applications.")}</p> : null}
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import { CampusMap } from "@/components/ui/CampusMap";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 import { merchantMapsUrl, merchantMapTarget } from "@/lib/merchant-location";
 
 export function MerchantLocation({
@@ -36,9 +37,9 @@ export function MerchantLocation({
           <ExternalLink className="h-3.5 w-3.5" aria-hidden />
         </a>
       </div>
-      <p className="mt-2 text-base text-brand-muted">{address}</p>
+      <p className="mt-2 text-base text-brand-muted">{presentText(locale, address)}</p>
       <div className="mt-4 overflow-hidden">
-        <CampusMap target={target} title={`${title}：${name}`} className="h-[280px] md:h-[360px]" />
+        <CampusMap target={target} title={`${title}: ${presentText(locale, name)}`} className="h-[280px] md:h-[360px]" />
       </div>
     </section>
   );

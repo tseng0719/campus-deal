@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizePlace } from "@/lib/i18n/localize";
+import { presentText } from "@/lib/i18n/to-english";
 
 type UniversityOption = {
   id: string;
@@ -67,7 +68,7 @@ export function UniversitySelect({
           {locale === "en" ? "Select a school" : "請選擇學校"}
         </option>
         {filtered.map((u) => {
-          const name = locale === "en" ? u.nameEn || u.nameZh : u.nameZh;
+          const name = locale === "en" ? presentText("en", u.nameZh, u.nameEn) : u.nameZh;
           const region = localizePlace(u.region, locale);
           return (
             <option key={u.id} value={u.id}>

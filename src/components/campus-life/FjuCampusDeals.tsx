@@ -18,6 +18,7 @@ import {
   localizeOffer,
 } from "@/lib/i18n/localize";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 import type {
   CampusExploreCategory,
   CampusExploreSubcategory,
@@ -191,9 +192,7 @@ function DealEntry({
         <span>
           {item.subcategoryNameZh ? (
             <span className="page-chip mb-1 bg-brand-mint/40 text-brand-deep">
-              {locale === "en"
-                ? item.subcategoryNameEn || item.subcategoryNameZh
-                : item.subcategoryNameZh}
+              {presentText(locale, item.subcategoryNameZh, item.subcategoryNameEn)}
             </span>
           ) : null}
           <span className="block font-wenkai text-xl leading-snug tracking-wide text-brand-ink group-hover:text-brand-teal">
@@ -230,7 +229,7 @@ export function FjuCampusDeals({
   const heroTitle = isFju
     ? t.heroTitle
     : locale === "en"
-      ? `${university.nameEn} benefits`
+      ? `${presentText(locale, university.nameZh, university.nameEn)} benefits`
       : `${university.nameZh}校園福利`;
   const heroEn = isFju
     ? t.heroEn
@@ -269,7 +268,7 @@ export function FjuCampusDeals({
                   {t.crumb}
                 </Link>
                 <span className="mx-2 opacity-40">/</span>
-                {locale === "en" ? university.nameEn : university.nameZh}
+                {presentText(locale, university.nameZh, university.nameEn)}
               </p>
               <p className="mt-3 inline-block bg-brand-butter/50 px-2 py-0.5 font-display text-xs tracking-[0.18em] text-brand-deep">
                 {heroEn}
@@ -412,7 +411,7 @@ export function FjuCampusDeals({
                     : "bg-brand-sage/15 text-brand-deep"
                 }`}
               >
-                {locale === "en" ? topic.nameEn || topic.nameZh : topic.nameZh}
+                {presentText(locale, topic.nameZh, topic.nameEn)}
               </Link>
             ))}
           </nav>

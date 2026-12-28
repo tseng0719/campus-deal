@@ -3,14 +3,22 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { StatusBadge } from "@/components/admin/FormParts";
+import { offerEnglishDiscount, offerEnglishTitle } from "@/lib/i18n/localize";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 export type CuratedOfferListItem = {
   id: string;
+  slug?: string;
   title: string;
+  titleEn?: string;
   status: string;
   brandName: string;
+  brandNameEn?: string;
   categoryName: string;
+  categoryNameEn?: string;
   discountLabel: string;
+  discountLabelEn?: string;
   verifiedAt: string;
   featured: boolean;
   clicks: number;
@@ -18,11 +26,11 @@ export type CuratedOfferListItem = {
 
 type Filter = "all" | "published" | "draft" | "archived";
 
-const tabs: { key: Filter; label: string }[] = [
-  { key: "all", label: "全部" },
-  { key: "published", label: "已發布" },
-  { key: "draft", label: "草稿" },
-  { key: "archived", label: "封存" },
+const tabs: { key: Filter; zh: string; en: string }[] = [
+  { key: "all", zh: "全部", en: "All" },
+  { key: "published", zh: "已發布", en: "Published" },
+  { key: "draft", zh: "草稿", en: "Draft" },
+  { key: "archived", zh: "封存", en: "Archived" },
 ];
 
 export function CuratedOfferList({
@@ -32,6 +40,8 @@ export function CuratedOfferList({
   items: CuratedOfferListItem[];
   activeId: string | null;
 }) {
+  const { locale } = useLocale();
+  const en = locale === "en";
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<"updated" | "title" | "status" | "clicks">("updated");
@@ -52,59 +62,59 @@ export function CuratedOfferList({
     const list = items.filter((item) => {
       if (filter !== "all" && item.status !== filter) return false;
       if (!needle) return true;
-      return `${item.title} ${item.brandName} ${item.categoryName} ${item.discountLabel}`
+      return `${item.title} ${item.brandName} ${item.categoryName} ${item.discountLabel} ${presentText(locale, item.title, offerEnglishTitle(item.slug, item.titleEn))} ${presentText(locale, item.brandName, item.brandNameEn)} ${presentText(locale, item.categoryName, item.categoryNameEn)} ${presentText(locale, item.discountLabel, offerEnglishDiscount(item.slug, item.discountLabelEn))}`
         .toLowerCase()
         .includes(needle);
     });
     return [...list].sort((a, b) => {
-      if (sort === "title") return a.title.localeCompare(b.title, "zh-Hant");
+      if (sort === "title") return presentText(locale, a.title, offerEnglishTitle(a.slug, a.titleEn)).localeCompare(presentText(locale, b.title, offerEnglishTitle(b.slug, b.titleEn)), locale === "en" ? "en" : "zh-Hant");
       if (sort === "status") return a.status.localeCompare(b.status);
       if (sort === "clicks") return b.clicks - a.clicks;
       return 0;
     });
-  }, [items, q, filter, sort]);
+  }, [items, q, filter, sort, locale]);
 
   return (
     <div className="border border-brand-deep/15 bg-brand-cream">
       <div className="space-y-3 border-b-2 border-brand-deep/10 p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-serif text-lg text-brand-ink">
-            現有優惠 <span className="text-sm text-brand-muted">{items.length}</span>
+            {en ? "Current offers" : "現有優惠"} <span className="text-sm text-brand-muted">{items.length}</span>
           </h2>
           <Link
             href="/super-admin/curated-offers"
             className="bg-brand-deep px-3 py-1.5 text-sm text-brand-cream hover:bg-brand-teal"
           >
-            ＋ 新增
+            {en ? "+ New" : "＋ 新增"}
           </Link>
         </div>
         <input
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="搜尋標題、品牌或折扣"
-          aria-label="搜尋官方優惠"
+          placeholder={en ? "Search title, brand, or discount" : "搜尋標題、品牌或折扣"}
+          aria-label={en ? "Search official offers" : "搜尋官方優惠"}
           className="w-full border border-brand-deep/20 bg-white px-3 py-2 text-sm outline-none focus:border-brand-deep"
         />
         <div className="flex flex-wrap items-center gap-2">
           <label className="text-xs text-brand-muted">
-            排序
+            {en ? "Sort" : "排序"}
             <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="ml-1 border border-brand-deep/20 bg-white px-2 py-1 text-xs text-brand-deep">
-              <option value="updated">最近更新</option>
-              <option value="title">標題</option>
-              <option value="status">狀態</option>
-              <option value="clicks">點擊數</option>
+              <option value="updated">{en ? "Recently updated" : "最近更新"}</option>
+              <option value="title">{en ? "Title" : "標題"}</option>
+              <option value="status">{en ? "Status" : "狀態"}</option>
+              <option value="clicks">{en ? "Clicks" : "點擊數"}</option>
             </select>
           </label>
           <details className="text-xs text-brand-deep">
-            <summary className="cursor-pointer">顯示欄位</summary>
+            <summary className="cursor-pointer">{en ? "Columns" : "顯示欄位"}</summary>
             <div className="mt-2 flex flex-wrap gap-2">
               {([
-                ["brand", "品牌"],
-                ["status", "狀態"],
-                ["discount", "折扣"],
-                ["clicks", "點擊"],
-                ["verified", "查證"],
+                ["brand", en ? "Brand" : "品牌"],
+                ["status", en ? "Status" : "狀態"],
+                ["discount", en ? "Discount" : "折扣"],
+                ["clicks", en ? "Clicks" : "點擊"],
+                ["verified", en ? "Verified" : "查證"],
               ] as const).map(([key, label]) => (
                 <label key={key} className="inline-flex items-center gap-1">
                   <input
@@ -118,7 +128,7 @@ export function CuratedOfferList({
             </div>
           </details>
         </div>
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="狀態篩選">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={en ? "Status filter" : "狀態篩選"}>
           {tabs.map((tab) => (
             <button
               key={tab.key}
@@ -132,7 +142,7 @@ export function CuratedOfferList({
                   : "bg-brand-deep/8 text-brand-deep hover:bg-brand-deep/15"
               }`}
             >
-              {tab.label} {counts[tab.key]}
+              {en ? tab.en : tab.zh} {counts[tab.key]}
             </button>
           ))}
         </div>
@@ -152,14 +162,14 @@ export function CuratedOfferList({
                     : "border-l-4 border-transparent hover:bg-brand-mint/25"
                 }`}
               >
-                <p className="text-sm font-medium leading-snug text-brand-ink">{item.title}</p>
+                <p className="text-sm font-medium leading-snug text-brand-ink">{presentText(locale, item.title, offerEnglishTitle(item.slug, item.titleEn))}</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-brand-muted">
                   {columns.status ? <StatusBadge status={item.status} /> : null}
-                  {columns.brand ? <span>{item.brandName || "未選品牌"}</span> : null}
-                  {columns.discount && item.discountLabel ? <span>· {item.discountLabel}</span> : null}
-                  {item.featured ? <span>· 精選</span> : null}
-                  {columns.clicks ? <span>· 點擊 {item.clicks}</span> : null}
-                  {columns.verified ? <span>· 查證 {item.verifiedAt || "—"}</span> : null}
+                  {columns.brand ? <span>{presentText(locale, item.brandName, item.brandNameEn) || (en ? "No brand" : "未選品牌")}</span> : null}
+                  {columns.discount && item.discountLabel ? <span>· {presentText(locale, item.discountLabel, offerEnglishDiscount(item.slug, item.discountLabelEn))}</span> : null}
+                  {item.featured ? <span>· {en ? "Featured" : "精選"}</span> : null}
+                  {columns.clicks ? <span>· {en ? "Clicks" : "點擊"} {item.clicks}</span> : null}
+                  {columns.verified ? <span>· {en ? "Verified" : "查證"} {item.verifiedAt || "—"}</span> : null}
                 </div>
               </Link>
             </li>
@@ -168,8 +178,10 @@ export function CuratedOfferList({
         {!visible.length ? (
           <li className="px-4 py-8 text-sm text-brand-muted">
             {items.length
-              ? "沒有符合條件的優惠。"
-              : "尚無官方優惠。請從右側新增，先存成草稿，查證完成再發布。"}
+              ? en ? "No offers match these filters." : "沒有符合條件的優惠。"
+              : en
+                ? "No official offers yet. Add one on the right, save as a draft, then publish after verification."
+                : "尚無官方優惠。請從右側新增，先存成草稿，查證完成再發布。"}
           </li>
         ) : null}
       </ul>

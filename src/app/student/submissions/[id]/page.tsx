@@ -90,6 +90,7 @@ export default async function SubmissionDetailPage({
       <SubmissionActions
         id={row.id}
         title={row.name_zh}
+        titleEn={row.name_en ?? ""}
         status={row.status}
         note={row.review_note ?? ""}
         proofUrl={proofUrl}

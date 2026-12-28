@@ -6,6 +6,7 @@ import { OfferVisual } from "@/components/offers/OfferVisual";
 import { getCategory, getMerchant } from "@/data/mock";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeCategoryName, localizeOffer } from "@/lib/i18n/localize";
+import { presentText } from "@/lib/i18n/to-english";
 import { formatOfferPeriod } from "@/lib/offers/labels";
 import type { Offer } from "@/lib/types";
 import { daysUntil, formatDate } from "@/lib/utils";
@@ -26,10 +27,10 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
       ? offer.categoryNameZh
       : category
         ? localizeCategoryName(category, locale)
-        : offer.categoryNameZh;
+        : presentText(locale, offer.categoryNameZh);
   const brand =
     localized.brand ||
-    (offer.merchantId ? getMerchant(offer.merchantId)?.nameZh : undefined) ||
+    presentText(locale, offer.merchantId ? getMerchant(offer.merchantId)?.nameZh : undefined) ||
     t.partnerMerchant;
   const period = formatOfferPeriod(offer.startsAt, offer.endsAt, locale);
   const remaining = offer.endsAt ? daysUntil(offer.endsAt) : null;
@@ -124,7 +125,7 @@ export function OfferCard({ offer, layout }: OfferCardProps) {
           </span>
           <span className="text-xs text-brand-muted">
             {offer.endsAt
-              ? `${locale === "en" ? "Until" : "至"} ${formatDate(offer.endsAt)}`
+              ? `${locale === "en" ? "Until" : "至"} ${formatDate(offer.endsAt, locale)}`
               : t.periodByOfficial}
           </span>
         </div>

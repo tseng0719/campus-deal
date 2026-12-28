@@ -4,6 +4,7 @@ import Link from "next/link";
 import { StudentHeading } from "@/components/student/StudentUi";
 import { VerificationForm } from "@/components/student/VerificationForm";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 import { studentFacingHint, studentFacingLabel, type StudentStatus } from "@/lib/student-status";
 
 export function VerificationPanel({
@@ -85,7 +86,7 @@ export function VerificationPanel({
           universityId={universityId}
           schools={schools.map((school) => ({
             id: school.id,
-            name: en ? school.nameEn || school.nameZh : school.nameZh,
+            name: presentText(en ? "en" : "zh-TW", school.nameZh, school.nameEn),
           }))}
           status={status}
           studentIdNumber={studentIdNumber}

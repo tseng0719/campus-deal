@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 import type { DailyCount, NamedCount } from "@/lib/admin-dashboard";
 
 const COLORS = ["#1f4d45", "#c4784a", "#d7a15c", "#7aa38a", "#8c4a3a", "#4f6f8f", "#b08968", "#5c6b4a"];
@@ -44,13 +45,13 @@ export function DashboardCharts({
   return (
     <div className="mt-10 grid gap-8 lg:grid-cols-3">
       <section className="border-t border-brand-deep/15 pt-4">
-        <h2 className="font-serif text-xl text-brand-deep">{barTitle}</h2>
+        <h2 className="font-serif text-xl text-brand-deep">{presentText(locale, barTitle)}</h2>
         <div className="mt-4 space-y-3">
           {bar.length ? (
             bar.map((item) => (
               <div key={item.name}>
                 <div className="mb-1 flex justify-between text-xs text-brand-deep/70">
-                  <span>{item.name}</span>
+                  <span>{presentText(locale, item.name)}</span>
                   <span>{item.value}</span>
                 </div>
                 <div className="h-3 bg-brand-deep/10">
@@ -68,7 +69,7 @@ export function DashboardCharts({
       </section>
 
       <section className="border-t border-brand-deep/15 pt-4">
-        <h2 className="font-serif text-xl text-brand-deep">{pieTitle}</h2>
+        <h2 className="font-serif text-xl text-brand-deep">{presentText(locale, pieTitle)}</h2>
         <div className="mt-4 flex items-center gap-4">
           <svg viewBox="0 0 42 42" className="h-36 w-36 -rotate-90">
             <circle cx="21" cy="21" r="15.915" fill="none" stroke="#e7e0d2" strokeWidth="6" />
@@ -90,7 +91,7 @@ export function DashboardCharts({
             {pieSlices.map((slice) => (
               <li key={slice.name} className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5" style={{ background: slice.color }} />
-                {slice.name} · {slice.value}
+                {presentText(locale, slice.name)} · {slice.value}
               </li>
             ))}
           </ul>
@@ -98,7 +99,7 @@ export function DashboardCharts({
       </section>
 
       <section className="border-t border-brand-deep/15 pt-4">
-        <h2 className="font-serif text-xl text-brand-deep">{lineTitle}</h2>
+        <h2 className="font-serif text-xl text-brand-deep">{presentText(locale, lineTitle)}</h2>
         <svg viewBox="0 0 100 100" className="mt-4 h-40 w-full overflow-visible">
           <polyline fill="none" stroke="#1f4d45" strokeWidth="1.8" points={linePoints || "0,100 100,100"} />
         </svg>

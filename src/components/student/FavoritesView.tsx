@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 export function FavoritesView({
   items,
@@ -36,10 +37,10 @@ export function FavoritesView({
             className="block border-t border-brand-deep/15 py-4 hover:text-brand-teal"
           >
             <p className="font-serif text-lg">
-              {en ? item.nameEn || item.name : item.name}
+              {presentText(locale, item.name, item.nameEn)}
             </p>
             <p className="mt-1 text-sm text-brand-deep/60">
-              {en ? item.labelEn || item.label : item.label}
+              {presentText(locale, item.label, item.labelEn)}
             </p>
           </Link>
         ))}

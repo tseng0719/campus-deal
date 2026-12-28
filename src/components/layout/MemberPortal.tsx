@@ -7,6 +7,7 @@ import { notifyUnreadChanged, useUnreadNotices, useUnreadNotifications } from "@
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import type { UnreadNotice } from "@/lib/notification-targets";
 import type { GuideRole } from "@/lib/portal-guides";
+import { presentText } from "@/lib/i18n/to-english";
 import { cleanNotificationBody } from "@/lib/student-format";
 
 function NoticeBanner({ notices, en }: { notices: UnreadNotice[]; en: boolean }) {
@@ -20,7 +21,7 @@ function NoticeBanner({ notices, en }: { notices: UnreadNotice[]; en: boolean })
     const result = await markOwnNotificationsRead(notices.map((notice) => notice.id));
     setPending(false);
     if (result.error) {
-      setError(result.error);
+      setError(presentText(en ? "en" : "zh-TW", result.error));
       return;
     }
     notifyUnreadChanged();
@@ -31,10 +32,11 @@ function NoticeBanner({ notices, en }: { notices: UnreadNotice[]; en: boolean })
       <div className="flex flex-wrap items-start justify-between gap-3">
         <ul className="min-w-0 flex-1 space-y-2">
           {notices.slice(0, 3).map((notice) => {
-            const body = cleanNotificationBody(en ? notice.bodyEn : notice.bodyZh);
+            const locale = en ? "en" : "zh-TW";
+            const body = presentText(locale, cleanNotificationBody(notice.bodyZh), cleanNotificationBody(notice.bodyEn));
             return (
               <li key={notice.id}>
-                <p className="font-semibold text-brand-deep">{en ? notice.titleEn : notice.titleZh}</p>
+                <p className="font-semibold text-brand-deep">{presentText(locale, notice.titleZh, notice.titleEn)}</p>
                 {body ? <p className="text-brand-muted">{body}</p> : null}
               </li>
             );

@@ -10,7 +10,7 @@ export default async function MySubmissionsPage() {
   const { data } = user
     ? await supabase
         .from("campus_resource_submissions")
-        .select("id, name_zh, provider_name, status, created_at, review_note")
+        .select("id, name_zh, name_en, provider_name, status, created_at, review_note")
         .eq("submitter_id", user.id)
         .order("created_at", { ascending: false })
     : { data: [] };
@@ -20,6 +20,7 @@ export default async function MySubmissionsPage() {
       rows={(data ?? []).map((row) => ({
         id: row.id,
         name: row.name_zh,
+        nameEn: row.name_en ?? "",
         provider: row.provider_name ?? "",
         status: row.status,
         createdAt: formatStudentTime(row.created_at),

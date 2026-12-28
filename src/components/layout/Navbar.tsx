@@ -42,7 +42,7 @@ export function Navbar({ auth }: { auth: React.ReactNode }) {
         </nav>
 
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <div className="hidden items-center gap-1 text-xs sm:flex">
+          <div className="hidden items-center gap-1 text-xs sm:flex" data-keep-locale>
             {(["zh-TW", "en"] as Locale[]).map((code) => (
               <button
                 key={code}
@@ -80,7 +80,7 @@ export function Navbar({ auth }: { auth: React.ReactNode }) {
 
       {open ? (
         <div className="bg-brand-cream px-4 py-4 lg:hidden">
-          <div className="mb-3 inline-flex gap-1 text-xs">
+          <div className="mb-3 inline-flex gap-1 text-xs" data-keep-locale>
             {(["zh-TW", "en"] as Locale[]).map((code) => (
               <button
                 key={code}

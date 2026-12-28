@@ -1,11 +1,13 @@
 import { SchoolAdminApplyForm } from "@/components/auth/SchoolAdminApplyForm";
 import { fetchUniversities } from "@/lib/data/universities";
+import { getRequestLocale, tx } from "@/lib/i18n/server";
 import { normalizeRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = {
-  title: "School admin application / 學校管理員申請",
-};
+export async function generateMetadata() {
+  const locale = await getRequestLocale();
+  return { title: tx(locale, "學校管理員申請", "School admin application") };
+}
 
 export default async function SchoolAdminRegisterPage() {
   const supabase = await createClient();

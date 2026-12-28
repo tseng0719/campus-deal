@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { EmptyState, FilterChips, primaryButton, StudentHeading } from "@/components/student/StudentUi";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 import { studentFacingHint, studentFacingLabel, type StudentStatus } from "@/lib/student-status";
 
 const labels: Record<string, { zh: string; en: string }> = {
@@ -18,8 +19,10 @@ type View = "claimed" | "used" | "closed";
 type CouponRow = {
   id: string;
   title: string;
+  titleEn?: string;
   href: string;
   discount: string;
+  discountEn?: string;
   code: string;
   status: string;
   until: string;
@@ -108,7 +111,7 @@ export function CouponList({
         <ul className="mt-5 space-y-3">
           {visible.map((row) => {
             const ready = row.status === "claimed";
-            const title = row.title || (en ? "Partner coupon" : "合作優惠券");
+            const title = presentText(locale, row.title, row.titleEn) || (en ? "Partner coupon" : "合作優惠券");
             return (
               <li key={row.id} className="rounded-2xl bg-brand-surface/80 px-5 py-4">
                 <div className="flex flex-wrap items-center gap-2">
@@ -119,7 +122,7 @@ export function CouponList({
                   ) : (
                     <p className="font-serif text-lg text-brand-deep">{title}</p>
                   )}
-                  {row.discount ? <span className="page-chip bg-brand-butter/70 text-brand-deep">{row.discount}</span> : null}
+                  {row.discount ? <span className="page-chip bg-brand-butter/70 text-brand-deep">{presentText(locale, row.discount, row.discountEn)}</span> : null}
                   {row.expiringSoon ? (
                     <span className="page-chip bg-brand-coral text-white">{en ? "Expiring soon" : "即將到期"}</span>
                   ) : null}
@@ -150,7 +153,7 @@ export function CouponList({
                         ? "No expiry date"
                         : "無使用期限"}
                 </p>
-                {ready && row.terms ? <p className="mt-1 text-xs text-brand-muted">{row.terms}</p> : null}
+                {ready && row.terms ? <p className="mt-1 text-xs text-brand-muted">{presentText(locale, row.terms)}</p> : null}
               </li>
             );
           })}

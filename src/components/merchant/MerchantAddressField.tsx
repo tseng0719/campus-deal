@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { CampusMap } from "@/components/ui/CampusMap";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { merchantMapsUrl, merchantMapTarget } from "@/lib/merchant-location";
 
 type Suggestion = { placeId: string; description: string };
@@ -16,6 +17,8 @@ export function MerchantAddressField({
   googleSearch: boolean;
 }) {
   const id = useId();
+  const { locale } = useLocale();
+  const en = locale === "en";
   const [address, setAddress] = useState(defaultAddress);
   const [preview, setPreview] = useState(defaultAddress);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -51,7 +54,7 @@ export function MerchantAddressField({
   return (
     <div>
       <label htmlFor={id} className="block text-sm">
-        地址
+        {en ? "Address" : "地址"}
       </label>
       <div className="relative">
         <input
@@ -60,7 +63,7 @@ export function MerchantAddressField({
           value={address}
           maxLength={200}
           autoComplete="off"
-          placeholder="例如：新北市新莊區中正路 510 號"
+          placeholder={en ? "e.g. No. 510, Zhongzheng Rd, Xinzhuang Dist, New Taipei City" : "例如：新北市新莊區中正路 510 號"}
           onChange={(event) => {
             setAddress(event.target.value);
             setSearching(true);
@@ -100,26 +103,34 @@ export function MerchantAddressField({
         ) : null}
       </div>
       <p className="mt-1.5 text-xs text-brand-muted">
-        儲存後，這張 Google 地圖會顯示在商家頁與優惠頁。線上服務可填「線上服務」或留空。
+        {en
+          ? "After saving, this Google Map appears on the shop and offer pages. Online services can enter “Online” or leave this blank."
+          : "儲存後，這張 Google 地圖會顯示在商家頁與優惠頁。線上服務可填「線上服務」或留空。"}
       </p>
       {target ? (
         <div className="mt-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-muted">
-            <span>地圖預覽</span>
+            <span>{en ? "Map preview" : "地圖預覽"}</span>
             <a
               href={merchantMapsUrl(target)}
               target="_blank"
               rel="noreferrer"
               className="text-brand-teal underline underline-offset-4"
             >
-              在 Google 地圖開啟
+              {en ? "Open in Google Maps" : "在 Google 地圖開啟"}
             </a>
           </div>
-          <CampusMap target={target} title="商家地址預覽" className="h-[260px]" />
+          <CampusMap target={target} title={en ? "Shop address preview" : "商家地址預覽"} className="h-[260px]" />
         </div>
       ) : (
         <p className="mt-4 rounded-xl bg-brand-surface px-4 py-6 text-center text-sm text-brand-muted">
-          {preview.trim() ? "線上服務不會顯示地圖。" : "輸入地址後會在這裡顯示 Google 地圖。"}
+          {preview.trim()
+            ? en
+              ? "Online services do not show a map."
+              : "線上服務不會顯示地圖。"
+            : en
+              ? "A Google Map appears here after you enter an address."
+              : "輸入地址後會在這裡顯示 Google 地圖。"}
         </p>
       )}
     </div>

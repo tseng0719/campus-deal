@@ -1,6 +1,10 @@
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
+import { getRequestLocale, tx } from "@/lib/i18n/server";
 
-export const metadata = { title: "Forgot password / 忘記密碼" };
+export async function generateMetadata() {
+  const locale = await getRequestLocale();
+  return { title: tx(locale, "忘記密碼", "Forgot password") };
+}
 
 export default async function ForgotPasswordPage({
   searchParams,

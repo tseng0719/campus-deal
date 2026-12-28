@@ -4,6 +4,7 @@ import { useState } from "react";
 import { reviewCampusSubmission } from "@/app/campus-life/actions";
 import { notifyAdminQueueChanged } from "@/components/admin/AdminQueue";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 export function ReviewForm({ id }: { id: string }) {
   const [message, setMessage] = useState("");
@@ -13,7 +14,7 @@ export function ReviewForm({ id }: { id: string }) {
   async function onSubmit(formData: FormData) {
     const result = await reviewCampusSubmission(formData);
     notifyAdminQueueChanged();
-    setMessage(result.error ?? (en ? "Review updated." : "已更新審核結果。"));
+    setMessage(result.error ? presentText(locale, result.error) : en ? "Review updated." : "已更新審核結果。");
   }
 
   return (

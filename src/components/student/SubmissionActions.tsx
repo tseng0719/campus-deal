@@ -6,7 +6,25 @@ import { requestSubmissionUpdate, withdrawStudentSubmission } from "@/app/studen
 import { primaryButton, secondaryButton } from "@/components/student/StudentUi";
 import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
+import { workflowError } from "@/lib/roles";
 import { submissionLabel, submissionTone } from "@/lib/submission-status";
+
+const actionErrors: Record<string, string> = {
+  "請先以學生身分登入": "Sign in with a student account first",
+  "只有學生帳號可以管理會員資料": "Only student accounts can manage this",
+  "請先登入": "Please sign in",
+  "找不到這則投稿": "Submission not found",
+  "只有已通過或已撤回的投稿可以重新編輯": "Only approved or withdrawn submissions can be edited again",
+  "請先在會員資料設定就讀學校，才能投稿校園資源": "Set your school in your profile before submitting a campus resource",
+  "請從最新通過的版本提出更新": "Request an update from the latest approved version",
+  "無法建立更新申請": "Could not create the update request",
+};
+
+function showActionError(message: string, en: boolean) {
+  if (!en) return message;
+  return actionErrors[message] ?? presentText("en", workflowError(message, true));
+}
 
 type Summary = {
   scope: "campus" | "nationwide";
@@ -29,6 +47,7 @@ type Summary = {
 export function SubmissionActions({
   id,
   title,
+  titleEn,
   status,
   note,
   proofUrl,
@@ -42,6 +61,7 @@ export function SubmissionActions({
 }: {
   id: string;
   title: string;
+  titleEn?: string;
   status: string;
   note: string;
   proofUrl: string;
@@ -62,13 +82,13 @@ export function SubmissionActions({
   const details = summary
     ? [
         [en ? "Type" : "資訊類型", summary.scope === "campus" ? (en ? "Campus resource" : "校園專屬資源") : en ? "Nationwide offer" : "全台優惠"],
-        [en ? "School" : "適用學校", en ? summary.schoolEn || summary.schoolZh : summary.schoolZh],
-        [en ? "Category" : "資訊分類", en ? summary.categoryEn || summary.categoryZh : summary.categoryZh],
-        [en ? "Provider" : "提供單位", summary.provider],
-        [en ? "Content" : "內容", summary.summary],
-        [en ? "Who can use it" : "適用對象", summary.eligibility],
-        [en ? "Conditions" : "使用條件", summary.conditions],
-        [en ? "How to use" : "使用方式", summary.howTo],
+        [en ? "School" : "適用學校", presentText(locale, summary.schoolZh, summary.schoolEn)],
+        [en ? "Category" : "資訊分類", presentText(locale, summary.categoryZh, summary.categoryEn)],
+        [en ? "Provider" : "提供單位", presentText(locale, summary.provider)],
+        [en ? "Content" : "內容", presentText(locale, summary.summary)],
+        [en ? "Who can use it" : "適用對象", presentText(locale, summary.eligibility)],
+        [en ? "Conditions" : "使用條件", presentText(locale, summary.conditions)],
+        [en ? "How to use" : "使用方式", presentText(locale, summary.howTo)],
         [
           en ? "Period" : "期限",
           summary.openEnded
@@ -77,7 +97,7 @@ export function SubmissionActions({
               : "沒有固定期限"
             : [summary.startsOn, summary.endsOn].filter(Boolean).join(" – "),
         ],
-        [en ? "Notes" : "補充說明", summary.extra],
+        [en ? "Notes" : "補充說明", presentText(locale, summary.extra)],
       ].filter(([, value]) => value)
     : [];
 
@@ -87,7 +107,7 @@ export function SubmissionActions({
         ← {en ? "My submissions" : "回到我的投稿"}
       </Link>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <h1 className="magazine-title text-3xl">{title}</h1>
+        <h1 className="magazine-title text-3xl">{presentText(locale, title, titleEn)}</h1>
         <span className={`page-chip ${submissionTone(status)}`}>{submissionLabel(status, en)}</span>
       </div>
       {justSent ? (
@@ -104,7 +124,7 @@ export function SubmissionActions({
       {note ? (
         <p className="status-banner mt-4 text-sm">
           {en ? "Review note: " : "審核說明："}
-          {note}
+          {presentText(locale, note)}
         </p>
       ) : null}
       <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
@@ -129,7 +149,7 @@ export function SubmissionActions({
           action={async (formData) => {
             const result = await withdrawStudentSubmission(formData);
             setConfirming(false);
-            if (result.error) setMessage(result.error);
+            if (result.error) setMessage(showActionError(result.error, en));
           }}
           className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-brand-peach/25 px-4 py-3 text-sm"
         >
@@ -143,7 +163,7 @@ export function SubmissionActions({
           </button>
         </form>
       ) : null}
-      <ContentPhoto src={photoUrl} alt={title} className="mt-6 aspect-[16/9] w-full max-w-md rounded-2xl" sizes="448px" />
+      <ContentPhoto src={photoUrl} alt={presentText(locale, title, titleEn)} className="mt-6 aspect-[16/9] w-full max-w-md rounded-2xl" sizes="448px" />
       {summary ? (
         <dl className="mt-6 grid gap-3 rounded-2xl bg-brand-surface/70 p-5 text-sm">
           {details.map(([label, value]) => (
@@ -168,7 +188,7 @@ export function SubmissionActions({
         <form
           action={async (formData) => {
             const result = await requestSubmissionUpdate(formData);
-            if (result?.error) setMessage(result.error);
+            if (result?.error) setMessage(showActionError(result.error, en));
           }}
           className="mt-5"
         >
@@ -187,7 +207,7 @@ export function SubmissionActions({
           </button>
         </form>
       ) : null}
-      {message ? <p className="mt-3 text-sm text-brand-coral">{message}</p> : null}
+      {message ? <p className="mt-3 text-sm text-brand-coral">{presentText(locale, message)}</p> : null}
       {reviews.length ? (
         <section className="mt-6">
           <h2 className="font-serif text-lg text-brand-deep">{en ? "Review history" : "審核紀錄"}</h2>
@@ -195,7 +215,7 @@ export function SubmissionActions({
             {reviews.map((review) => (
               <li key={review.id} className="border-t border-brand-deep/10 pt-2">
                 <span className="text-brand-deep/50">{review.createdAt}</span> · {submissionLabel(review.decision, en)}
-                {review.note ? <span> — {review.note}</span> : null}
+                {review.note ? <span> — {presentText(locale, review.note)}</span> : null}
               </li>
             ))}
           </ul>

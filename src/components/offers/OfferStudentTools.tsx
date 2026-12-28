@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toggleOfferFavorite, reportPublicOffer } from "@/app/student/member-actions";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 const reasons = [
   ["expired", "優惠已過期", "Expired"],
@@ -47,7 +48,7 @@ export function OfferStudentTools({
           const result = await toggleOfferFavorite(offerId);
           setPending(false);
           if (result.error) {
-            setMessage(result.error);
+            setMessage(presentText(locale, result.error));
             return;
           }
           setSaved(Boolean(result.favorited));
@@ -60,7 +61,7 @@ export function OfferStudentTools({
         className="grid gap-2"
         action={async (formData) => {
           const result = await reportPublicOffer(formData);
-          setMessage(result.error ?? (en ? "Report sent." : "已送出回報。"));
+          setMessage(result.error ? presentText(locale, result.error) : en ? "Report sent." : "已送出回報。");
         }}
       >
         <input type="hidden" name="offer_id" value={offerId} />

@@ -3,6 +3,7 @@
 import { queueTotal, useAdminQueue, type AdminQueueItem } from "@/components/admin/AdminQueue";
 import { GroupedPortal, type NavGroup as AdminGroup, type NavItem as AdminItem } from "@/components/layout/GroupedPortal";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 import { adminHref } from "@/lib/roles";
 
 const overview: AdminItem = { href: "/admin", zh: "總覽報表", en: "Overview" };
@@ -94,7 +95,7 @@ export function AdminChrome({
   const queue = useAdminQueue(initialQueue);
   const title = isSchoolAdmin
     ? en
-      ? `${schoolNameEn || schoolName} admin`
+      ? `${presentText("en", schoolName, schoolNameEn)} admin`
       : `${schoolName || "學校"}管理員`
     : en
       ? "Super admin"

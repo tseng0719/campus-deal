@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { OfferDetailView } from "@/components/offers/OfferDetailView";
 import { fetchOfferBySlug } from "@/lib/data/offers";
+import { getRequestLocale } from "@/lib/i18n/server";
+import { localizeOffer } from "@/lib/i18n/localize";
 import { loadStudentIdentity } from "@/lib/student-identity";
 import { createClient } from "@/lib/supabase/server";
 
@@ -11,8 +13,9 @@ type OfferDetailProps = {
 export async function generateMetadata({ params }: OfferDetailProps) {
   const { slug } = await params;
   const offer = await fetchOfferBySlug(slug);
+  const locale = await getRequestLocale();
   return {
-    title: offer?.titleZh ?? "Offer",
+    title: offer ? localizeOffer(offer, locale).title : "Offer",
   };
 }
 
@@ -50,7 +53,7 @@ export default async function OfferDetailPage({ params }: OfferDetailProps) {
   return (
     <OfferDetailView
       offer={offer}
-      schools={(schools ?? []).map((school) => ({ id: school.id, nameZh: school.name_zh, nameEn: school.name_en || school.name_zh }))}
+      schools={(schools ?? []).map((school) => ({ id: school.id, nameZh: school.name_zh, nameEn: school.name_en }))}
       schoolEligible={!schoolRestricted || offer.universityIds.includes(studentSchool)}
       saved={Boolean(saved)}
       signedIn={Boolean(user)}

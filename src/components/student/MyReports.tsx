@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { EmptyState, StudentHeading } from "@/components/student/StudentUi";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 const statusLabels: Record<string, { zh: string; en: string }> = {
   pending: { zh: "待處理", en: "Pending" },
@@ -29,6 +30,7 @@ export function MyReports({
   rows: {
     id: string;
     title: string;
+    titleEn?: string;
     href: string;
     reason: string;
     detail: string;
@@ -40,7 +42,7 @@ export function MyReports({
   const { locale } = useLocale();
   const en = locale === "en";
   const pick = (map: Record<string, { zh: string; en: string }>, key: string) =>
-    (en ? map[key]?.en : map[key]?.zh) || key;
+    (en ? map[key]?.en : map[key]?.zh) || presentText(locale, key);
 
   return (
     <div>
@@ -50,30 +52,33 @@ export function MyReports({
       />
       {rows.length ? (
         <ul className="mt-4">
-          {rows.map((row) => (
+          {rows.map((row) => {
+            const title = presentText(locale, row.title, row.titleEn);
+            return (
             <li key={row.id} className="border-b border-brand-deep/8 py-4 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 {row.href ? (
                   <Link href={row.href} className="font-serif text-lg text-brand-deep hover:text-brand-teal">
-                    {row.title}
+                    {title}
                   </Link>
                 ) : (
-                  <p className="font-serif text-lg text-brand-deep">{row.title}</p>
+                  <p className="font-serif text-lg text-brand-deep">{title}</p>
                 )}
                 <span className="page-chip bg-brand-butter text-brand-deep">{pick(statusLabels, row.status)}</span>
               </div>
               <p className="mt-1 text-brand-muted">
                 {pick(reasonLabels, row.reason)} · {row.createdAt}
               </p>
-              {row.detail ? <p className="mt-1 text-brand-ink">{row.detail}</p> : null}
+              {row.detail ? <p className="mt-1 text-brand-ink">{presentText(locale, row.detail)}</p> : null}
               {row.note ? (
                 <p className="mt-2 rounded-xl bg-brand-sage/15 px-3 py-2 text-brand-ink">
                   {en ? "Reply: " : "處理回覆："}
-                  {row.note}
+                  {presentText(locale, row.note)}
                 </p>
               ) : null}
             </li>
-          ))}
+            );
+          })}
         </ul>
       ) : (
         <EmptyState text={en ? "No reports yet." : "還沒有回報。"} />

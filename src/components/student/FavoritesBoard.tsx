@@ -6,6 +6,7 @@ import { toggleCampusFavorite } from "@/app/campus-life/actions";
 import { toggleOfferFavorite } from "@/app/student/member-actions";
 import { EmptyState, FilterChips, StudentHeading } from "@/components/student/StudentUi";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 export type FavoriteCard = {
   kind: "offer" | "campus";
@@ -33,13 +34,13 @@ export function FavoritesBoard({ items }: { items: FavoriteCard[] }) {
   const [message, setMessage] = useState("");
 
   const label = (item: FavoriteCard) => ({
-    name: en ? item.nameEn || item.name : item.name,
-    category: en ? item.categoryEn || item.category : item.category,
-    school: en ? item.schoolEn || item.school : item.school,
+    name: presentText(en ? "en" : "zh-TW", item.name, item.nameEn),
+    category: presentText(en ? "en" : "zh-TW", item.category, item.categoryEn),
+    school: presentText(en ? "en" : "zh-TW", item.school, item.schoolEn),
   });
 
   const categories = useMemo(
-    () => [...new Set(rows.map((item) => (en ? item.categoryEn || item.category : item.category)).filter(Boolean))],
+    () => [...new Set(rows.map((item) => presentText(en ? "en" : "zh-TW", item.category, item.categoryEn)).filter(Boolean))],
     [rows, en],
   );
   const activeCategory = categories.includes(category) ? category : "all";
@@ -61,7 +62,7 @@ export function FavoritesBoard({ items }: { items: FavoriteCard[] }) {
         : await toggleCampusFavorite(item.id);
     setBusy("");
     if (result.error) {
-      setMessage(result.error);
+      setMessage(presentText(en ? "en" : "zh-TW", result.error));
       return;
     }
     setRows((current) => current.filter((row) => !(row.kind === item.kind && row.id === item.id)));

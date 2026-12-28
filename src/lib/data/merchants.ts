@@ -23,7 +23,7 @@ function mapMerchant(row: DbMerchant, offerCount = 0): Merchant {
     id: row.id,
     slug: row.slug,
     nameZh: row.name,
-    nameEn: row.name,
+    nameEn: "",
     categoryId: row.category_id ?? "",
     shortDescriptionZh: row.short_description,
     descriptionZh: row.description,

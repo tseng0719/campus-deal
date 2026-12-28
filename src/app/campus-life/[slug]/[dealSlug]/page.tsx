@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { CampusDealDetail } from "@/components/campus-life/CampusDealDetail";
 import { fetchPublishedExploreItem } from "@/lib/data/campus-explore";
 import { fetchUniversityBySlug } from "@/lib/data/universities";
+import { getRequestLocale } from "@/lib/i18n/server";
+import { presentText } from "@/lib/i18n/to-english";
 import { createClient } from "@/lib/supabase/server";
 
 type DealDetailPageProps = {
@@ -18,14 +20,16 @@ export async function generateMetadata({ params }: DealDetailPageProps) {
     universityId: university.id,
     dealSlug,
   });
+  const locale = await getRequestLocale();
+  const school = presentText(locale, university.nameZh, university.nameEn);
   return {
     title: item
       ? `${
           item.sourceKind === "official_library" ||
           item.sourceKind === "student_submission"
-            ? item.nameZh
-            : item.brandNameZh || item.nameZh
-        }｜${university.nameZh}`
+            ? presentText(locale, item.nameZh, item.nameEn)
+            : presentText(locale, item.brandNameZh || item.nameZh, item.nameEn)
+        } | ${school}`
       : "Campus Deals",
   };
 }

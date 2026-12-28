@@ -1,10 +1,12 @@
 import { MerchantRegisterForm } from "@/components/auth/MerchantRegisterForm";
 import { categories as mockCategories } from "@/data/mock";
+import { getRequestLocale, tx } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = {
-  title: "Merchant application / 商家合作申請",
-};
+export async function generateMetadata() {
+  const locale = await getRequestLocale();
+  return { title: tx(locale, "商家合作申請", "Merchant application") };
+}
 
 export default async function MerchantRegisterPage() {
   let categories = mockCategories.map((c) => ({
@@ -23,7 +25,7 @@ export default async function MerchantRegisterPage() {
       categories = data.map((c) => ({
         id: c.id,
         nameZh: c.name_zh,
-        nameEn: c.name_en || c.name_zh,
+        nameEn: c.name_en,
       }));
     }
   } catch {

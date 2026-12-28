@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/Button";
 import type { AdminState } from "@/app/admin/actions";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 const initial: AdminState = {};
 
@@ -30,12 +31,12 @@ export function AdminForm({
     <>
       {state.error ? (
         <p role="alert" className="bg-brand-peach/60 px-3 py-2 text-sm text-brand-ink">
-          {state.error}
+          {presentText(locale, state.error)}
         </p>
       ) : null}
       {state.success ? (
         <p role="status" className="bg-brand-mint/60 px-3 py-2 text-sm text-brand-ink">
-          {state.success}
+          {presentText(locale, state.success)}
         </p>
       ) : null}
     </>
@@ -46,7 +47,7 @@ export function AdminForm({
       <form action={formAction} className="space-y-4">
         {children}
         {messages}
-        <Button type="submit">{pending ? savingLabel : submitLabel}</Button>
+        <Button type="submit">{pending ? savingLabel : presentText(locale, submitLabel)}</Button>
       </form>
     );
   }
@@ -59,7 +60,7 @@ export function AdminForm({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           {actionsSlot}
           <Button type="submit" className="ml-auto">
-            {pending ? savingLabel : submitLabel}
+            {pending ? savingLabel : presentText(locale, submitLabel)}
           </Button>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { TaiwanCampusMap } from "@/components/campus-life/TaiwanCampusMap";
 import type { CampusSearchHit } from "@/lib/data/campus-explore";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { localizeCampusDeal, localizePlace } from "@/lib/i18n/localize";
+import { presentText } from "@/lib/i18n/to-english";
 import { isOpenRegion } from "@/lib/taiwan-counties";
 import type { University } from "@/lib/types";
 
@@ -179,8 +180,7 @@ export function CampusLifeIndex({
           <ul className="mt-4 divide-y divide-brand-deep/8">
             {hits.map((hit) => {
               const L = localizeCampusDeal(hit.item, locale);
-              const school =
-                locale === "en" ? hit.universityNameEn : hit.universityNameZh;
+              const school = presentText(locale, hit.universityNameZh, hit.universityNameEn);
               return (
                 <li key={`${hit.universitySlug}-${hit.item.slug}`}>
                   <Link
@@ -227,15 +227,13 @@ export function CampusLifeIndex({
                   {t.status}
                 </p>
                 <h3 className="mt-2 font-serif text-2xl text-brand-ink">
-                  {locale === "en" ? university.nameEn : university.nameZh}
+                  {presentText(locale, university.nameZh, university.nameEn)}
                 </h3>
                 <p className="mt-2 text-sm text-brand-muted">
                   {localizePlace(university.city, locale)}
                   {university.areaLabelZh
                     ? ` · ${
-                        locale === "en"
-                          ? university.areaLabelEn || university.areaLabelZh
-                          : university.areaLabelZh
+                        presentText(locale, university.areaLabelZh, university.areaLabelEn)
                       }`
                     : ""}
                 </p>

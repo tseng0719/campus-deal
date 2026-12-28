@@ -14,6 +14,9 @@ import {
 import { MerchantAddressField } from "@/components/merchant/MerchantAddressField";
 import { Button } from "@/components/ui/Button";
 import { PhotoField } from "@/components/ui/PhotoField";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
+import { workflowError } from "@/lib/roles";
 
 type Option = { id: string; name: string };
 
@@ -35,7 +38,39 @@ export type MerchantOfferDraft = {
   photoUrl?: string;
 };
 
+const merchantErrors: Record<string, string> = {
+  "請先登入": "Please sign in",
+  "需要商家權限": "Merchant access is required",
+  "找不到商家資料": "Shop profile not found",
+  "無法儲存商家資料": "Could not save the shop profile",
+  "請填寫聯絡人、電話與合作說明": "Fill in the contact name, phone, and partnership note",
+  "商家尚未通過合作資格審核，不能建立優惠": "This shop is not approved yet, so offers cannot be created",
+  "請選擇優惠類型": "Choose an offer type",
+  "請設定活動期限": "Set the offer dates",
+  "結束日不能早於開始日": "The end date cannot be before the start date",
+  "發放數量需為正整數": "Stock must be a positive whole number",
+  "請至少選擇一所適用學校": "Select at least one eligible school",
+  "校級特約優惠至少要選擇一所合作學校": "A campus partnership needs at least one partner school",
+  "請填寫合作的學校單位": "Enter the partner campus unit",
+  "請輸入核銷碼": "Enter a redemption code",
+  "找不到這組核銷碼": "Redemption code not found",
+  "這張券已核銷或無法使用": "This coupon is already used or cannot be redeemed",
+  "這張券已過期": "This coupon has expired",
+  "這張券不屬於你的店家": "This coupon does not belong to your shop",
+  "照片請使用 JPG、PNG 或 WebP": "Use a JPG, PNG, or WebP photo",
+  "照片檔案太大，請換一張較小的照片": "This photo is too large. Try a smaller one",
+  "無法讀取這張照片，請改用 JPG、PNG 或 WebP": "This photo could not be read. Use a JPG, PNG, or WebP file",
+  "內容已儲存，但照片上傳失敗，請重新編輯並上傳照片": "The details were saved, but the photo upload failed. Edit again and upload the photo",
+};
+
+function showMerchantError(message: string, locale: "zh-TW" | "en") {
+  if (locale !== "en") return message;
+  if (message.startsWith("照片功能尚未啟用")) return "Photo uploads are not enabled yet";
+  return merchantErrors[message] ?? presentText("en", workflowError(message, true));
+}
+
 function useSubmit() {
+  const { locale } = useLocale();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   async function run(task: () => Promise<{ error?: string }>, success: string, onDone?: () => void) {
@@ -44,7 +79,7 @@ function useSubmit() {
     const result = await task();
     setPending(false);
     if (result.error) {
-      setMessage(result.error);
+      setMessage(showMerchantError(result.error, locale));
       return;
     }
     setMessage(success);
@@ -69,6 +104,8 @@ export function MerchantProfileForm({
   photoUrl?: string;
 }) {
   const { pending, message, run } = useSubmit();
+  const { locale } = useLocale();
+  const en = locale === "en";
   const [photo, setPhoto] = useState({ url: photoUrl, version: 0 });
   return (
     <form
@@ -80,24 +117,24 @@ export function MerchantProfileForm({
           const result = await saveMerchantProfile(formData);
           if ("photoUrl" in result) setPhoto((value) => ({ url: result.photoUrl ?? "", version: value.version + 1 }));
           return result;
-        }, "已儲存");
+        }, en ? "Saved" : "已儲存");
       }}
     >
-      <PhotoField key={photo.version} current={photo.url} label="商家照片" hint="會顯示在商家頁面與商家列表。支援 JPG、PNG、WebP。" />
+      <PhotoField key={photo.version} current={photo.url} label={en ? "Shop photo" : "商家照片"} hint={en ? "Shown on the shop page and merchant list. JPG, PNG, or WebP." : "會顯示在商家頁面與商家列表。支援 JPG、PNG、WebP。"} />
       <label className="block text-sm">
-        商家名稱
+        {en ? "Shop name" : "商家名稱"}
         <input name="name" required defaultValue={name} className="field-input" />
       </label>
       <label className="block text-sm">
-        縣市
-        <input name="city" defaultValue={city} maxLength={40} placeholder="例如：新北市" className="field-input" />
+        {en ? "City" : "縣市"}
+        <input name="city" defaultValue={city} maxLength={40} placeholder={en ? "e.g. New Taipei City" : "例如：新北市"} className="field-input" />
       </label>
       <MerchantAddressField defaultAddress={address} city={city} googleSearch={googleSearch} />
       <label className="block text-sm">
-        簡介
+        {en ? "About" : "簡介"}
         <textarea name="description" rows={4} defaultValue={description} className="field-input" />
       </label>
-      <Button type="submit" disabled={pending}>儲存</Button>
+      <Button type="submit" disabled={pending}>{en ? "Save" : "儲存"}</Button>
       {message ? <p role="status" className="text-sm text-brand-deep/70">{message}</p> : null}
     </form>
   );
@@ -116,31 +153,33 @@ export function MerchantApplicationForm({
 }) {
   const router = useRouter();
   const { pending, message, run } = useSubmit();
+  const { locale } = useLocale();
+  const en = locale === "en";
   return (
     <form
       className="mt-4 space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
-        void run(() => resubmitMerchantApplication(formData), "已送出合作申請", () => router.refresh());
+        void run(() => resubmitMerchantApplication(formData), en ? "Application submitted" : "已送出合作申請", () => router.refresh());
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm">
-          聯絡人姓名
+          {en ? "Contact name" : "聯絡人姓名"}
           <input name="contact_name" required maxLength={60} defaultValue={contactName} className="field-input" />
         </label>
         <label className="block text-sm">
-          聯絡電話
+          {en ? "Contact phone" : "聯絡電話"}
           <input name="contact_phone" type="tel" required maxLength={40} defaultValue={contactPhone} className="field-input" />
         </label>
       </div>
       <label className="block text-sm">
-        合作申請說明
+        {en ? "Partnership note" : "合作申請說明"}
         <textarea name="application_note" rows={3} required maxLength={600} defaultValue={note} className="field-input" />
       </label>
       <Button type="submit" variant="secondary" disabled={pending}>
-        {rejected ? "重新送出申請" : "更新申請資料"}
+        {rejected ? (en ? "Resubmit application" : "重新送出申請") : en ? "Update application" : "更新申請資料"}
       </Button>
       {message ? <p role="status" className="text-sm text-brand-deep/70">{message}</p> : null}
     </form>
@@ -150,13 +189,13 @@ export function MerchantApplicationForm({
 const dealOptions = [
   {
     value: "merchant_deal" as const,
-    title: "一般商家優惠",
-    body: "商家自主提供的學生優惠，由平台統一審核一次。",
+    title: ["一般商家優惠", "Merchant deal"],
+    body: ["商家自主提供的學生優惠，由平台統一審核一次。", "A student offer from the shop, reviewed once by the platform."],
   },
   {
     value: "campus_partnership" as const,
-    title: "校級特約優惠",
-    body: "與學校、學生會或校方授權單位正式合作，由各合作學校分別確認。",
+    title: ["校級特約優惠", "Campus partnership"],
+    body: ["與學校、學生會或校方授權單位正式合作，由各合作學校分別確認。", "A formal partnership with a school, student association, or authorized campus unit, confirmed by each partner school."],
   },
 ];
 
@@ -171,6 +210,8 @@ export function MerchantOfferForm({
 }) {
   const router = useRouter();
   const { pending, message, run } = useSubmit();
+  const { locale } = useLocale();
+  const en = locale === "en";
   const [dealType, setDealType] = useState(draft?.dealType ?? "merchant_deal");
   const [selected, setSelected] = useState<string[]>(draft?.schoolIds ?? []);
   const [scope, setScope] = useState(draft?.schoolIds.length ? "some" : "all");
@@ -178,7 +219,11 @@ export function MerchantOfferForm({
   const [offerId, setOfferId] = useState(draft?.id ?? "");
   const partnership = dealType === "campus_partnership";
   const pickSchools = partnership || scope === "some";
-  const visible = schools.filter((school) => school.name.includes(search.trim()));
+  const visible = schools.filter((school) => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return true;
+    return school.name.toLowerCase().includes(needle) || presentText(locale, school.name).toLowerCase().includes(needle);
+  });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -193,7 +238,7 @@ export function MerchantOfferForm({
       const result = await saveMerchantOffer(formData);
       if ("offerId" in result && result.offerId) setOfferId(result.offerId);
       return result;
-    }, "已儲存", () => {
+    }, en ? "Saved" : "已儲存", () => {
       router.push("/merchant/offers");
       router.refresh();
     });
@@ -203,7 +248,7 @@ export function MerchantOfferForm({
     <form className="mt-8 space-y-5" onSubmit={submit}>
       {offerId ? <input type="hidden" name="offer_id" value={offerId} /> : null}
       <fieldset>
-        <legend className="text-sm">優惠類型</legend>
+        <legend className="text-sm">{en ? "Offer type" : "優惠類型"}</legend>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
           {dealOptions.map((option) => (
             <label
@@ -219,9 +264,9 @@ export function MerchantOfferForm({
                   checked={dealType === option.value}
                   onChange={() => setDealType(option.value)}
                 />
-                {option.title}
+                {option.title[en ? 1 : 0]}
               </span>
-              <span className="mt-1 block text-xs leading-5 text-brand-deep/65">{option.body}</span>
+              <span className="mt-1 block text-xs leading-5 text-brand-deep/65">{option.body[en ? 1 : 0]}</span>
             </label>
           ))}
         </div>
@@ -229,27 +274,27 @@ export function MerchantOfferForm({
 
       {partnership ? (
         <label className="block text-sm">
-          合作單位
+          {en ? "Partner unit" : "合作單位"}
           <input
             name="partnership_unit"
             required
             maxLength={120}
             defaultValue={draft?.partnershipUnit}
-            placeholder="例如：學生會、學務處、系學會"
+            placeholder={en ? "e.g. student association, student affairs office" : "例如：學生會、學務處、系學會"}
             className="field-input"
           />
         </label>
       ) : (
         <fieldset>
-          <legend className="text-sm">適用對象</legend>
+          <legend className="text-sm">{en ? "Who can claim" : "適用對象"}</legend>
           <div className="mt-2 flex flex-wrap gap-4 text-sm">
             <label className="flex items-center gap-2">
               <input type="radio" name="scope_choice" checked={scope === "all"} onChange={() => setScope("all")} />
-              所有已驗證的大學生
+              {en ? "All verified university students" : "所有已驗證的大學生"}
             </label>
             <label className="flex items-center gap-2">
               <input type="radio" name="scope_choice" checked={scope === "some"} onChange={() => setScope("some")} />
-              指定一所或多所學校
+              {en ? "Selected schools" : "指定一所或多所學校"}
             </label>
           </div>
         </fieldset>
@@ -258,7 +303,8 @@ export function MerchantOfferForm({
       {pickSchools ? (
         <fieldset>
           <legend className="text-sm">
-            {partnership ? "合作學校" : "適用學校"}（已選 {selected.length} 所）
+            {partnership ? (en ? "Partner schools" : "合作學校") : en ? "Eligible schools" : "適用學校"}
+            {en ? ` (${selected.length} selected)` : `（已選 ${selected.length} 所）`}
           </legend>
           {selected.length ? (
             <div className="mt-2 flex flex-wrap gap-2">
@@ -268,9 +314,9 @@ export function MerchantOfferForm({
                   type="button"
                   onClick={() => setSelected((list) => list.filter((item) => item !== id))}
                   className="bg-brand-sage/30 px-2 py-1 text-xs text-brand-deep"
-                  aria-label={`移除 ${schools.find((school) => school.id === id)?.name ?? "學校"}`}
+                  aria-label={`${en ? "Remove" : "移除"} ${presentText(locale, schools.find((school) => school.id === id)?.name) || (en ? "school" : "學校")}`}
                 >
-                  {schools.find((school) => school.id === id)?.name ?? "學校"} ×
+                  {presentText(locale, schools.find((school) => school.id === id)?.name) || (en ? "School" : "學校")} ×
                 </button>
               ))}
             </div>
@@ -279,8 +325,8 @@ export function MerchantOfferForm({
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="搜尋學校"
-            aria-label="搜尋學校"
+            placeholder={en ? "Search schools" : "搜尋學校"}
+            aria-label={en ? "Search schools" : "搜尋學校"}
             className="field-input"
           />
           <div className="mt-2 grid max-h-48 gap-1 overflow-y-auto border border-brand-deep/15 p-3 sm:grid-cols-2">
@@ -295,58 +341,62 @@ export function MerchantOfferForm({
                     )
                   }
                 />
-                {school.name}
+                {presentText(locale, school.name)}
               </label>
             ))}
-            {!visible.length ? <p className="text-sm text-brand-deep/55">找不到符合的學校</p> : null}
+            {!visible.length ? <p className="text-sm text-brand-deep/55">{en ? "No matching schools" : "找不到符合的學校"}</p> : null}
           </div>
           <p className="mt-2 text-xs leading-5 text-brand-deep/60">
             {partnership
-              ? "各校管理員會分別確認合作資格。通過確認的學校，其學生才能領取。"
-              : "指定適用學校只限制領取對象，不代表取得該校的正式合作認證。"}
+              ? en
+                ? "Each school admin confirms the partnership. Only students at confirmed schools can claim."
+                : "各校管理員會分別確認合作資格。通過確認的學校，其學生才能領取。"
+              : en
+                ? "Selecting schools only limits who can claim. It does not mean an official school partnership."
+                : "指定適用學校只限制領取對象，不代表取得該校的正式合作認證。"}
           </p>
         </fieldset>
       ) : null}
 
       <label className="block text-sm">
-        優惠標題
+        {en ? "Offer title" : "優惠標題"}
         <input name="title" required maxLength={120} defaultValue={draft?.title} className="field-input" />
       </label>
-      <PhotoField current={draft?.photoUrl} label="商品／優惠照片" hint="學生會在優惠卡片與詳細頁看到這張照片。支援 JPG、PNG、WebP。" />
+      <PhotoField current={draft?.photoUrl} label={en ? "Offer photo" : "商品／優惠照片"} hint={en ? "Students see this photo on the offer card and detail page. JPG, PNG, or WebP." : "學生會在優惠卡片與詳細頁看到這張照片。支援 JPG、PNG、WebP。"} />
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm">
-          分類
+          {en ? "Category" : "分類"}
           <select name="category_id" required defaultValue={draft?.categoryId || categories[0]?.id} className="field-input">
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
-                {category.name}
+                {presentText(locale, category.name)}
               </option>
             ))}
           </select>
         </label>
         <label className="block text-sm">
-          折扣標示
+          {en ? "Discount label" : "折扣標示"}
           <input
             name="discount_label"
             required
             maxLength={60}
             defaultValue={draft?.discountLabel}
-            placeholder="例如：學生 9 折"
+            placeholder={en ? "e.g. 10% off for students" : "例如：學生 9 折"}
             className="field-input"
           />
         </label>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="block text-sm">
-          開始日
+          {en ? "Start date" : "開始日"}
           <input type="date" name="starts_at" required defaultValue={draft?.startsAt} className="field-input" />
         </label>
         <label className="block text-sm">
-          結束日
+          {en ? "End date" : "結束日"}
           <input type="date" name="ends_at" required defaultValue={draft?.endsAt} className="field-input" />
         </label>
         <label className="block text-sm">
-          發放數量
+          {en ? "Stock" : "發放數量"}
           <input
             type="number"
             name="stock_total"
@@ -359,22 +409,32 @@ export function MerchantOfferForm({
         </label>
       </div>
       <label className="block text-sm">
-        活動說明
+        {en ? "Description" : "活動說明"}
         <textarea name="description" rows={4} required maxLength={2000} defaultValue={draft?.description} className="field-input" />
       </label>
       <label className="block text-sm">
-        使用條件
+        {en ? "Terms" : "使用條件"}
         <textarea
           name="terms"
           rows={3}
           defaultValue={draft?.terms.join("\n")}
-          placeholder={"每行一項，例如：\n限內用\n不可與其他優惠併用"}
+          placeholder={en ? "One item per line, e.g.\nDine-in only\nCannot be combined with other offers" : "每行一項，例如：\n限內用\n不可與其他優惠併用"}
           className="field-input"
         />
       </label>
       <p className="text-sm text-brand-deep/65">
-        {partnership ? "送出後由各合作學校的管理員分別審核。" : "送出後由平台最高管理員審核。"}
-        {draft?.status === "published" ? "儲存後優惠會先下架，重新審核通過才會再次公開。" : ""}
+        {partnership
+          ? en
+            ? "After you submit, each partner school admin reviews it."
+            : "送出後由各合作學校的管理員分別審核。"
+          : en
+            ? "After you submit, the super admin reviews it."
+            : "送出後由平台最高管理員審核。"}
+        {draft?.status === "published"
+          ? en
+            ? " Saving unpublishes the offer until it is approved again."
+            : "儲存後優惠會先下架，重新審核通過才會再次公開。"
+          : ""}
       </p>
       <div className="flex flex-wrap gap-3">
         <button
@@ -383,7 +443,7 @@ export function MerchantOfferForm({
           disabled={pending}
           className="rounded-full bg-brand-deep px-5 py-3 text-base font-medium text-brand-cream transition-colors hover:bg-brand-teal disabled:opacity-60"
         >
-          {pending ? "處理中…" : "提交審核"}
+          {pending ? (en ? "Working…" : "處理中…") : en ? "Submit for review" : "提交審核"}
         </button>
         <button
           type="submit"
@@ -391,7 +451,7 @@ export function MerchantOfferForm({
           disabled={pending}
           className="rounded-full bg-brand-sage/25 px-5 py-3 text-base font-medium text-brand-deep transition-colors hover:bg-brand-sage/40 disabled:opacity-60"
         >
-          存成草稿
+          {en ? "Save draft" : "存成草稿"}
         </button>
       </div>
       {message ? <p role="status" className="text-sm text-brand-deep/70">{message}</p> : null}
@@ -402,6 +462,8 @@ export function MerchantOfferForm({
 export function ArchiveOfferButton({ offerId }: { offerId: string }) {
   const router = useRouter();
   const { pending, message, run } = useSubmit();
+  const { locale } = useLocale();
+  const en = locale === "en";
   return (
     <span className="inline-flex flex-col gap-1">
       <button
@@ -409,11 +471,11 @@ export function ArchiveOfferButton({ offerId }: { offerId: string }) {
         disabled={pending}
         className="text-left text-sm text-brand-deep/65 underline underline-offset-4 disabled:opacity-60"
         onClick={() => {
-          if (!window.confirm("確定要下架這則優惠嗎？")) return;
+          if (!window.confirm(en ? "Unpublish this offer?" : "確定要下架這則優惠嗎？")) return;
           void run(() => archiveMerchantOffer(offerId), "", () => router.refresh());
         }}
       >
-        下架
+        {en ? "Unpublish" : "下架"}
       </button>
       {message ? <span className="text-xs text-brand-deep/70">{message}</span> : null}
     </span>
@@ -422,6 +484,8 @@ export function ArchiveOfferButton({ offerId }: { offerId: string }) {
 
 export function MerchantRedeemForm() {
   const router = useRouter();
+  const { locale } = useLocale();
+  const en = locale === "en";
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState<CouponPreview | null>(null);
   const [message, setMessage] = useState("");
@@ -434,7 +498,7 @@ export function MerchantRedeemForm() {
     const result = await previewCoupon(code);
     setPending(false);
     setCoupon(result.coupon ?? null);
-    if (result.error) setMessage(result.error);
+    if (result.error) setMessage(showMerchantError(result.error, locale));
   }
 
   async function confirm() {
@@ -445,11 +509,11 @@ export function MerchantRedeemForm() {
     setPending(false);
     setCoupon(null);
     if (result.error) {
-      setMessage(result.error);
+      setMessage(showMerchantError(result.error, locale));
       return;
     }
     setCode("");
-    setMessage(`核銷完成：${coupon.title}`);
+    setMessage(`${en ? "Redeemed: " : "核銷完成："}${presentText(locale, coupon.title)}`);
     router.refresh();
   }
 
@@ -457,7 +521,7 @@ export function MerchantRedeemForm() {
     <div className="mt-8 space-y-4">
       <form className="space-y-4" onSubmit={check}>
         <label className="block text-sm">
-          核銷碼
+          {en ? "Redemption code" : "核銷碼"}
           <input
             name="code"
             required
@@ -467,27 +531,27 @@ export function MerchantRedeemForm() {
               setCode(event.target.value.toUpperCase());
               setCoupon(null);
             }}
-            placeholder="輸入學生出示的核銷碼"
+            placeholder={en ? "Enter the code the student shows" : "輸入學生出示的核銷碼"}
             className="field-input tracking-widest"
           />
         </label>
         <Button type="submit" variant={coupon ? "secondary" : "primary"} disabled={pending} className="w-full">
-          查詢優惠券
+          {en ? "Look up coupon" : "查詢優惠券"}
         </Button>
       </form>
       {coupon ? (
         <div className="border border-brand-deep/15 bg-brand-mint/20 p-4">
-          <p className="font-serif text-lg text-brand-deep">{coupon.title}</p>
+          <p className="font-serif text-lg text-brand-deep">{presentText(locale, coupon.title)}</p>
           <p className="mt-1 text-sm text-brand-deep/70">
-            {coupon.discount_label} · 有效至{" "}
+            {presentText(locale, coupon.discount_label)} · {en ? "Valid until" : "有效至"}{" "}
             {new Date(coupon.expires_at).toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" })}
           </p>
           <Button type="button" disabled={pending} onClick={() => void confirm()} className="mt-4 w-full">
-            確認核銷
+            {en ? "Confirm redemption" : "確認核銷"}
           </Button>
         </div>
       ) : null}
-      {message ? <p role="status" className="text-sm text-brand-deep/70">{message}</p> : null}
+      {message ? <p role="status" className="text-sm text-brand-deep/70">{presentText(locale, message)}</p> : null}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { AuthForm } from "@/components/auth/AuthForm";
 import { Button } from "@/components/ui/Button";
 import { UniversitySelect } from "@/components/ui/UniversitySelect";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 import { isAdminRole, portalHome } from "@/lib/roles";
 
 export function SchoolAdminApplyForm({
@@ -61,14 +62,14 @@ export function SchoolAdminApplyForm({
           </p>
         ) : pending ? (
           <p className="status-banner mt-8 text-sm">
-            {en ? `Your application for ${application.school} is under review.` : `${application.school}的管理員申請審核中。`}
+            {en ? `Your application for ${presentText(locale, application.school)} is under review.` : `${application.school}的管理員申請審核中。`}
           </p>
         ) : (
           <>
             {application?.status === "rejected" ? (
               <p className="status-banner mt-6 text-sm">
                 {en ? "Previous application was rejected: " : "上次申請未通過："}
-                {application.reviewNote}
+                {presentText(locale, application.reviewNote)}
               </p>
             ) : null}
             <AuthForm action={applySchoolAdmin} submitLabel={en ? "Submit application" : "提交申請"}>

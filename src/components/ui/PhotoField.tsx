@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CONTENT_PHOTO_MAX_BYTES, CONTENT_PHOTO_TYPES } from "@/lib/content-photo-url";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 const TARGET_BYTES = 700 * 1024;
 
@@ -136,7 +137,8 @@ export function PhotoField({
 
   const shown = preview || (removed ? "" : current);
   const image = shown || fallback;
-  const title = label ?? (en ? "Photo" : "照片");
+  const title = presentText(locale, label) || (en ? "Photo" : "照片");
+  const hintText = presentText(locale, hint);
 
   return (
     <div className={`text-sm ${className}`} role="group" aria-labelledby={`${id}-label`}>
@@ -186,7 +188,7 @@ export function PhotoField({
               ? en ? "The new photo is saved with this form." : "新照片會在儲存後生效。"
               : removed
                 ? en ? "The photo will be removed when you save." : "儲存後會移除照片。"
-                : hint ?? (en ? "JPG, PNG or WebP. Large photos are resized automatically." : "支援 JPG、PNG、WebP，過大的照片會自動縮小。")}
+                : hintText || (en ? "JPG, PNG or WebP. Large photos are resized automatically." : "支援 JPG、PNG、WebP，過大的照片會自動縮小。")}
           </p>
           {error ? <p role="alert" className="text-xs text-brand-coral">{error}</p> : null}
         </div>

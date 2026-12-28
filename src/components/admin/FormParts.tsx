@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 export const inputClass =
   "mt-1.5 w-full border border-brand-deep/20 bg-white px-3 py-2.5 text-base text-brand-ink outline-none transition-colors placeholder:text-brand-deep/35 focus:border-brand-deep";
@@ -53,6 +56,7 @@ export function Field({
   wide?: boolean;
   children: ReactNode;
 }) {
+  const { locale } = useLocale();
   return (
     <label className={`block text-sm ${wide ? "md:col-span-2" : ""}`}>
       <span className="font-medium text-brand-ink">
@@ -60,7 +64,7 @@ export function Field({
         {required ? <span className="ml-1 text-brand-coral">*</span> : null}
         {publishRequired ? (
           <span className="ml-2 bg-brand-butter/50 px-1.5 py-0.5 text-xs font-normal text-brand-deep">
-            發布前必填
+            {locale === "en" ? "Required before publishing" : "發布前必填"}
           </span>
         ) : null}
       </span>
@@ -75,18 +79,20 @@ const statusStyle: Record<string, string> = {
   draft: "bg-brand-butter/60 text-brand-ink",
   archived: "bg-brand-deep/10 text-brand-muted",
 };
-const statusLabel: Record<string, string> = {
-  published: "已發布",
-  draft: "草稿",
-  archived: "封存",
+const statusLabel: Record<string, { zh: string; en: string }> = {
+  published: { zh: "已發布", en: "Published" },
+  draft: { zh: "草稿", en: "Draft" },
+  archived: { zh: "封存", en: "Archived" },
 };
 
 export function StatusBadge({ status }: { status: string }) {
+  const { locale } = useLocale();
+  const pair = statusLabel[status];
   return (
     <span
       className={`inline-block px-2 py-0.5 text-xs ${statusStyle[status] ?? statusStyle.draft}`}
     >
-      {statusLabel[status] ?? status}
+      {pair ? pair[locale === "en" ? "en" : "zh"] : status}
     </span>
   );
 }

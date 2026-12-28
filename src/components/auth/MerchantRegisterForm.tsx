@@ -5,6 +5,7 @@ import { AuthForm } from "@/components/auth/AuthForm";
 import { NewPasswordFields } from "@/components/auth/PasswordField";
 import { signUpMerchant } from "@/app/auth/actions";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 type CategoryOption = {
   id: string;
@@ -57,7 +58,7 @@ export function MerchantRegisterForm({ categories }: { categories: CategoryOptio
             <option value="">{en ? "Select" : "請選擇"}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
-                {en ? c.nameEn || c.nameZh : c.nameZh}
+                {presentText(en ? "en" : "zh-TW", c.nameZh, c.nameEn)}
               </option>
             ))}
           </select>

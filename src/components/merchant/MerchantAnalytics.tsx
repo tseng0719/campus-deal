@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 import { dealTypeLabel, offerStatusLabel, type DealType } from "@/lib/offers/deal-type";
 
 export type AnalyticsOffer = {
   id: string;
   title: string;
+  titleEn?: string;
   status: string;
   dealType: DealType;
   stockTotal: number;
@@ -50,10 +53,10 @@ function nextBucket(date: string, grain: Grain) {
   return toDate(next.getTime());
 }
 
-function bucketLabel(date: string, grain: Grain) {
+function bucketLabel(date: string, grain: Grain, en = false) {
   if (grain === "month") return date.slice(0, 7).replace("-", "/");
   const short = date.slice(5).replace("-", "/");
-  return grain === "week" ? `${short} 週` : short;
+  return grain === "week" ? (en ? `Week of ${short}` : `${short} 週`) : short;
 }
 
 const selectClass =
@@ -78,6 +81,9 @@ export function MerchantAnalytics({
   coupons: AnalyticsCoupon[];
   today: string;
 }) {
+  const { locale } = useLocale();
+  const en = locale === "en";
+  const L = (zh: string, english: string) => (en ? english : zh);
   const [range, setRange] = useState<Range>("30");
   const [customFrom, setCustomFrom] = useState(shift(today, -29));
   const [customTo, setCustomTo] = useState(today);
@@ -140,20 +146,20 @@ export function MerchantAnalytics({
     .sort((a, b) => b[sort] - a[sort] || b.claimed - a.claimed);
 
   const breakdown = [
-    { label: "已核銷", color: REDEEM, value: usedFromClaims },
+    { label: L("已核銷", "Redeemed"), color: REDEEM, value: usedFromClaims },
     {
-      label: "未使用",
+      label: L("未使用", "Unused"),
       color: "#e2c17c",
       value: claims.filter((c) => !c.redeemedOn && c.status === "claimed" && (!c.expiresOn || c.expiresOn >= today)).length,
     },
     {
-      label: "已過期",
+      label: L("已過期", "Expired"),
       color: "#c98c7c",
       value: claims.filter(
         (c) => !c.redeemedOn && (c.status === "expired" || (c.status === "claimed" && c.expiresOn && c.expiresOn < today)),
       ).length,
     },
-    { label: "已取消", color: "#b8b2a5", value: claims.filter((c) => !c.redeemedOn && c.status === "cancelled").length },
+    { label: L("已取消", "Cancelled"), color: "#b8b2a5", value: claims.filter((c) => !c.redeemedOn && c.status === "cancelled").length },
   ];
 
   const remaining = selected.reduce((sum, offer) => sum + offer.stockRemaining, 0);
@@ -177,12 +183,12 @@ export function MerchantAnalytics({
       return `"${safe.replace(/"/g, '""')}"`;
     };
     const lines = [
-      ["期間", `${from} 至 ${to}`],
-      ["優惠", "類型", "狀態", "發放", "剩餘", "領取", "核銷", "核銷率"],
+      [L("期間", "Period"), `${from} ${L("至", "to")} ${to}`],
+      [L("優惠", "Offer"), L("類型", "Type"), L("狀態", "Status"), L("發放", "Stock"), L("剩餘", "Left"), L("領取", "Claims"), L("核銷", "Redeemed"), L("核銷率", "Rate")],
       ...rows.map((row) => [
-        row.title,
-        dealTypeLabel(row.dealType),
-        offerStatusLabel(row.status),
+        presentText(locale, row.title, row.titleEn),
+        dealTypeLabel(row.dealType, en),
+        offerStatusLabel(row.status, en),
         row.stockTotal,
         row.stockRemaining,
         row.claimed,
@@ -190,7 +196,7 @@ export function MerchantAnalytics({
         `${row.rate}%`,
       ]),
       [],
-      ["日期", "領取", "核銷"],
+      [L("日期", "Date"), L("領取", "Claims"), L("核銷", "Redeemed")],
       ...series.map((point) => [point.date, point.claimed, point.redeemed]),
     ];
     const blob = new Blob(["\uFEFF" + lines.map((line) => line.map(cell).join(",")).join("\r\n")], {
@@ -222,50 +228,50 @@ export function MerchantAnalytics({
 
   return (
     <div className="mt-6 space-y-5">
-      <section className={panel} aria-label="報表篩選">
+      <section className={panel} aria-label={L("報表篩選", "Report filters")}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="期間">
+          <Field label={L("期間", "Period")}>
             <select value={range} onChange={(e) => setRange(e.target.value as Range)} className={selectClass}>
-              <option value="7">最近 7 天</option>
-              <option value="30">最近 30 天</option>
-              <option value="90">最近 90 天</option>
-              <option value="all">全部期間</option>
-              <option value="custom">自訂期間</option>
+              <option value="7">{L("最近 7 天", "Last 7 days")}</option>
+              <option value="30">{L("最近 30 天", "Last 30 days")}</option>
+              <option value="90">{L("最近 90 天", "Last 90 days")}</option>
+              <option value="all">{L("全部期間", "All time")}</option>
+              <option value="custom">{L("自訂期間", "Custom")}</option>
             </select>
           </Field>
-          <Field label="優惠類型">
+          <Field label={L("優惠類型", "Offer type")}>
             <select value={dealType} onChange={(e) => setDealType(e.target.value)} className={selectClass}>
-              <option value="">全部類型</option>
-              <option value="merchant_deal">{dealTypeLabel("merchant_deal")}</option>
-              <option value="campus_partnership">{dealTypeLabel("campus_partnership")}</option>
+              <option value="">{L("全部類型", "All types")}</option>
+              <option value="merchant_deal">{dealTypeLabel("merchant_deal", en)}</option>
+              <option value="campus_partnership">{dealTypeLabel("campus_partnership", en)}</option>
             </select>
           </Field>
-          <Field label="優惠狀態">
+          <Field label={L("優惠狀態", "Offer status")}>
             <select value={status} onChange={(e) => setStatus(e.target.value)} className={selectClass}>
-              <option value="">全部狀態</option>
+              <option value="">{L("全部狀態", "All statuses")}</option>
               {statuses.map((item) => (
                 <option key={item} value={item}>
-                  {offerStatusLabel(item)}
+                  {offerStatusLabel(item, en)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="優惠活動">
+          <Field label={L("優惠活動", "Offer")}>
             <select value={activeOffer} onChange={(e) => setOfferId(e.target.value)} className={selectClass}>
-              <option value="">全部優惠（{candidates.length}）</option>
+              <option value="">{L(`全部優惠（${candidates.length}）`, `All offers (${candidates.length})`)}</option>
               {candidates.map((offer) => (
                 <option key={offer.id} value={offer.id}>
-                  {offer.title}
+                  {presentText(locale, offer.title, offer.titleEn)}
                 </option>
               ))}
             </select>
           </Field>
           {range === "custom" ? (
             <>
-              <Field label="開始日期">
+              <Field label={L("開始日期", "Start date")}>
                 <input type="date" value={customFrom} max={today} onChange={(e) => setCustomFrom(e.target.value)} className={selectClass} />
               </Field>
-              <Field label="結束日期">
+              <Field label={L("結束日期", "End date")}>
                 <input type="date" value={customTo} max={today} onChange={(e) => setCustomTo(e.target.value)} className={selectClass} />
               </Field>
             </>
@@ -273,14 +279,14 @@ export function MerchantAnalytics({
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
           <p className="text-brand-muted" aria-live="polite">
-            {from} 至 {to} · {selected.length} 項優惠
+            {from} {L("至", "to")} {to} · {selected.length} {L("項優惠", "offers")}
           </p>
           <div className="flex gap-2">
             <button type="button" onClick={reset} className="rounded-full border border-brand-deep/20 px-4 py-1.5 text-brand-deep hover:bg-brand-sage/20">
-              重設
+              {L("重設", "Reset")}
             </button>
             <button type="button" onClick={exportCsv} className="rounded-full bg-brand-deep px-4 py-1.5 text-brand-cream hover:bg-brand-teal">
-              匯出 CSV
+              {L("匯出 CSV", "Export CSV")}
             </button>
           </div>
         </div>
@@ -288,10 +294,10 @@ export function MerchantAnalytics({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: "領取數", value: String(claims.length), hint: "公式：所選期間內學生領取的優惠券張數" },
-          { label: "核銷數", value: String(redemptions.length), hint: "公式：所選期間內完成核銷的張數" },
-          { label: "核銷率", value: `${percent(usedFromClaims, claims.length)}%`, hint: "公式：期間內已核銷張數 ÷ 期間內領取張數 × 100" },
-          { label: "剩餘數量", value: String(remaining), hint: `公式：發放總數 − 已領取張數。共發放 ${total} 張` },
+          { label: L("領取數", "Claims"), value: String(claims.length), hint: L("公式：所選期間內學生領取的優惠券張數", "Coupons claimed in the selected period") },
+          { label: L("核銷數", "Redemptions"), value: String(redemptions.length), hint: L("公式：所選期間內完成核銷的張數", "Coupons redeemed in the selected period") },
+          { label: L("核銷率", "Redemption rate"), value: `${percent(usedFromClaims, claims.length)}%`, hint: L("公式：期間內已核銷張數 ÷ 期間內領取張數 × 100", "Redeemed in period ÷ claimed in period × 100") },
+          { label: L("剩餘數量", "Remaining"), value: String(remaining), hint: L(`公式：發放總數 − 已領取張數。共發放 ${total} 張`, `Stock minus claims. ${total} issued`) },
         ].map((stat) => (
           <div key={stat.label} className={panel}>
             <p className="text-xs tracking-[0.14em] text-brand-teal">{stat.label}</p>
@@ -303,26 +309,26 @@ export function MerchantAnalytics({
 
       <section className={panel}>
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="font-serif text-xl text-brand-deep">趨勢報表</h2>
+          <h2 className="font-serif text-xl text-brand-deep">{L("趨勢報表", "Trend report")}</h2>
           <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[24rem] sm:grid-cols-3">
-            <Field label="指標">
+            <Field label={L("指標", "Metric")}>
               <select value={metric} onChange={(e) => setMetric(e.target.value as Metric)} className={selectClass}>
-                <option value="both">領取與核銷</option>
-                <option value="claimed">只看領取</option>
-                <option value="redeemed">只看核銷</option>
+                <option value="both">{L("領取與核銷", "Claims and redemptions")}</option>
+                <option value="claimed">{L("只看領取", "Claims only")}</option>
+                <option value="redeemed">{L("只看核銷", "Redemptions only")}</option>
               </select>
             </Field>
-            <Field label="時間單位">
+            <Field label={L("時間單位", "Grain")}>
               <select value={grain} onChange={(e) => setGrain(e.target.value as Grain)} className={selectClass}>
-                <option value="day">每日</option>
-                <option value="week">每週</option>
-                <option value="month">每月</option>
+                <option value="day">{L("每日", "Daily")}</option>
+                <option value="week">{L("每週", "Weekly")}</option>
+                <option value="month">{L("每月", "Monthly")}</option>
               </select>
             </Field>
-            <Field label="圖表">
+            <Field label={L("圖表", "Chart")}>
               <select value={chart} onChange={(e) => setChart(e.target.value as ChartKind)} className={selectClass}>
-                <option value="bar">長條圖</option>
-                <option value="line">折線圖</option>
+                <option value="bar">{L("長條圖", "Bar")}</option>
+                <option value="line">{L("折線圖", "Line")}</option>
               </select>
             </Field>
           </div>
@@ -332,22 +338,22 @@ export function MerchantAnalytics({
           {showClaim ? (
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm" style={{ background: CLAIM }} />
-              領取{active ? ` ${active.claimed}` : ""}
+              {L("領取", "Claims")}{active ? ` ${active.claimed}` : ""}
             </span>
           ) : null}
           {showRedeem ? (
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm" style={{ background: REDEEM }} />
-              核銷{active ? ` ${active.redeemed}` : ""}
+              {L("核銷", "Redeemed")}{active ? ` ${active.redeemed}` : ""}
             </span>
           ) : null}
           <span className="ml-auto text-brand-deep">
-            {active ? bucketLabel(active.date, effectiveGrain) : "移到圖表上查看數值"}
+            {active ? bucketLabel(active.date, effectiveGrain, en) : L("移到圖表上查看數值", "Hover the chart to see values")}
           </span>
         </div>
 
         <div ref={chartRef} className="mt-2">
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="領取與核銷趨勢" onMouseLeave={() => setHover(null)}>
+          <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={L("領取與核銷趨勢", "Claims and redemptions trend")} onMouseLeave={() => setHover(null)}>
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={pad.l} x2={W - pad.r} y1={y(tick)} y2={y(tick)} stroke="rgba(49,77,69,0.1)" />
@@ -404,7 +410,7 @@ export function MerchantAnalytics({
               <g key={point.date}>
                 {i % labelEvery === 0 ? (
                   <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#5d6d66">
-                    {bucketLabel(point.date, effectiveGrain)}
+                    {bucketLabel(point.date, effectiveGrain, en)}
                   </text>
                 ) : null}
                 <rect
@@ -416,60 +422,60 @@ export function MerchantAnalytics({
                   onMouseEnter={() => setHover(i)}
                   onClick={() => setHover(i)}
                 >
-                  <title>{`${bucketLabel(point.date, effectiveGrain)}：領取 ${point.claimed}，核銷 ${point.redeemed}`}</title>
+                  <title>{`${bucketLabel(point.date, effectiveGrain, en)}: ${L("領取", "Claims")} ${point.claimed}, ${L("核銷", "Redeemed")} ${point.redeemed}`}</title>
                 </rect>
               </g>
             ))}
           </svg>
         </div>
         {effectiveGrain !== grain ? (
-          <p className="mt-2 text-xs text-brand-muted">期間較長，已自動改用{effectiveGrain === "week" ? "每週" : "每月"}顯示。</p>
+          <p className="mt-2 text-xs text-brand-muted">{L(`期間較長，已自動改用${effectiveGrain === "week" ? "每週" : "每月"}顯示。`, `The range is long, so the chart is grouped by ${effectiveGrain === "week" ? "week" : "month"}.`)}</p>
         ) : null}
         {!claims.length && !redemptions.length ? (
-          <p className="mt-2 text-sm text-brand-muted">這個條件下沒有領取或核銷紀錄。</p>
+          <p className="mt-2 text-sm text-brand-muted">{L("這個條件下沒有領取或核銷紀錄。", "No claims or redemptions match these filters.")}</p>
         ) : null}
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section className={panel}>
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 className="font-serif text-xl text-brand-deep">優惠比較長條圖</h2>
+            <h2 className="font-serif text-xl text-brand-deep">{L("優惠比較長條圖", "Offer comparison")}</h2>
             <div className="w-36">
-              <Field label="排序">
+              <Field label={L("排序", "Sort")}>
                 <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={selectClass}>
-                  <option value="claimed">領取數</option>
-                  <option value="redeemed">核銷數</option>
-                  <option value="rate">核銷率</option>
+                  <option value="claimed">{L("領取數", "Claims")}</option>
+                  <option value="redeemed">{L("核銷數", "Redemptions")}</option>
+                  <option value="rate">{L("核銷率", "Rate")}</option>
                 </select>
               </Field>
             </div>
           </div>
-          <div className="mt-4 flex h-52 items-end gap-2" role="img" aria-label="優惠比較長條圖">
+          <div className="mt-4 flex h-52 items-end gap-2" role="img" aria-label={L("優惠比較長條圖", "Offer comparison")}>
             {rows.slice(0, 8).map((row) => (
               <button
                 key={row.id}
                 type="button"
                 className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1"
                 onClick={() => setOfferId(row.id)}
-                title={`${row.title}：領取 ${row.claimed}，核銷 ${row.redeemed}`}
+                title={`${presentText(locale, row.title, row.titleEn)}: ${L("領取", "Claims")} ${row.claimed}, ${L("核銷", "Redeemed")} ${row.redeemed}`}
               >
                 <span className="text-[11px] text-brand-deep">{row.claimed}</span>
                 <span className="flex h-36 w-full items-end justify-center gap-0.5">
                   <span className="w-2.5" style={{ height: `${Math.max(6, (row.claimed / compareMax) * 144)}px`, background: CLAIM }} />
                   <span className="w-2.5" style={{ height: `${Math.max(6, (row.redeemed / compareMax) * 144)}px`, background: REDEEM }} />
                 </span>
-                <span className="w-full truncate text-center text-[11px] text-brand-muted">{row.title}</span>
+                <span className="w-full truncate text-center text-[11px] text-brand-muted">{presentText(locale, row.title, row.titleEn)}</span>
               </button>
             ))}
-            {!rows.length ? <p className="text-sm text-brand-muted">沒有符合條件的優惠。</p> : null}
+            {!rows.length ? <p className="text-sm text-brand-muted">{L("沒有符合條件的優惠。", "No offers match these filters.")}</p> : null}
           </div>
-          {rows.length ? <p className="mt-4 text-xs text-brand-muted">點選優惠可只查看該項報表。</p> : null}
+          {rows.length ? <p className="mt-4 text-xs text-brand-muted">{L("點選優惠可只查看該項報表。", "Select an offer to view only that report.")}</p> : null}
         </section>
 
         <section className={panel}>
-          <h2 className="font-serif text-xl text-brand-deep">優惠券狀態圓餅圖</h2>
+          <h2 className="font-serif text-xl text-brand-deep">{L("優惠券狀態圓餅圖", "Coupon status")}</h2>
           <div className="mt-4 flex flex-wrap items-center gap-5">
-            <svg viewBox="0 0 42 42" className="h-36 w-36 shrink-0 -rotate-90" role="img" aria-label="優惠券狀態分布">
+            <svg viewBox="0 0 42 42" className="h-36 w-36 shrink-0 -rotate-90" role="img" aria-label={L("優惠券狀態分布", "Coupon status breakdown")}>
               <circle cx="21" cy="21" r="15.915" fill="none" stroke="#e7e0d2" strokeWidth="6" />
               {breakdown.map((item, index) => {
                 const portion = claims.length ? (item.value / claims.length) * 100 : 0;
@@ -496,22 +502,22 @@ export function MerchantAnalytics({
                   <span className="h-2.5 w-2.5 rounded-sm" style={{ background: item.color }} />
                   <span className="flex-1">{item.label}</span>
                   <span className="text-brand-muted">
-                    {item.value}（{percent(item.value, claims.length)}%）
+                    {item.value} ({percent(item.value, claims.length)}%)
                   </span>
                 </li>
               ))}
             </ul>
           </div>
-          <p className="mt-4 text-xs text-brand-muted">統計所選期間內領取的優惠券。</p>
+          <p className="mt-4 text-xs text-brand-muted">{L("統計所選期間內領取的優惠券。", "Counts coupons claimed in the selected period.")}</p>
         </section>
       </div>
 
       <section className={`${panel} overflow-x-auto`}>
-        <h2 className="font-serif text-xl text-brand-deep">明細</h2>
+        <h2 className="font-serif text-xl text-brand-deep">{L("明細", "Details")}</h2>
         <table className="mt-3 w-full min-w-[40rem] text-left text-sm">
           <thead className="border-b border-brand-deep/15 text-brand-muted">
             <tr>
-              {["優惠", "狀態", "發放", "剩餘", "領取", "核銷", "核銷率"].map((head) => (
+              {[L("優惠", "Offer"), L("狀態", "Status"), L("發放", "Stock"), L("剩餘", "Left"), L("領取", "Claims"), L("核銷", "Redeemed"), L("核銷率", "Rate")].map((head) => (
                 <th key={head} className="py-2 pr-3 font-medium">
                   {head}
                 </th>
@@ -521,8 +527,8 @@ export function MerchantAnalytics({
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} className="border-b border-brand-deep/8">
-                <td className="py-3 pr-3 text-brand-deep">{row.title}</td>
-                <td className="py-3 pr-3 text-brand-muted">{offerStatusLabel(row.status)}</td>
+                <td className="py-3 pr-3 text-brand-deep">{presentText(locale, row.title, row.titleEn)}</td>
+                <td className="py-3 pr-3 text-brand-muted">{offerStatusLabel(row.status, en)}</td>
                 <td className="py-3 pr-3">{row.stockTotal}</td>
                 <td className="py-3 pr-3">{row.stockRemaining}</td>
                 <td className="py-3 pr-3">{row.claimed}</td>

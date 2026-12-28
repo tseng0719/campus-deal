@@ -11,36 +11,39 @@ export function dealTypeLabel(type: DealType, en = false) {
   return en ? "Merchant deal" : "一般商家優惠";
 }
 
-const offerStatus: Record<string, string> = {
-  draft: "草稿",
-  pending_review: "審核中",
-  pending: "審核中",
-  published: "已上架",
-  rejected: "未通過",
-  expired: "已過期",
-  archived: "已下架",
+const offerStatus: Record<string, [string, string]> = {
+  draft: ["草稿", "Draft"],
+  pending_review: ["審核中", "In review"],
+  pending: ["審核中", "In review"],
+  published: ["已上架", "Live"],
+  rejected: ["未通過", "Rejected"],
+  expired: ["已過期", "Expired"],
+  archived: ["已下架", "Unpublished"],
 };
 
-export function offerStatusLabel(status: string) {
-  return offerStatus[status] ?? status;
+export function offerStatusLabel(status: string, en = false) {
+  const pair = offerStatus[status];
+  return pair ? pair[en ? 1 : 0] : status;
 }
 
-const merchantStatus: Record<string, string> = {
-  draft: "草稿",
-  pending: "審核中",
-  approved: "已通過",
-  rejected: "未通過",
-  suspended: "已暫停",
+const merchantStatus: Record<string, [string, string]> = {
+  draft: ["草稿", "Draft"],
+  pending: ["審核中", "In review"],
+  approved: ["已通過", "Approved"],
+  rejected: ["未通過", "Rejected"],
+  suspended: ["已暫停", "Suspended"],
 };
 
-export function merchantStatusLabel(status: string | null | undefined) {
-  return status ? merchantStatus[status] ?? status : "尚未建立";
+export function merchantStatusLabel(status: string | null | undefined, en = false) {
+  if (!status) return en ? "Not created" : "尚未建立";
+  const pair = merchantStatus[status];
+  return pair ? pair[en ? 1 : 0] : status;
 }
 
-export function reviewStatusLabel(status: string) {
-  if (status === "approved") return "已確認";
-  if (status === "rejected") return "未通過";
-  return "待確認";
+export function reviewStatusLabel(status: string, en = false) {
+  if (status === "approved") return en ? "Confirmed" : "已確認";
+  if (status === "rejected") return en ? "Rejected" : "未通過";
+  return en ? "Pending" : "待確認";
 }
 
 export function statusTone(status: string) {

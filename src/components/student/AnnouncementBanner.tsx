@@ -2,6 +2,7 @@
 
 import { ContentPhoto } from "@/components/ui/ContentPhoto";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { presentText } from "@/lib/i18n/to-english";
 
 export function AnnouncementBanner({
   title,
@@ -18,8 +19,8 @@ export function AnnouncementBanner({
 }) {
   const { locale } = useLocale();
   const en = locale === "en";
-  const heading = en ? titleEn || title : title;
-  const text = en ? bodyEn || body : body;
+  const heading = presentText(locale, title, titleEn);
+  const text = presentText(locale, body, bodyEn);
   return (
     <div className="status-banner mb-6 text-sm">
       <p className="font-medium">{heading}</p>
