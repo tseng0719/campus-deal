@@ -1,6 +1,7 @@
 "use client";
 
 import { mapEmbedSrc, type MapTarget } from "@/lib/campus-explore-utils";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 /** Embedded map (keyless Google Maps embed). Used on student deal pages and admin preview. */
 export function CampusMap({
@@ -12,10 +13,12 @@ export function CampusMap({
   title: string;
   className?: string;
 }) {
+  const { locale } = useLocale();
+  const src = mapEmbedSrc(target, locale);
   return (
     <iframe
-      key={mapEmbedSrc(target)}
-      src={mapEmbedSrc(target)}
+      key={src}
+      src={src}
       title={title}
       loading="lazy"
       referrerPolicy="no-referrer-when-downgrade"

@@ -112,7 +112,7 @@ export function MerchantAddressField({
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-muted">
             <span>{en ? "Map preview" : "地圖預覽"}</span>
             <a
-              href={merchantMapsUrl(target)}
+              href={merchantMapsUrl(target, locale)}
               target="_blank"
               rel="noreferrer"
               className="text-brand-teal underline underline-offset-4"

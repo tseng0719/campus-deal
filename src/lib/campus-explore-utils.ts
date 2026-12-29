@@ -1,15 +1,22 @@
+import type { Locale } from "@/lib/i18n/config";
 import type { CampusExploreItem } from "@/lib/types";
+
+export function mapsLanguage(locale?: Locale | string | null) {
+  return locale === "en" ? "en" : "zh-TW";
+}
 
 export function mapsUrl(
   item: Pick<CampusExploreItem, "lat" | "lng" | "address" | "nameZh">,
+  locale?: Locale | string | null,
 ) {
+  const hl = mapsLanguage(locale);
   if (item.lat != null && item.lng != null) {
-    return `https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}`;
+    return `https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}&hl=${hl}`;
   }
   if (item.address) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address)}`;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address)}&hl=${hl}`;
   }
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.nameZh)}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.nameZh)}&hl=${hl}`;
 }
 
 export type MapTarget =
@@ -57,10 +64,10 @@ export function locationTargetFor(
 }
 
 /** Keyless Google Maps embed (no API key required). */
-export function mapEmbedSrc(target: MapTarget) {
+export function mapEmbedSrc(target: MapTarget, locale?: Locale | string | null) {
   const q =
     target.kind === "coords"
       ? `${target.lat},${target.lng}`
       : encodeURIComponent(target.query);
-  return `https://www.google.com/maps?q=${q}&z=17&hl=zh-TW&output=embed`;
+  return `https://www.google.com/maps?q=${q}&z=17&hl=${mapsLanguage(locale)}&output=embed`;
 }

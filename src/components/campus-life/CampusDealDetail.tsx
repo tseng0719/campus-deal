@@ -237,7 +237,7 @@ export function CampusDealDetail({
                 {t.mapTitle}
               </h2>
               <a
-                href={mapsUrl(item)}
+                href={mapsUrl(item, locale)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-brand-teal underline underline-offset-4"

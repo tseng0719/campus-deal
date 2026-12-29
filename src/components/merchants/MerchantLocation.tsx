@@ -28,7 +28,7 @@ export function MerchantLocation({
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="font-wenkai text-2xl tracking-wide text-brand-deep md:text-3xl">{title}</h2>
         <a
-          href={merchantMapsUrl(target)}
+          href={merchantMapsUrl(target, locale)}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-1 text-sm font-semibold text-brand-teal underline underline-offset-4"
